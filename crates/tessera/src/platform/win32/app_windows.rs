@@ -20,7 +20,9 @@ use windows::Win32::System::Threading::{
     PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON, VK_RBUTTON,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumChildWindows, EnumWindows, GW_OWNER, GWL_EXSTYLE, GWL_STYLE,
     GetClassNameW, GetForegroundWindow, GetWindow, GetWindowLongPtrW, GetWindowPlacement,
@@ -289,6 +291,17 @@ impl AppWindowId {
     /// by itself, outside the frame of a packaged application.
     pub fn is_shell_flyout(self) -> bool {
         self.class() == CORE_CLASS
+    }
+
+    /// Closes the window as Esc does when it is a flyout of the shell in
+    /// front, and does nothing otherwise. A flyout closes by itself only
+    /// when another window takes the foreground, which a click on a bar of
+    /// Tessera does not, and while it is open Windows gives the foreground
+    /// to no other window that asks.
+    pub fn dismiss_flyout(self) {
+        if Self::foreground() == Some(self) && self.is_shell_flyout() {
+            super::windows_key::press_key(VK_ESCAPE);
+        }
     }
 
     /// The name of the window class the program made the window of;

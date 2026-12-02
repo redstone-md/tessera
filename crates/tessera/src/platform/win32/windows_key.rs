@@ -566,11 +566,17 @@ fn modifier_held() -> bool {
 /// before the key that is being handled, so the Windows key is no longer
 /// alone when it comes up.
 pub(super) fn press_unassigned_key() {
+    press_key(UNASSIGNED_KEY);
+}
+
+/// Presses and releases `key` as the keyboard would, marked as made here
+/// so that the hook lets it through untouched.
+pub(super) fn press_key(key: VIRTUAL_KEY) {
     let event = |flags: KEYBD_EVENT_FLAGS| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
             ki: KEYBDINPUT {
-                wVk: UNASSIGNED_KEY,
+                wVk: key,
                 dwFlags: flags,
                 dwExtraInfo: MADE_HERE,
                 ..Default::default()

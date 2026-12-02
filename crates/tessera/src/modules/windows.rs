@@ -55,8 +55,8 @@ use crate::workspaces::Workspaces;
 /// How often it is checked whether something happened to a window.
 const CHECK_INTERVAL: Duration = Duration::from_millis(100);
 
-/// For how long a window brought forward over a flyout of Windows is
-/// watched for the flyout handing the foreground back as it goes.
+/// For how long a window brought forward over a flyout of Windows waits
+/// for the flyout to close and hand the foreground back.
 const FLYOUT_HANDBACK: Duration = Duration::from_secs(1);
 
 /// How often the foreground is checked meanwhile.
@@ -449,39 +449,38 @@ impl DockItem {
 /// click after click goes through them all.
 ///
 /// A flyout of Windows in front, such as the Start menu that the Windows
-/// key opened over an application shown full screen, closes when the
-/// window is brought forward and gives the foreground back to that
-/// application. The window is brought forward again once that happens.
+/// key opened over an application shown full screen, keeps the foreground
+/// from any window that asks for it, so it is closed first. It gives the
+/// foreground back to the window that had it before, and the window is
+/// brought forward once it has.
 fn switch_to(windows: &[AppWindowId], cx: &mut App) {
-    let flyout = AppWindowId::foreground().filter(|front| front.is_shell_flyout());
+    let front = AppWindowId::foreground();
     let chosen = match windows {
         [] => return,
-        [only] => {
-            only.activate_or_minimize();
-            *only
-        }
-        [front, .., last] => {
-            let chosen = match AppWindowId::foreground() == Some(*front) {
-                true => *last,
-                false => *front,
-            };
-            chosen.activate();
-            chosen
-        }
+        [only] => *only,
+        [first, .., last] if front == Some(*first) => *last,
+        [first, ..] => *first,
     };
-    if flyout.is_none() {
+    let Some(flyout) = front.filter(|front| front.is_shell_flyout()) else {
+        chosen.activate_or_minimize();
         return;
-    }
+    };
+    flyout.dismiss_flyout();
     cx.spawn(async move |cx: &mut AsyncApp| {
         let until = Instant::now() + FLYOUT_HANDBACK;
         while Instant::now() < until {
             cx.background_executor().timer(FLYOUT_CHECK).await;
-            let front = AppWindowId::foreground();
-            if front != Some(chosen) && front != flyout {
-                chosen.activate();
-                return;
+            match AppWindowId::foreground() {
+                Some(front) if front == chosen => return,
+                Some(front) if front != flyout => chosen.activate(),
+                _ => {}
             }
         }
+        let front = AppWindowId::foreground().map(AppWindowId::class);
+        report!(
+            "\"{}\" did not come forward over the window of class {front:?}",
+            chosen.title()
+        );
     })
     .detach();
 }
