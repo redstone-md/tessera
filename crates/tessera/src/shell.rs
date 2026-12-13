@@ -5,7 +5,7 @@
 //! and the watch that applies the configuration again when its files change.
 
 use std::mem;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, bail};
 use gpui::{App, AsyncApp, DisplayId, Global, WindowHandle, px};
@@ -56,6 +56,10 @@ const WATCH_INTERVAL: Duration = Duration::from_secs(1);
 /// the surfaces follow: Windows tells of a change several times while it
 /// makes it.
 const DISPLAYS_SETTLE: Duration = Duration::from_millis(600);
+
+/// How long the surfaces wait at most for displays that keep changing
+/// before they follow what there is.
+const DISPLAYS_WAIT: Duration = Duration::from_secs(3);
 
 /// An open surface and where it is.
 struct Surface {
@@ -213,14 +217,19 @@ impl Shell {
                 if !matches!(event, ShellEvent::DisplaysChanged) {
                     continue;
                 }
-                // What else comes meanwhile is the same change.
+                // Further changes of the displays meanwhile are the same
+                // change. The other events of the shell, as those of
+                // windows that open, come all the time and are passed
+                // over. Displays that keep changing are followed anyway
+                // once `DISPLAYS_WAIT` has passed.
+                let began = Instant::now();
                 loop {
                     cx.background_executor().timer(DISPLAYS_SETTLE).await;
                     let mut more = false;
-                    while events.try_recv().is_ok() {
-                        more = true;
+                    while let Ok(event) = events.try_recv() {
+                        more |= matches!(event, ShellEvent::DisplaysChanged);
                     }
-                    if !more {
+                    if !more || began.elapsed() >= DISPLAYS_WAIT {
                         break;
                     }
                 }
