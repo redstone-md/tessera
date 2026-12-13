@@ -8,14 +8,14 @@ use std::mem;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, bail};
-use gpui::{App, AsyncApp, DisplayId, Global, WindowHandle, px};
+use gpui::{App, AsyncApp, DisplayId, Global, Task, WindowHandle, px};
 
 use crate::actions::Actions;
 use crate::banners::Banners;
 use crate::clipboard::ClipHistory;
 use crate::config::{Config, Displays};
 use crate::corners::Corners;
-use crate::desk::Cards;
+use crate::desk::{CardConfig, Cards};
 use crate::extension::ExtensionsModule;
 use crate::extension::installed_stamp;
 use crate::files::Files;
@@ -146,6 +146,8 @@ pub struct Shell {
     config: Config,
     surfaces: Vec<Surface>,
     cards: Cards,
+    /// What opens the cards after the bars; a later one takes its place.
+    cards_due: Option<Task<()>>,
     /// What the installed extensions were made of when they were loaded.
     extensions: u64,
 }
@@ -216,6 +218,7 @@ impl Shell {
             config,
             surfaces,
             cards: Cards::default(),
+            cards_due: None,
             extensions,
         });
         Self::show_cards_later(cx);
@@ -261,6 +264,12 @@ impl Shell {
                     cx.set_global(KnownDisplays(names));
                     let config = cx.global::<Self>().config.clone();
                     Self::arrange(&config, cx);
+                    // The cards stand where Windows left their windows,
+                    // and a display that came has none, so they close
+                    // and open anew, after the bars as when the shell
+                    // starts.
+                    Self::put_cards(&[], cx);
+                    Self::show_cards_later(cx);
                     cx.refresh_windows();
                 });
                 if followed.is_err() {
@@ -602,19 +611,25 @@ impl Shell {
         if cx.global::<Self>().config.cards.is_empty() {
             return;
         }
-        cx.spawn(async move |cx: &mut AsyncApp| {
+        let due = cx.spawn(async move |cx: &mut AsyncApp| {
             cx.background_executor().timer(CARDS_AFTER_BARS).await;
             cx.update(Self::show_cards).ok();
-        })
-        .detach();
+        });
+        cx.global_mut::<Self>().cards_due = Some(due);
     }
 
     /// Opens the cards of the configuration in use in place of the open
     /// ones.
     fn show_cards(cx: &mut App) {
-        let mut cards = mem::take(&mut cx.global_mut::<Self>().cards);
         let configs = cx.global::<Self>().config.cards.clone();
-        cards.show(&configs, cx);
+        Self::put_cards(&configs, cx);
+    }
+
+    /// Opens the cards of `configs` in place of the open ones; none
+    /// closes them.
+    fn put_cards(configs: &[CardConfig], cx: &mut App) {
+        let mut cards = mem::take(&mut cx.global_mut::<Self>().cards);
+        cards.show(configs, cx);
         cx.global_mut::<Self>().cards = cards;
     }
 
