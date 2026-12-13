@@ -82,6 +82,26 @@ impl Surface {
             _ => self.display == display,
         }
     }
+
+    /// Whether Windows put the window of the surface on another display
+    /// than its own.
+    fn has_strayed(&self, cx: &mut App) -> bool {
+        let window = self.window;
+        let stands_on = window
+            .update(cx, |_, window, _| NativeSurface::of(window).ok())
+            .ok()
+            .flatten()
+            .and_then(|native| native.display().device());
+        strayed(self.device.as_deref(), stands_on.as_deref())
+    }
+}
+
+/// Whether a window that stands on the output `stands_on` left the output
+/// `own` its surface was opened on. Windows puts the windows of a display
+/// that goes onto another one and leaves them there when the display is
+/// back. An output that could not be read says nothing.
+fn strayed(own: Option<&str>, stands_on: Option<&str>) -> bool {
+    matches!((own, stands_on), (Some(own), Some(stands_on)) if !own.eq_ignore_ascii_case(stands_on))
 }
 
 /// What the displays are called and where they stand, as read when the
@@ -634,8 +654,11 @@ impl Shell {
     ///
     /// A surface already open at the edge of the display keeps its window,
     /// the one of the same layout first, so that reading the file again
-    /// moves nothing that did not change.
+    /// moves nothing that did not change. One whose window Windows put on
+    /// another display is not kept: it stays in `open`, and another opens
+    /// on its display.
     fn open_surfaces(config: &Config, open: &mut Vec<Surface>, cx: &mut App) -> Vec<Surface> {
+        let strays: Vec<Surface> = { open.extract_if(.., |open| open.has_strayed(cx)) }.collect();
         let mut surfaces = Vec::new();
         for display in cx.displays() {
             let (name, device) = KnownDisplays::name_of(display.id(), cx);
@@ -700,6 +723,7 @@ impl Shell {
                 }
             }
         }
+        open.extend(strays);
         surfaces
     }
 }
@@ -741,6 +765,16 @@ pub fn restart(cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_surface_has_strayed_when_its_window_stands_on_another_display() {
+        let (first, second) = (r"\\.\DISPLAY1", r"\\.\DISPLAY2");
+        assert!(strayed(Some(second), Some(first)));
+        assert!(!strayed(Some(second), Some(r"\\.\display2")));
+        // An output that could not be read says nothing.
+        assert!(!strayed(Some(second), None));
+        assert!(!strayed(None, Some(first)));
+    }
 
     #[test]
     fn surfaces_at_one_edge_stand_one_after_the_other() {
