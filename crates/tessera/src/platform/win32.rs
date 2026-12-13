@@ -281,6 +281,7 @@ use windows::Win32::Graphics::Gdi::{
     MonitorFromPoint, MonitorFromWindow,
 };
 use windows::Win32::System::Threading::{GetCurrentProcessId, GetCurrentThreadId};
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Shell::{
     ABE_BOTTOM, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS, APPBARDATA, SHAppBarMessage,
 };
@@ -700,6 +701,15 @@ impl NativeSurface {
             bail!("the window's display could not be read");
         }
         Ok(monitor.rcMonitor.into())
+    }
+
+    /// How many physical pixels a logical one takes on the display the
+    /// window is on now; `None` for a window that is gone.
+    pub fn scale(self) -> Option<f32> {
+        // SAFETY: the call only reads window state and answers zero for a
+        // handle whose window has since been destroyed.
+        let dpi = unsafe { GetDpiForWindow(self.hwnd) };
+        (dpi != 0).then(|| dpi as f32 / 96.)
     }
 
     /// Where `band` lies on the surface's display.
