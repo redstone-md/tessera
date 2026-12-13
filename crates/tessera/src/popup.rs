@@ -345,6 +345,17 @@ pub fn retire_floating(window: &mut Window, cx: &mut App) {
     }
 }
 
+/// Hides again the floating windows that wait: GPUI shows a window when
+/// the display it was on went.
+pub fn conceal_spares(cx: &mut App) {
+    for spare in cx.default_global::<Spares>().kept.clone() {
+        let native = spare.update(cx, |_, window, _| NativeSurface::of(window));
+        if let Ok(Ok(native)) = native {
+            native.conceal();
+        }
+    }
+}
+
 /// How far down from its place the panel of a floating window is while it
 /// is `visibility` of the way open: it comes from the surface at `edge`.
 /// Beside a surface at the left or the right it comes from the side, as

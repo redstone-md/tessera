@@ -469,6 +469,8 @@ impl<V: Render> EdgeSurfaceView<V> {
         let band = self.band;
         let held = Reveals::hold(native.display(), cx) || Arranging::is_on(cx);
         let wanted = if self.concealed {
+            // GPUI shows a window again when the display it was on went.
+            native.conceal();
             // Not over a game shown full screen, which has the edge. The
             // edge of the display calls it, wherever the strip stands.
             let calling = EdgeBand {

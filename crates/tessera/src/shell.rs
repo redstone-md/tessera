@@ -264,6 +264,7 @@ impl Shell {
                     cx.set_global(KnownDisplays(names));
                     let config = cx.global::<Self>().config.clone();
                     Self::arrange(&config, cx);
+                    crate::popup::conceal_spares(cx);
                     // The cards stand where Windows left their windows,
                     // and a display that came has none, so they close
                     // and open anew, after the bars as when the shell
