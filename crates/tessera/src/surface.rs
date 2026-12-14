@@ -581,6 +581,9 @@ impl<V: Render> EdgeSurfaceView<V> {
         };
         if let Err(error) = moved {
             report!("a surface did not follow its display: {error:#}");
+            // It is tried again the next time, as a display that is
+            // changing may not be read for a moment.
+            self.placed_on = None;
         }
         // Whoever keeps the bars, or the display, may have changed.
         if let Some(claim) = &mut self.claim
