@@ -5,17 +5,17 @@
 //! and the watch that applies the configuration again when its files change.
 
 use std::mem;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, bail};
-use gpui::{App, AsyncApp, DisplayId, Global, WindowHandle, px};
+use gpui::{App, AsyncApp, DisplayId, Global, Task, WindowHandle, px};
 
 use crate::actions::Actions;
 use crate::banners::Banners;
 use crate::clipboard::ClipHistory;
 use crate::config::{Config, Displays};
 use crate::corners::Corners;
-use crate::desk::Cards;
+use crate::desk::{CardConfig, Cards};
 use crate::extension::ExtensionsModule;
 use crate::extension::installed_stamp;
 use crate::files::Files;
@@ -57,6 +57,10 @@ const WATCH_INTERVAL: Duration = Duration::from_secs(1);
 /// makes it.
 const DISPLAYS_SETTLE: Duration = Duration::from_millis(600);
 
+/// How long the surfaces wait at most for displays that keep changing
+/// before they follow what there is.
+const DISPLAYS_WAIT: Duration = Duration::from_secs(3);
+
 /// An open surface and where it is.
 struct Surface {
     display: DisplayId,
@@ -78,6 +82,26 @@ impl Surface {
             _ => self.display == display,
         }
     }
+
+    /// Whether Windows put the window of the surface on another display
+    /// than its own.
+    fn has_strayed(&self, cx: &mut App) -> bool {
+        let window = self.window;
+        let stands_on = window
+            .update(cx, |_, window, _| NativeSurface::of(window).ok())
+            .ok()
+            .flatten()
+            .and_then(|native| native.display().device());
+        strayed(self.device.as_deref(), stands_on.as_deref())
+    }
+}
+
+/// Whether a window that stands on the output `stands_on` left the output
+/// `own` its surface was opened on. Windows puts the windows of a display
+/// that goes onto another one and leaves them there when the display is
+/// back. An output that could not be read says nothing.
+fn strayed(own: Option<&str>, stands_on: Option<&str>) -> bool {
+    matches!((own, stands_on), (Some(own), Some(stands_on)) if !own.eq_ignore_ascii_case(stands_on))
 }
 
 /// What the displays are called and where they stand, as read when the
@@ -122,6 +146,8 @@ pub struct Shell {
     config: Config,
     surfaces: Vec<Surface>,
     cards: Cards,
+    /// What opens the cards after the bars; a later one takes its place.
+    cards_due: Option<Task<()>>,
     /// What the installed extensions were made of when they were loaded.
     extensions: u64,
 }
@@ -192,6 +218,7 @@ impl Shell {
             config,
             surfaces,
             cards: Cards::default(),
+            cards_due: None,
             extensions,
         });
         Self::show_cards_later(cx);
@@ -213,14 +240,19 @@ impl Shell {
                 if !matches!(event, ShellEvent::DisplaysChanged) {
                     continue;
                 }
-                // What else comes meanwhile is the same change.
+                // Further changes of the displays meanwhile are the same
+                // change. The other events of the shell, as those of
+                // windows that open, come all the time and are passed
+                // over. Displays that keep changing are followed anyway
+                // once `DISPLAYS_WAIT` has passed.
+                let began = Instant::now();
                 loop {
                     cx.background_executor().timer(DISPLAYS_SETTLE).await;
                     let mut more = false;
-                    while events.try_recv().is_ok() {
-                        more = true;
+                    while let Ok(event) = events.try_recv() {
+                        more |= matches!(event, ShellEvent::DisplaysChanged);
                     }
-                    if !more {
+                    if !more || began.elapsed() >= DISPLAYS_WAIT {
                         break;
                     }
                 }
@@ -232,6 +264,13 @@ impl Shell {
                     cx.set_global(KnownDisplays(names));
                     let config = cx.global::<Self>().config.clone();
                     Self::arrange(&config, cx);
+                    crate::popup::conceal_spares(cx);
+                    // The cards stand where Windows left their windows,
+                    // and a display that came has none, so they close
+                    // and open anew, after the bars as when the shell
+                    // starts.
+                    Self::put_cards(&[], cx);
+                    Self::show_cards_later(cx);
                     cx.refresh_windows();
                 });
                 if followed.is_err() {
@@ -573,19 +612,27 @@ impl Shell {
         if cx.global::<Self>().config.cards.is_empty() {
             return;
         }
-        cx.spawn(async move |cx: &mut AsyncApp| {
+        let due = cx.spawn(async move |cx: &mut AsyncApp| {
             cx.background_executor().timer(CARDS_AFTER_BARS).await;
             cx.update(Self::show_cards).ok();
-        })
-        .detach();
+        });
+        cx.global_mut::<Self>().cards_due = Some(due);
     }
 
     /// Opens the cards of the configuration in use in place of the open
     /// ones.
     fn show_cards(cx: &mut App) {
-        let mut cards = mem::take(&mut cx.global_mut::<Self>().cards);
+        // They are not opened once more by an opening that was due.
+        cx.global_mut::<Self>().cards_due = None;
         let configs = cx.global::<Self>().config.cards.clone();
-        cards.show(&configs, cx);
+        Self::put_cards(&configs, cx);
+    }
+
+    /// Opens the cards of `configs` in place of the open ones; none
+    /// closes them.
+    fn put_cards(configs: &[CardConfig], cx: &mut App) {
+        let mut cards = mem::take(&mut cx.global_mut::<Self>().cards);
+        cards.show(configs, cx);
         cx.global_mut::<Self>().cards = cards;
     }
 
@@ -625,8 +672,11 @@ impl Shell {
     ///
     /// A surface already open at the edge of the display keeps its window,
     /// the one of the same layout first, so that reading the file again
-    /// moves nothing that did not change.
+    /// moves nothing that did not change. One whose window Windows put on
+    /// another display is not kept: it stays in `open`, and another opens
+    /// on its display.
     fn open_surfaces(config: &Config, open: &mut Vec<Surface>, cx: &mut App) -> Vec<Surface> {
+        let strays: Vec<Surface> = { open.extract_if(.., |open| open.has_strayed(cx)) }.collect();
         let mut surfaces = Vec::new();
         for display in cx.displays() {
             let (name, device) = KnownDisplays::name_of(display.id(), cx);
@@ -691,6 +741,7 @@ impl Shell {
                 }
             }
         }
+        open.extend(strays);
         surfaces
     }
 }
@@ -732,6 +783,16 @@ pub fn restart(cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_surface_has_strayed_when_its_window_stands_on_another_display() {
+        let (first, second) = (r"\\.\DISPLAY1", r"\\.\DISPLAY2");
+        assert!(strayed(Some(second), Some(first)));
+        assert!(!strayed(Some(second), Some(r"\\.\display2")));
+        // An output that could not be read says nothing.
+        assert!(!strayed(Some(second), None));
+        assert!(!strayed(None, Some(first)));
+    }
 
     #[test]
     fn surfaces_at_one_edge_stand_one_after_the_other() {

@@ -198,7 +198,7 @@ impl EdgeSurface {
             let display = NativeSurface::of(window).ok().map(NativeSurface::display);
             let settled = self.settle(window);
             let native = NativeSurface::of(window).ok();
-            let band = self.band(window);
+            let band = self.band(window.scale_factor());
             cx.new(|cx| {
                 if let Some(native) = native {
                     Self::give_way(native, cx);
@@ -290,9 +290,10 @@ impl EdgeSurface {
         }
     }
 
-    /// Where the strip lies on the display of `window`, in physical pixels.
-    fn band(self, window: &Window) -> EdgeBand {
-        let physical = |length: Pixels| (length / px(1.) * window.scale_factor()).round() as i32;
+    /// Where the strip lies on a display that takes `scale` physical
+    /// pixels for a logical one, in physical pixels.
+    fn band(self, scale: f32) -> EdgeBand {
+        let physical = |length: Pixels| (length / px(1.) * scale).round() as i32;
         EdgeBand {
             edge: self.edge,
             depth: physical(self.thickness),
@@ -308,7 +309,7 @@ impl EdgeSurface {
         // Windows may leave the first window of a program hidden when it
         // was started that way.
         surface.reveal(false);
-        surface.reserve_band(self.band(window))
+        surface.reserve_band(self.band(window.scale_factor()))
     }
 
     /// Makes the window a shell surface at its screen edge without
@@ -318,7 +319,7 @@ impl EdgeSurface {
         let surface = NativeSurface::of(window)?;
         surface.adopt_as_shell_surface()?;
         surface.reveal(false);
-        surface.place(surface.band(self.band(window))?)?;
+        surface.place(surface.band(self.band(window.scale_factor()))?)?;
         Ok(surface.claim_hiding_edge(self.edge))
     }
 
@@ -429,9 +430,9 @@ impl<V: Render> EdgeSurfaceView<V> {
             .0
             .insert(id, surface.edge);
         if moved || (self.reservation.is_none() && !hides) {
-            self.band = surface.band(window);
+            self.band = surface.band(window.scale_factor());
             let kept = match &self.reservation {
-                Some(reservation) if !hides => Some(reservation.occupy_band(surface.band(window))),
+                Some(reservation) if !hides => Some(reservation.occupy_band(self.band)),
                 _ => None,
             };
             match kept {
@@ -468,6 +469,8 @@ impl<V: Render> EdgeSurfaceView<V> {
         let band = self.band;
         let held = Reveals::hold(native.display(), cx) || Arranging::is_on(cx);
         let wanted = if self.concealed {
+            // GPUI shows a window again when the display it was on went.
+            native.conceal();
             // Not over a game shown full screen, which has the edge. The
             // edge of the display calls it, wherever the strip stands.
             let calling = EdgeBand {
@@ -555,25 +558,32 @@ impl<V: Render> EdgeSurfaceView<V> {
     }
 
     /// Puts the surface back at its screen edge after its display changed,
-    /// as it does when the resolution is set anew, or after the other edge
-    /// bars moved.
+    /// as it does when the resolution or the scale is set anew, or after
+    /// the other edge bars moved.
     fn realign(&mut self, native: NativeSurface, cx: &mut Context<Self>) {
         let Ok(display) = native.display_frame() else {
             return;
         };
         let bars = EdgeReservation::generation();
-        if self.placed_on == Some(display) && self.placed_for == bars {
+        // A display that is scaled anew keeps its bounds, and the strip
+        // is as many of its pixels deep as the scale says.
+        let scale = native.scale();
+        let band = scale.map_or(self.band, |scale| self.surface.band(scale));
+        if self.placed_on == Some(display) && self.placed_for == bars && self.band == band {
             return;
         }
         self.placed_on = Some(display);
         self.placed_for = bars;
-        let band = self.band;
+        self.band = band;
         let moved = match &self.reservation {
             Some(reservation) => reservation.occupy_band(band),
             None => native.band(band).and_then(|area| native.place(area)),
         };
         if let Err(error) = moved {
             report!("a surface did not follow its display: {error:#}");
+            // It is tried again the next time, as a display that is
+            // changing may not be read for a moment.
+            self.placed_on = None;
         }
         // Whoever keeps the bars, or the display, may have changed.
         if let Some(claim) = &mut self.claim
