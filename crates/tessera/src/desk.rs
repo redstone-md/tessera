@@ -357,8 +357,9 @@ impl CardView {
         .detach();
     }
 
-    /// Places the window if the room on its display is not the one it was
-    /// last placed in. A card that is held stays with the pointer.
+    /// Places the window if the room on its display or the scale of that
+    /// display is not the one it was last placed with. A card that is
+    /// held stays with the pointer.
     fn settle(&mut self) {
         let Some(native) = self.native.filter(|_| !self.held) else {
             return;
@@ -366,8 +367,10 @@ impl CardView {
         // Above the icons of the desktop, which may have come or gone.
         native.rest_on_desktop();
         let room = native.display().work_area();
-        if let Some(room) = room.filter(|_| room != self.room) {
+        let scale = native.scale().unwrap_or(self.scale);
+        if let Some(room) = room.filter(|_| room != self.room || scale != self.scale) {
             self.room = Some(room);
+            self.scale = scale;
             if let Err(error) = native.place(self.config.frame(room, self.scale)) {
                 report!("a card is not where it belongs: {error:#}");
             }
