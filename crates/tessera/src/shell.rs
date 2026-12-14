@@ -622,6 +622,8 @@ impl Shell {
     /// Opens the cards of the configuration in use in place of the open
     /// ones.
     fn show_cards(cx: &mut App) {
+        // They are not opened once more by an opening that was due.
+        cx.global_mut::<Self>().cards_due = None;
         let configs = cx.global::<Self>().config.cards.clone();
         Self::put_cards(&configs, cx);
     }
