@@ -671,8 +671,9 @@ impl Render for VolumeReadout {
     }
 }
 
-/// A mute button, a track to drag or scroll over, and the percentage, for
-/// one channel; under its name when it has one.
+/// A mute button, a track to drag, and the percentage, for one channel;
+/// under its name when it has one. The wheel turns the default channels
+/// alone: over the others it scrolls the list they are in.
 struct LevelControl {
     channel: Channel,
     sound: Entity<Sound>,
@@ -716,7 +717,11 @@ impl LevelControl {
             _changes: changes,
         };
         let volume = this.level(cx).map_or(0., |level| level.volume);
-        this.slider = Slider::new(&theme, volume);
+        let slider = Slider::new(&theme, volume);
+        this.slider = match this.channel {
+            Channel::Program(_) | Channel::Device(..) => slider.in_list(),
+            Channel::Output | Channel::Microphone => slider,
+        };
         this
     }
 

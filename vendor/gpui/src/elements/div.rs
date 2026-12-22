@@ -2412,7 +2412,7 @@ impl Interactivity {
         window: &mut Window,
         _cx: &mut App,
     ) {
-        if let Some(scroll_offset) = self.scroll_offset.clone() {
+        if let Some(shared_offset) = self.scroll_offset.clone() {
             let overflow = style.overflow;
             let allow_concurrent_scroll = style.allow_concurrent_scroll;
             let restrict_scroll_to_axis = style.restrict_scroll_to_axis;
@@ -2421,12 +2421,13 @@ impl Interactivity {
             let hitbox = hitbox.clone();
             let current_view = window.current_view();
             window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
-                // The innermost element that can still move takes the event.
+                // The innermost element that can move takes the wheel, and keeps
+                // it until the wheel rests.
                 if phase == DispatchPhase::Bubble
-                    && !window.scrolled_by_event
+                    && window.may_wheel_scroll(&shared_offset)
                     && hitbox.should_handle_scroll(window)
                 {
-                    let mut scroll_offset = scroll_offset.borrow_mut();
+                    let mut scroll_offset = shared_offset.borrow_mut();
                     let old_scroll_offset = *scroll_offset;
                     let delta = event.delta.pixel_delta(line_height);
 
@@ -2457,7 +2458,7 @@ impl Interactivity {
                         (scroll_offset.y + delta_y).clamp(-scroll_max.height, px(0.));
                     scroll_offset.x = (scroll_offset.x + delta_x).clamp(-scroll_max.width, px(0.));
                     if *scroll_offset != old_scroll_offset {
-                        window.scrolled_by_event = true;
+                        window.wheel_scrolled(&shared_offset);
                         cx.notify(current_view);
                     }
                 }

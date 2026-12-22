@@ -11,12 +11,13 @@ use crate::{
     MouseMoveEvent, MouseUpEvent, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput,
     PlatformInputHandler, PlatformWindow, Point, PolychromeSprite, PromptButton, PromptLevel, Quad,
     Render, RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge,
-    SMOOTH_SVG_SCALE_FACTOR, SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shadow,
-    SharedString, Size, StrikethroughStyle, Style, SubscriberSet, Subscription, SystemWindowTab,
-    SystemWindowTabController, TabStopMap, TaffyLayoutEngine, Task, TextStyle, TextStyleRefinement,
-    TransformationMatrix, Underline, UnderlineStyle, WindowAppearance, WindowBackgroundAppearance,
-    WindowBounds, WindowControls, WindowDecorations, WindowOptions, WindowParams, WindowTextSystem,
-    point, prelude::*, px, rems, size, transparent_black,
+    SMOOTH_SVG_SCALE_FACTOR, SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene,
+    ScrollWheelEvent, Shadow, SharedString, Size, StrikethroughStyle, Style, SubscriberSet,
+    Subscription, SystemWindowTab, SystemWindowTabController, TabStopMap, TaffyLayoutEngine, Task,
+    TextStyle, TextStyleRefinement, TransformationMatrix, Underline, UnderlineStyle,
+    WindowAppearance, WindowBackgroundAppearance, WindowBounds, WindowControls, WindowDecorations,
+    WindowOptions, WindowParams, WindowTextSystem, point, prelude::*, px, rems, size,
+    transparent_black,
 };
 use anyhow::{Context as _, Result, anyhow};
 use collections::{FxHashMap, FxHashSet};
@@ -815,6 +816,30 @@ impl Frame {
     }
 }
 
+/// How long the wheel rests before it may scroll another element.
+const WHEEL_REST: Duration = Duration::from_millis(500);
+
+/// How far the pointer moves before the wheel may scroll another element.
+const WHEEL_SLOP: Pixels = px(10.);
+
+/// The wheel turned without a rest, with the pointer in one place.
+struct WheelTurn {
+    start: Point<Pixels>,
+    last: Instant,
+    /// The offset of the element it scrolls.
+    scrolled: Option<Rc<RefCell<Point<Pixels>>>>,
+}
+
+impl WheelTurn {
+    /// Whether an event at `position` and `now` is still of this turn.
+    fn goes_on(&self, position: Point<Pixels>, now: Instant) -> bool {
+        let moved = position - self.start;
+        now.duration_since(self.last) < WHEEL_REST
+            && moved.x.abs() <= WHEEL_SLOP
+            && moved.y.abs() <= WHEEL_SLOP
+    }
+}
+
 /// Holds the state for a specific window.
 pub struct Window {
     pub(crate) handle: AnyWindowHandle,
@@ -853,9 +878,7 @@ pub struct Window {
     default_prevented: bool,
     mouse_position: Point<Pixels>,
     mouse_hit_test: HitTest,
-    /// Whether an element has scrolled by the wheel event being dispatched, so
-    /// that those around it stay where they are.
-    pub(crate) scrolled_by_event: bool,
+    wheel_turn: Option<WheelTurn>,
     modifiers: Modifiers,
     capslock: Capslock,
     scale_factor: f32,
@@ -1239,7 +1262,7 @@ impl Window {
             default_prevented: true,
             mouse_position,
             mouse_hit_test: HitTest::default(),
-            scrolled_by_event: false,
+            wheel_turn: None,
             modifiers,
             capslock,
             scale_factor,
@@ -3678,8 +3701,42 @@ impl Window {
         }
     }
 
+    /// Whether the wheel has scrolled an element since it was last at rest. A
+    /// listener of the wheel that comes under the pointer meanwhile can leave
+    /// the event alone.
+    pub fn is_wheel_scrolling(&self) -> bool {
+        { self.wheel_turn.as_ref() }.is_some_and(|turn| turn.scrolled.is_some())
+    }
+
+    /// Whether the wheel may scroll the element with `offset`: it keeps to the
+    /// first one it scrolled until it rests.
+    pub(crate) fn may_wheel_scroll(&self, offset: &Rc<RefCell<Point<Pixels>>>) -> bool {
+        { self.wheel_turn.as_ref() }
+            .and_then(|turn| turn.scrolled.as_ref())
+            .is_none_or(|scrolled| Rc::ptr_eq(scrolled, offset))
+    }
+
+    /// Notes that the wheel scrolled the element with `offset`.
+    pub(crate) fn wheel_scrolled(&mut self, offset: &Rc<RefCell<Point<Pixels>>>) {
+        if let Some(turn) = &mut self.wheel_turn {
+            turn.scrolled = Some(offset.clone());
+        }
+    }
+
     fn dispatch_mouse_event(&mut self, event: &dyn Any, cx: &mut App) {
-        self.scrolled_by_event = false;
+        if let Some(event) = event.downcast_ref::<ScrollWheelEvent>() {
+            let now = cx.background_executor().now();
+            match &mut self.wheel_turn {
+                Some(turn) if turn.goes_on(event.position, now) => turn.last = now,
+                turn => {
+                    *turn = Some(WheelTurn {
+                        start: event.position,
+                        last: now,
+                        scrolled: None,
+                    })
+                }
+            }
+        }
         let hit_test = self.rendered_frame.hit_test(self.mouse_position());
         if hit_test != self.mouse_hit_test {
             self.mouse_hit_test = hit_test;
@@ -4573,7 +4630,7 @@ impl Window {
                     inspector.select(inspector_id, self);
                 }
             });
-        } else if let Some(event) = event.downcast_ref::<crate::ScrollWheelEvent>() {
+        } else if let Some(event) = event.downcast_ref::<ScrollWheelEvent>() {
             // This should be kept in sync with SCROLL_LINES in x11 platform.
             const SCROLL_LINES: f32 = 3.0;
             const SCROLL_PIXELS_PER_LAYER: f32 = 36.0;
