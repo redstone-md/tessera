@@ -423,9 +423,12 @@ impl Theme {
     }
 
     /// The corners of a surface laid inside a card, at the card's padding
-    /// from its edge.
+    /// from its edge. The padding is mostly deeper than the curve of the
+    /// card, which would leave the surface square among round things, so it
+    /// is as round as small things are, but never rounder than the card.
     pub fn in_card_radius(&self) -> Pixels {
-        Shape::within(self.card_radius(), self.spacing.medium)
+        let card = self.card_radius();
+        Shape::within(card, self.spacing.medium).max(self.shape.small.min(card))
     }
 
     /// `fill` as the field behind a widget of a bar has it: itself, or
@@ -1205,6 +1208,17 @@ mod tests {
     fn a_nested_corner_follows_the_one_around_it() {
         assert_eq!(Shape::within(px(28.), px(16.)), px(12.));
         assert_eq!(Shape::within(px(12.), px(16.)), px(0.));
+    }
+
+    #[test]
+    fn a_surface_in_a_card_is_square_only_where_the_card_is() {
+        let mut theme = Theme::default();
+        assert_eq!(theme.card_radius(), px(12.));
+        assert_eq!(theme.in_card_radius(), theme.shape.small);
+        theme.shape.large = px(20.);
+        assert_eq!(theme.in_card_radius(), px(4.));
+        theme.shape.large = px(10.);
+        assert_eq!(theme.in_card_radius(), px(0.));
     }
 
     #[test]
