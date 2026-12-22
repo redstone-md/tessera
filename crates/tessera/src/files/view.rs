@@ -448,26 +448,10 @@ impl FilesView {
         });
         let subscriptions = [
             cx.subscribe_in(&pane, window, Self::pane_event),
-            cx.observe(&pane, |this, pane, cx| {
-                this.note_space(&pane, cx);
-                cx.notify()
-            }),
+            cx.observe(&pane, |_, _, cx| cx.notify()),
         ];
         listening.insert(pane.entity_id(), subscriptions);
         pane
-    }
-
-    /// Tells the side how full the drive of the folder in `pane` is, as
-    /// the pane read it with the folder.
-    fn note_space(&self, pane: &Entity<FolderPane>, cx: &mut Context<Self>) {
-        let (folder, space) = {
-            let pane = pane.read(cx);
-            (pane.folder(), pane.space())
-        };
-        if let (Some(folder), Some(space)) = (folder, space) {
-            self.sidebar
-                .update(cx, |sidebar, cx| sidebar.set_space(&folder, space, cx));
-        }
     }
 
     fn new_pane(
@@ -542,6 +526,10 @@ impl FilesView {
                     self.sidebar
                         .update(cx, |sidebar, cx| sidebar.read_drives(cx));
                 }
+            }
+            PaneEvent::SpaceRead { folder, space } => {
+                self.sidebar
+                    .update(cx, |sidebar, cx| sidebar.set_space(folder, *space, cx));
             }
             PaneEvent::SetPinned { path, pinned } => self.set_pinned(path.clone(), *pinned, cx),
             PaneEvent::Focused => {
@@ -1357,6 +1345,7 @@ mod tests {
 
     use gpui::{Modifiers, TestAppContext, VisualTestContext, size};
 
+    use super::super::details_pane::DETAILS_WIDTH;
     use super::*;
     use crate::icons::AppIcons;
 
@@ -1390,6 +1379,21 @@ mod tests {
         cx.simulate_resize(size(px(1080.), px(680.)));
         cx.run_until_parked();
         (Scratch(folder), view, cx)
+    }
+
+    #[gpui::test]
+    fn a_long_name_of_the_folder_shown_is_cut_to_the_room_of_a_narrow_window(
+        cx: &mut TestAppContext,
+    ) {
+        let (_folder, _view, cx) = window(&"long".repeat(20), cx);
+        cx.simulate_resize(size(px(560.), px(500.)));
+        cx.run_until_parked();
+        let path = cx.debug_bounds("files-address").expect("the path is drawn");
+        let shown = cx
+            .debug_bounds("files-crumb-1")
+            .expect("so is its last step");
+        assert!(shown.left() >= path.left() && shown.right() <= path.right());
+        assert!(shown.size.width > px(40.));
     }
 
     #[gpui::test]
@@ -1434,6 +1438,13 @@ mod tests {
         let bar = cx.debug_bounds("files-choice").expect("the bar is up");
         let rename = cx.debug_bounds("files-choice-Rename").expect("so is this");
         assert!(bar.left() >= px(280.) && bar.right() <= px(560.));
+        // The details leave each pane less than the bar would like.
+        view.update(cx, |view, cx| view.toggle_details(cx));
+        cx.run_until_parked();
+        let last = cx.debug_bounds("files-choice-Delete").expect("a button");
+        assert!(last.right() <= px(560. - DETAILS_WIDTH) && last.size.width >= px(20.));
+        view.update(cx, |view, cx| view.toggle_details(cx));
+        cx.run_until_parked();
         cx.simulate_click(rename.center(), Modifiers::default());
         let front = view.read_with(cx, |view, _| view.tabs.active().active_index());
         assert_eq!(front, 1);

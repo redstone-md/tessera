@@ -16,6 +16,7 @@ use super::super::view::tool_button;
 use super::{FolderPane, ICON_BIN, ICON_CLOSE, ICON_COPY, ICON_CUT, ICON_RENAME};
 use crate::i18n::Language;
 use crate::motion::Spring;
+use crate::platform::double_click_time;
 use crate::theme::Theme;
 use crate::ui::{InstantStates, icon, one_line, tooltip};
 
@@ -43,6 +44,8 @@ enum Form {
     Named,
     /// Buttons with their glyphs alone.
     Glyphs,
+    /// Those buttons and nothing else, as narrow as they must be.
+    Least,
 }
 
 impl Form {
@@ -63,16 +66,18 @@ impl Form {
             Self::Full
         } else if named(small * 2.) <= room {
             Self::Named
-        } else {
+        } else if ends + BUTTON * DEEDS.len() as f32 <= room {
             Self::Glyphs
+        } else {
+            Self::Least
         }
     }
 }
 
-/// How long after a press the bar comes: longer than between the clicks
-/// of a double click, as the second would otherwise land on the bar where
-/// it comes up under the pointer.
-const DELAY: Duration = Duration::from_millis(500);
+/// How long after the last moment for the second click of a double click
+/// the bar comes, as that click would otherwise land on the bar where it
+/// comes up under the pointer.
+const MARGIN: Duration = Duration::from_millis(50);
 
 /// Whether the bar is up, and how far it has come.
 pub(super) struct ChoiceBar {
@@ -131,8 +136,9 @@ impl FolderPane {
         }
         if !self.choice_bar.up {
             if self.choice_bar.waiting.is_none() {
+                let delay = double_click_time() + MARGIN;
                 self.choice_bar.waiting = Some(cx.spawn(async move |this, cx| {
-                    cx.background_executor().timer(DELAY).await;
+                    cx.background_executor().timer(delay).await;
                     this.update(cx, |this, cx| {
                         this.choice_bar.up = true;
                         this.choice_bar.shown.animate_to(1.);
@@ -191,8 +197,9 @@ impl FolderPane {
                         .child(icon(theme, glyph))
                         .child(name),
                     Form::Named => button.px(theme.spacing.small).child(name),
-                    Form::Glyphs => button
+                    Form::Glyphs | Form::Least => button
                         .w(BUTTON)
+                        .when(form == Form::Least, |button| button.flex_shrink().min_w_0())
                         .child(icon(theme, glyph))
                         .tooltip(tooltip(name.into())),
                 })
@@ -212,19 +219,19 @@ impl FolderPane {
             .min_w_0()
             .flex()
             .items_center()
-            .pl(START)
-            .pr(theme.spacing.small)
+            .px(theme.spacing.small)
             .rounded(theme.shape.full)
             .bg(theme.colors.surface_container_highest)
             .shadow_lg()
             .text_size(theme.typography.label_size)
             .text_color(color)
-            .child(
+            .children((form != Form::Least).then(|| {
                 div()
                     .min_w_0()
+                    .pl(START - theme.spacing.small)
                     .pr(theme.spacing.small)
-                    .child(one_line(count)),
-            )
+                    .child(one_line(count))
+            }))
             .children(bytes.map(|bytes| {
                 div()
                     .flex_none()
@@ -233,15 +240,15 @@ impl FolderPane {
                     .child(bytes)
             }))
             .children(buttons)
-            .child(
+            .children((form != Form::Least).then(|| {
                 tool_button(theme, "files-choice-end", ICON_CLOSE, true)
                     .rounded(theme.shape.full)
                     .tooltip(tooltip(language.say("Clear the selection").into()))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.selection.clear();
                         cx.notify();
-                    })),
-            );
+                    }))
+            }));
         Some(
             div()
                 .absolute()

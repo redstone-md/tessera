@@ -156,6 +156,9 @@ const ICON_REDO: &str = "\u{e7a6}";
 pub enum PaneEvent {
     /// It went somewhere else, or what it shows was read anew.
     Navigated,
+    /// It read the size of the drive `folder` is on, and what of it is
+    /// free, with the folder.
+    SpaceRead { folder: PathBuf, space: (u64, u64) },
     /// The user turned to it, with a click or a key.
     Focused,
     /// The user asked for `Location` in a tab of its own.
@@ -248,8 +251,6 @@ pub struct FolderPane {
     width: Rc<Cell<f32>>,
     /// How far the wheel was turned with Ctrl held, toward a step of zoom.
     wheel: Cell<f32>,
-    /// The size of the drive the folder is on and what of it is free.
-    space: Option<(u64, u64)>,
     /// The field a pattern to choose by is written in, while it is.
     pattern: Option<Entity<TextField>>,
     /// The search that fills the list, at a location of a search, and
@@ -412,7 +413,6 @@ impl FolderPane {
             shelf: None,
             choice_bar: ChoiceBar::new(cx),
             wheel: Cell::new(0.),
-            space: None,
             pattern: None,
             search: None,
             searched: None,
@@ -620,7 +620,6 @@ impl FolderPane {
             Location::Search { root, query } => {
                 self.listing = Listing::default();
                 self.problem = None;
-                self.space = None;
                 self.searched = Some(SearchState::Running);
                 let (follow, shown) = (self.config.explorer, self.shown());
                 self.search = Some(Search::start(root, query, follow, shown, cx));
@@ -630,7 +629,6 @@ impl FolderPane {
             Location::Computer => {
                 self.listing = Listing::default();
                 self.problem = None;
-                self.space = None;
                 self.relayout(true);
                 self.read_drives(cx);
                 cx.notify();
@@ -655,7 +653,9 @@ impl FolderPane {
                     let (entries, stamp, explorer, space) = read;
                     this.stamp = stamp;
                     this.explorer = explorer;
-                    this.space = space;
+                    if let (Some(folder), Some(space)) = (this.folder(), space) {
+                        cx.emit(PaneEvent::SpaceRead { folder, space });
+                    }
                     match entries {
                         Ok(entries) => {
                             this.problem = None;
@@ -747,7 +747,6 @@ impl FolderPane {
     /// Reads what lies in the Recycle Bin, away from the user interface.
     fn load_bin(&mut self, cx: &mut Context<Self>) {
         self.problem = None;
-        self.space = None;
         let items = RecycleBin::list();
         self.reading = Some(
             cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
@@ -917,7 +916,6 @@ impl FolderPane {
                     }
                     this.reading = None;
                     this.problem = None;
-                    this.space = None;
                     this.explorer = explorer;
                     this.pins = pins;
                     this.listing = Listing::new(entries);
@@ -1068,7 +1066,6 @@ impl FolderPane {
     /// Shows the location the history is at.
     fn arrived(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.selection.clear();
-        self.space = None;
         self.forget_properties();
         // The overlays of the place left are of no use.
         self._overlays = None;
@@ -1787,6 +1784,7 @@ impl FolderPane {
     ) {
         self.take_focus(window, cx);
         self.choice_bar.hold();
+        cx.notify();
         let held = event.modifiers;
         if event.button == MouseButton::Middle {
             if let Some(entry) = self.listing.get(position).filter(|entry| entry.folder) {
@@ -2295,6 +2293,7 @@ impl FolderPane {
             }
             steps.push(
                 step(("files-crumb", index).into(), index + 1 == count)
+                    .debug_selector(|| format!("files-crumb-{}", count - index))
                     .child(div().min_w_0().child(one_line(name)))
                     .on_click(to(Location::Folder(target)))
                     .into_any_element(),
@@ -2313,6 +2312,7 @@ impl FolderPane {
         }
         div()
             .id("files-address")
+            .debug_selector(|| "files-address".to_owned())
             .flex_1()
             .min_w_0()
             .h(theme.launcher.field_height)
@@ -2931,12 +2931,6 @@ impl FolderPane {
                     .child(one_line(summary)),
             )
             .into_any_element()
-    }
-
-    /// The size of the drive the folder shown is on and what of it is
-    /// free, where it was read.
-    pub fn space(&self) -> Option<(u64, u64)> {
-        self.space
     }
 
     /// A line in the middle of the pane under `glyph`, where it shows no
