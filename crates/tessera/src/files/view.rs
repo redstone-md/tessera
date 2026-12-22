@@ -1028,8 +1028,9 @@ impl FilesView {
             }))
     }
 
-    /// The buttons of the corner that Windows draws on other windows, as
-    /// tall as the top, so that their glyphs are level with its others.
+    /// The buttons of the corner that Windows draws on other windows. They
+    /// are as tall as the row, which puts their glyphs level with those of
+    /// the other buttons in it.
     fn render_captions(&self, theme: &Theme) -> impl IntoElement + use<> {
         let (surface, on_surface) = (
             theme.colors.surface_container_highest,
