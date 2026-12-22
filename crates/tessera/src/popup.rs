@@ -722,7 +722,121 @@ impl Render for PopupView {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{
+        Modifiers, ScrollDelta, ScrollHandle, ScrollWheelEvent, TestAppContext, VisualTestContext,
+        point,
+    };
+
     use super::*;
+    use crate::ui::Slider;
+
+    /// A list 100 high with 50 to scroll and a slider, in a panel 200 high
+    /// with 100 to scroll.
+    struct Panel {
+        whole: ScrollHandle,
+        list: ScrollHandle,
+        slider: Slider,
+        share: f32,
+    }
+
+    impl Render for Panel {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let share = self.share;
+            let track = self.slider.track(
+                "slider",
+                share,
+                window,
+                cx,
+                |panel| &mut panel.slider,
+                |panel, share, _| panel.share = share,
+            );
+            div()
+                .id("whole")
+                .w(px(200.))
+                .h(px(200.))
+                .flex()
+                .flex_col()
+                .overflow_y_scroll()
+                .track_scroll(&self.whole)
+                .child(
+                    div()
+                        .id("list")
+                        .flex_none()
+                        .h(px(100.))
+                        .overflow_y_scroll()
+                        .track_scroll(&self.list)
+                        .child(div().h(px(150.))),
+                )
+                .child(div().flex_none().h(px(50.)).flex().child(track))
+                .child(div().flex_none().h(px(150.)))
+        }
+    }
+
+    /// Turns the wheel by `by` at `y` of `panel`, after `rest`, and tells
+    /// how far the list and the panel are scrolled, and the share.
+    fn turned(
+        panel: &gpui::Entity<Panel>,
+        cx: &mut VisualTestContext,
+        rest: Duration,
+        y: f32,
+        by: f32,
+    ) -> (f32, f32, f32) {
+        cx.executor().advance_clock(rest);
+        cx.simulate_event(ScrollWheelEvent {
+            position: point(px(100.), px(y)),
+            delta: ScrollDelta::Pixels(point(px(0.), px(by))),
+            modifiers: Modifiers::default(),
+            touch_phase: Default::default(),
+        });
+        cx.run_until_parked();
+        panel.read_with(cx, |panel, _| {
+            let offset = |handle: &ScrollHandle| handle.offset().y / px(1.);
+            (offset(&panel.list), offset(&panel.whole), panel.share)
+        })
+    }
+
+    fn panel(
+        slider: impl FnOnce(Slider) -> Slider,
+        cx: &mut TestAppContext,
+    ) -> (gpui::Entity<Panel>, &mut VisualTestContext) {
+        let theme = Theme::default();
+        cx.update(|cx| cx.set_global(theme));
+        cx.add_window_view(|_, _| Panel {
+            whole: ScrollHandle::new(),
+            list: ScrollHandle::new(),
+            slider: slider(Slider::new(&theme, 0.5)),
+            share: 0.5,
+        })
+    }
+
+    /// Between the notches of a turn, and after one.
+    const NOTCH: Duration = Duration::from_millis(100);
+    const REST: Duration = Duration::from_millis(600);
+
+    #[gpui::test]
+    fn the_wheel_keeps_to_the_list_until_it_rests(cx: &mut TestAppContext) {
+        let (panel, cx) = panel(|slider| slider, cx);
+        assert_eq!(turned(&panel, cx, REST, 50., -30.), (-30., 0., 0.5));
+        assert_eq!(turned(&panel, cx, NOTCH, 50., -30.), (-50., 0., 0.5));
+        assert_eq!(turned(&panel, cx, NOTCH, 50., -30.), (-50., 0., 0.5));
+        assert_eq!(turned(&panel, cx, REST, 50., -30.), (-50., -30., 0.5));
+        assert_eq!(turned(&panel, cx, REST, 50., 30.), (-20., -30., 0.5));
+    }
+
+    #[gpui::test]
+    fn a_slider_that_comes_under_the_pointer_leaves_the_wheel(cx: &mut TestAppContext) {
+        let (panel, cx) = panel(|slider| slider, cx);
+        assert_eq!(turned(&panel, cx, REST, 180., -60.), (0., -60., 0.5));
+        assert_eq!(turned(&panel, cx, REST, 110., 40.), (0., -20., 0.5));
+        assert_eq!(turned(&panel, cx, NOTCH, 110., 10.), (0., -10., 0.5));
+        assert_eq!(turned(&panel, cx, REST, 110., 10.), (0., -10., 0.52));
+    }
+
+    #[gpui::test]
+    fn a_slider_in_a_list_leaves_the_wheel_to_it(cx: &mut TestAppContext) {
+        let (panel, cx) = panel(Slider::in_list, cx);
+        assert_eq!(turned(&panel, cx, REST, 110., -30.), (0., -30., 0.5));
+    }
 
     const SCREEN: ScreenRect = ScreenRect {
         left: 0,

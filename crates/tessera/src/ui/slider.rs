@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gpui::{
     Bounds, Context, Div, InteractiveElement, MouseButton, MouseDownEvent, MouseMoveEvent,
     ParentElement, Pixels, ScrollDelta, ScrollWheelEvent, Stateful, Styled, Window, canvas, div,
-    px,
+    prelude::FluentBuilder, px,
 };
 
 use crate::motion::Spring;
@@ -36,6 +36,8 @@ pub struct Slider {
     dragging: bool,
     /// Drawn in the colors of what is switched off.
     dimmed: bool,
+    /// Whether the wheel over the track turns the share.
+    wheel: bool,
     /// Where the track was painted last, in window coordinates.
     bounds: Rc<Cell<Bounds<Pixels>>>,
 }
@@ -47,8 +49,16 @@ impl Slider {
             shown: Spring::new(theme.motion.effects, share),
             dragging: false,
             dimmed: false,
+            wheel: true,
             bounds: Rc::default(),
         }
+    }
+
+    /// Leaves the wheel to the list the slider is a row of, as most of
+    /// the list would otherwise change values in place of scrolling.
+    pub fn in_list(mut self) -> Self {
+        self.wheel = false;
+        self
     }
 
     /// Draws the slider in the colors of what is switched off, or in its
@@ -163,16 +173,26 @@ impl Slider {
                 MouseButton::Left,
                 cx.listener(move |view, _, _, _| of(view).dragging = false),
             )
-            .on_scroll_wheel(cx.listener(move |view, event: &ScrollWheelEvent, _, cx| {
-                let up = match event.delta {
-                    ScrollDelta::Lines(lines) => lines.y,
-                    ScrollDelta::Pixels(pixels) => f32::from(pixels.y),
-                };
-                if up != 0. {
-                    let share = (share + WHEEL_STEP * up.signum()).clamp(0., 1.);
-                    set(view, share, cx);
-                }
-            }))
+            .when(self.wheel, |track| {
+                track.on_scroll_wheel(cx.listener(
+                    move |view, event: &ScrollWheelEvent, window, cx| {
+                        // The track may only have come under the pointer.
+                        if window.is_wheel_scrolling() {
+                            return;
+                        }
+                        let up = match event.delta {
+                            ScrollDelta::Lines(lines) => lines.y,
+                            ScrollDelta::Pixels(pixels) => f32::from(pixels.y),
+                        };
+                        if up != 0. {
+                            // What the slider stands in is not to scroll as well.
+                            cx.stop_propagation();
+                            let share = (share + WHEEL_STEP * up.signum()).clamp(0., 1.);
+                            set(view, share, cx);
+                        }
+                    },
+                ))
+            })
     }
 }
 
