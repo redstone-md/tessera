@@ -298,6 +298,14 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 
 # The file manager.
 "File manager" = "Файловий менеджер"
+"Files" = "Файли"
+"Drives" = "Диски"
+"New tab" = "Нова вкладка"
+"Two panes" = "Дві панелі"
+"Clear the selection" = "Зняти виділення"
+"Forward" = "Вперед"
+"Sidebar" = "Бічна панель"
+"Create" = "Створити"
 "Open folders in Tessera" = "Відкривати теки в Tessera"
 "Filter" = "Фільтр"
 "This PC" = "Цей комп'ютер"
@@ -360,7 +368,6 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 "Open in new tab" = "Відкрити в новій вкладці"
 "Copy to the other pane" = "Копіювати в іншу панель"
 "Move to the other pane" = "Перемістити в іншу панель"
-"tabs" = "вкладок"
 "Quick access" = "Швидкий доступ"
 "Pin to Quick access" = "Закріпити на панелі швидкого доступу"
 "Unpin from Quick access" = "Відкріпити від панелі швидкого доступу"

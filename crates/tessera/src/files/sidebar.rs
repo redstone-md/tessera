@@ -14,15 +14,15 @@ use std::path::{Path, PathBuf};
 
 use gpui::{
     AnyElement, AsyncApp, Context, EventEmitter, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, Render, Styled, UniformListScrollHandle, WeakEntity, Window,
-    div, prelude::FluentBuilder, px, uniform_list,
+    MouseDownEvent, ParentElement, Render, StatefulInteractiveElement, Styled,
+    UniformListScrollHandle, WeakEntity, Window, div, prelude::FluentBuilder, px, uniform_list,
 };
 
 use super::FilesConfig;
 use super::model::{Location, Shown, natural, read_folder};
 use super::pane::{
     ICON_BIN, ICON_COMPUTER, ICON_FOLDER, ICON_NETWORK, ICON_NEW_TAB, ICON_NEW_WINDOW, ICON_PIN,
-    ICON_UNPIN, drive_glyph,
+    ICON_UNPIN, drive_glyph, fill_bar, space_text, used_share,
 };
 use super::session::Session;
 use super::view::{DropPlaces, DropSpot};
@@ -34,20 +34,23 @@ use crate::platform::{
 };
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, one_line, place_look};
+use crate::ui::{InstantStates, icon, one_line, place_look, tooltip};
 
 /// How wide the side is, in logical pixels.
-pub const SIDEBAR_WIDTH: f32 = 230.;
+pub const SIDEBAR_WIDTH: f32 = 232.;
 
 /// How tall a row of the tree is, and how far a level is indented.
-const ROW_HEIGHT: f32 = 30.;
-const INDENT: f32 = 14.;
+const ROW_HEIGHT: f32 = 36.;
+const INDENT: f32 = 16.;
+
+/// The rows of the tree as a group the chevron of each is lit with.
+const ROW_GROUP: &str = "files-side-row";
 
 /// Characters of the icon font.
 pub const ICON_HOME: &str = "\u{e80f}";
 const ICON_CLOUD: &str = "\u{e753}";
 const ICON_LINUX: &str = "\u{e756}";
-const ICON_CLOSED: &str = "\u{e76b}";
+const ICON_CLOSED: &str = "\u{e76c}";
 const ICON_EXPANDED: &str = "\u{e70d}";
 
 /// What the side asks of the window.
@@ -79,6 +82,11 @@ struct Node {
     /// Whether it may hold folders, which a chevron opens.
     opens: bool,
     expanded: bool,
+    /// Whether what it holds stands level with it, as the drives do with
+    /// This PC, rather than a step further in.
+    level: bool,
+    /// The size of a drive and what of it is free, where they are known.
+    space: Option<(u64, u64)>,
     /// The folders it holds, in order; `None` until they were asked for.
     children: Option<Vec<Node>>,
     /// Whether it is a folder the user pinned to Quick access.
@@ -93,6 +101,8 @@ impl Node {
             glyph,
             opens: true,
             expanded: false,
+            level: false,
+            space: None,
             children: None,
             pinned: false,
         }
@@ -105,6 +115,8 @@ impl Node {
             glyph,
             opens: false,
             expanded: false,
+            level: false,
+            space: None,
             children: None,
             pinned: false,
         }
@@ -141,6 +153,7 @@ const HOME: usize = 0;
 const COMPUTER: usize = 1;
 const NETWORK: usize = 2;
 const LINUX: usize = 3;
+const BIN: usize = 4;
 
 /// The side of a window.
 pub struct Sidebar {
@@ -168,20 +181,20 @@ impl Sidebar {
             say("This PC"),
             ICON_COMPUTER,
         );
-        (computer.opens, computer.expanded) = (true, true);
+        (computer.opens, computer.expanded, computer.level) = (true, true, true);
         let mut quick = Node::leaf(
             Target::Location(Location::Home),
             say("Quick access"),
             ICON_HOME,
         );
-        (quick.opens, quick.expanded) = (true, true);
+        (quick.opens, quick.expanded, quick.level) = (true, true, true);
         let groups = vec![
             Group {
                 heading: None,
                 nodes: vec![quick],
             },
             Group {
-                heading: Some("This PC"),
+                heading: Some("Drives"),
                 nodes: vec![computer],
             },
             Group {
@@ -217,7 +230,6 @@ impl Sidebar {
         sidebar
     }
 
-    /// Lights the place the pane in front is at.
     /// Has the folders of the tree take drops, into the places of the
     /// window.
     pub fn take_drops(&mut self, places: DropPlaces) {
@@ -232,9 +244,21 @@ impl Sidebar {
         }
     }
 
+    /// Lights the place the pane in front is at.
     pub fn set_current(&mut self, current: Location, cx: &mut Context<Self>) {
         if self.current != current {
             self.current = current;
+            cx.notify();
+        }
+    }
+
+    /// Notes the size of the drive `folder` is on and what of it is free,
+    /// as a pane read them.
+    pub fn set_space(&mut self, folder: &Path, space: (u64, u64), cx: &mut Context<Self>) {
+        let root = folder.ancestors().last();
+        let drives = self.groups[COMPUTER].nodes[0].children.iter_mut().flatten();
+        for drive in drives.filter(|drive| drive.path() == root && drive.space != Some(space)) {
+            drive.space = Some(space);
             cx.notify();
         }
     }
@@ -290,19 +314,19 @@ impl Sidebar {
     /// they cannot be read, the known folders of the user stand there.
     pub fn read_quick_access(&mut self, cx: &mut Context<Self>) {
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            let known = cx
+                .background_executor()
+                .spawn(async {
+                    let found = |place: Place| Some((place, place.path()?));
+                    Place::ALL.into_iter().filter_map(found).collect::<Vec<_>>()
+                })
+                .await;
             let folders = match QuickAccess::folders().await {
                 Ok(folders) => folders,
                 Err(error) => {
                     report!(
                         "Quick access cannot be read, the known folders stand there: {error:#}"
                     );
-                    let known = cx
-                        .background_executor()
-                        .spawn(async {
-                            let found = |place: Place| Some((place, place.path()?));
-                            Place::ALL.into_iter().filter_map(found).collect::<Vec<_>>()
-                        })
-                        .await;
                     this.update(cx, |this, cx| {
                         let language = Language::of(cx);
                         this.groups[HOME].nodes[0].children = { known.into_iter() }
@@ -329,7 +353,12 @@ impl Sidebar {
                         let kept = old.iter().find(|node| node.path() == Some(&path));
                         let mut node = match kept {
                             Some(kept) => kept.clone(),
-                            None => Node::folder(path, name.clone(), ICON_FOLDER),
+                            None => {
+                                let glyph = { known.iter() }
+                                    .find(|(_, folder)| *folder == path)
+                                    .map_or(ICON_FOLDER, |(place, _)| place_look(*place).1);
+                                Node::folder(path, name.clone(), glyph)
+                            }
                         };
                         (node.label, node.pinned) = (name, pinned);
                         node
@@ -362,6 +391,7 @@ impl Sidebar {
                             None => Node::folder(drive.root.clone(), String::new(), ICON_FOLDER),
                         };
                         (node.label, node.glyph) = (drive.title(), drive_glyph(drive.kind));
+                        node.space = drive.total.zip(drive.free);
                         node
                     })
                     .collect();
@@ -416,7 +446,8 @@ impl Sidebar {
     }
 
     /// Lays the tree out as the rows that are drawn: the headings of the
-    /// groups that have places, and every place under an open one.
+    /// groups that have places, and every place under an open one. The
+    /// Recycle Bin is not among them, as it stands at the foot of the side.
     fn flatten(&mut self) {
         fn walk(nodes: &[Node], address: &mut Address, depth: usize, rows: &mut Vec<Row>) {
             for (index, node) in nodes.iter().enumerate() {
@@ -428,14 +459,15 @@ impl Sidebar {
                 if node.expanded
                     && let Some(children) = &node.children
                 {
-                    walk(children, address, depth + 1, rows);
+                    let depth = if node.level { depth } else { depth + 1 };
+                    walk(children, address, depth, rows);
                 }
                 address.pop();
             }
         }
         let mut rows = Vec::new();
         for (index, group) in self.groups.iter().enumerate() {
-            if group.nodes.is_empty() {
+            if group.nodes.is_empty() || index == BIN {
                 continue;
             }
             if let Some(heading) = group.heading {
@@ -585,112 +617,137 @@ impl Sidebar {
     }
 
     fn render_rows(&mut self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let theme = *cx.global::<Theme>();
-        let theme = &theme;
-        let language = Language::of(cx);
         range
-            .filter_map(|index| {
-                let row = self.rows.get(index)?.clone();
-                let (address, depth) = match row {
-                    Row::Heading(text) => {
-                        return Some(
-                            div()
-                                .h(px(ROW_HEIGHT))
-                                .flex()
-                                .items_end()
-                                .pb(theme.spacing.tiny)
-                                .px(theme.spacing.medium)
-                                .text_size(theme.typography.label_medium())
-                                .text_color(theme.colors.on_surface_variant)
-                                .child(language.say(text))
-                                .into_any_element(),
-                        );
-                    }
-                    Row::Node { address, depth } => (address, depth),
-                };
-                let node = self.node(&address)?;
-                let lit = node.target == Target::Location(self.current.clone());
-                let folder = node.path().map(Path::to_owned);
-                let over = folder.is_some() && folder == self.drag_over;
-                let zone = folder.map(|folder| self.places.zone(DropSpot::Side, folder));
-                let chevron = match (node.opens, node.expanded) {
-                    (false, _) => "",
-                    (true, true) => ICON_EXPANDED,
-                    (true, false) => ICON_CLOSED,
-                };
-                let toggled = address.clone();
-                let chevron = div()
-                    .id(("files-side-chevron", index))
-                    .size(px(24.))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme.shape.small)
-                    .font_family(theme.typography.icon_family)
-                    .text_size(px(9.))
-                    .text_color(theme.colors.on_surface_variant)
-                    .when(node.opens, |chevron| {
-                        chevron
-                            .instant_states(gpui::transparent_black(), theme.colors.on_surface)
-                            .on_mouse_down(
-                                MouseButton::Left,
-                                cx.listener(move |this, _, _, cx| {
-                                    cx.stop_propagation();
-                                    this.toggle(toggled.clone(), cx)
-                                }),
-                            )
-                    })
-                    .child(chevron);
-                let mut item = div()
-                    .id(("files-side-row", index))
-                    .h(px(ROW_HEIGHT))
-                    .flex()
-                    .items_center()
-                    .gap(theme.spacing.tiny)
-                    .pl(px(4. + INDENT * depth as f32))
-                    .pr(theme.spacing.small)
-                    .rounded(theme.shape.medium)
-                    .cursor_pointer()
-                    .text_size(theme.typography.label_size)
-                    .text_color(theme.colors.on_surface)
-                    .relative()
-                    .when(lit, |item| item.bg(theme.colors.secondary_container))
-                    .when(!lit, |item| {
-                        item.instant_states(gpui::transparent_black(), theme.colors.on_surface)
-                    })
-                    .when(over, |item| {
-                        item.bg(theme.colors.primary.opacity(0.2))
-                            .border_1()
-                            .border_color(theme.colors.primary)
-                    })
-                    .children(zone)
-                    .child(chevron)
-                    .child(
-                        div()
-                            .text_color(theme.colors.primary)
-                            .child(icon(theme, node.glyph)),
-                    )
-                    .child(div().flex_1().min_w_0().child(one_line(node.label.clone())))
-                    .when(node.pinned, |item| {
-                        item.child(
-                            div()
-                                .text_color(theme.colors.on_surface_variant)
-                                .child(icon(theme, ICON_PIN).text_size(px(10.))),
-                        )
-                    });
-                for button in [MouseButton::Left, MouseButton::Middle, MouseButton::Right] {
-                    let address = address.clone();
-                    item = item.on_mouse_down(
-                        button,
-                        cx.listener(move |this, event, window, cx| {
-                            this.press(address.clone(), event, window, cx)
-                        }),
-                    );
+            .filter_map(|index| match self.rows.get(index)?.clone() {
+                Row::Heading(text) => {
+                    let theme = cx.global::<Theme>();
+                    let heading = div()
+                        .h(px(ROW_HEIGHT))
+                        .flex()
+                        .items_end()
+                        .pb(theme.spacing.tiny)
+                        .px(px(12.))
+                        .text_size(theme.typography.label_medium())
+                        .text_color(theme.colors.on_surface_variant)
+                        .child(Language::of(cx).say(text));
+                    Some(heading.into_any_element())
                 }
-                Some(item.into_any_element())
+                Row::Node { address, depth } => self.render_node(index, address, depth, cx),
             })
             .collect()
+    }
+
+    /// The place at `address`, `depth` steps in, as the row `index`.
+    fn render_node(
+        &self,
+        index: usize,
+        address: Address,
+        depth: usize,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let theme = *cx.global::<Theme>();
+        let theme = &theme;
+        let node = self.node(&address)?;
+        let lit = node.target == Target::Location(self.current.clone());
+        let folder = node.path().map(Path::to_owned);
+        let over = folder.is_some() && folder == self.drag_over;
+        let zone = folder.map(|folder| self.places.zone(DropSpot::Side, folder));
+        let toggled = address.clone();
+        // The chevron is seen under the pointer, and stays where it says
+        // that the rows below are of the folders this one holds.
+        let chevron = node.opens.then(|| {
+            let shown = match node.expanded && !node.level {
+                true => 1.,
+                false => 0.,
+            };
+            div()
+                .id(("files-side-chevron", index))
+                .size(px(24.))
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(theme.shape.small)
+                .font_family(theme.typography.icon_family)
+                .text_size(px(9.))
+                .text_color(theme.colors.on_surface_variant)
+                .opacity(shown)
+                .group_hover(ROW_GROUP, |style| style.opacity(1.))
+                .instant_states(gpui::transparent_black(), theme.colors.on_surface)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.toggle(toggled.clone(), cx)
+                    }),
+                )
+                .child(match node.expanded {
+                    true => ICON_EXPANDED,
+                    false => ICON_CLOSED,
+                })
+        });
+        let mut item = div()
+            .id(("files-side-row", index))
+            .group(ROW_GROUP)
+            .h(px(ROW_HEIGHT))
+            .flex()
+            .items_center()
+            .gap(px(12.))
+            .pl(px(12. + INDENT * depth as f32))
+            .pr(theme.spacing.tiny)
+            .rounded(theme.card_radius())
+            .cursor_pointer()
+            .text_size(theme.typography.label_size)
+            .text_color(theme.colors.on_surface)
+            .relative()
+            .when(lit, |item| item.bg(theme.colors.secondary_container))
+            .when(!lit, |item| {
+                item.instant_states(gpui::transparent_black(), theme.colors.on_surface)
+            })
+            .when(over, |item| {
+                item.bg(theme.colors.primary.opacity(0.2))
+                    .border_1()
+                    .border_color(theme.colors.primary)
+            })
+            .children(zone)
+            .child(icon(theme, node.glyph).text_color(match lit {
+                true => theme.colors.primary,
+                false => theme.colors.on_surface_variant,
+            }))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(3.))
+                    .child(one_line(node.label.clone()))
+                    .children(node.space.map(|(total, free)| {
+                        fill_bar(theme, used_share(Some(total), Some(free)), 3.)
+                    })),
+            )
+            .when(node.pinned, |item| {
+                item.child(
+                    icon(theme, ICON_PIN)
+                        .flex_none()
+                        .text_size(px(10.))
+                        .text_color(theme.colors.on_surface_variant.opacity(0.6)),
+                )
+            })
+            .children(chevron)
+            .when_some(node.space, |item, space| {
+                item.tooltip(tooltip(space_text(space, Language::of(cx)).into()))
+            });
+        for button in [MouseButton::Left, MouseButton::Middle, MouseButton::Right] {
+            let address = address.clone();
+            item = item.on_mouse_down(
+                button,
+                cx.listener(move |this, event, window, cx| {
+                    this.press(address.clone(), event, window, cx)
+                }),
+            );
+        }
+        Some(item.into_any_element())
     }
 }
 
@@ -700,13 +757,13 @@ impl Render for Sidebar {
         let rows = self.rows.len();
         div()
             .id("files-side")
-            .w(px(SIDEBAR_WIDTH))
-            .h_full()
-            .flex_none()
+            .flex_1()
+            .min_h_0()
             .flex()
             .flex_col()
-            .py(theme.spacing.small)
-            .px(theme.spacing.tiny)
+            .gap(theme.spacing.tiny)
+            .px(theme.spacing.small)
+            .pb(theme.spacing.small)
             .child(
                 uniform_list(
                     "files-side-list",
@@ -716,5 +773,6 @@ impl Render for Sidebar {
                 .track_scroll(self.scroll.clone())
                 .flex_1(),
             )
+            .children(self.render_node(rows, vec![BIN, 0], 0, cx))
     }
 }

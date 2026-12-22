@@ -53,6 +53,8 @@ pub struct FileViewConfig {
     /// Whether the overlays that programs register (OneDrive, Git
     /// clients) are drawn over icons.
     pub overlays: bool,
+    /// Whether a window opens with the places and drives at its side.
+    pub sidebar: bool,
     /// Whether a window opens with the preview pane (Alt+P) shown.
     pub preview: bool,
     /// Whether a window opens with the details pane (Alt+Shift+P) shown.
@@ -72,6 +74,7 @@ impl Default for FileViewConfig {
             folder_thumbnails: true,
             thumbnail_size: LARGEST_THUMBNAIL,
             overlays: true,
+            sidebar: true,
             preview: false,
             details: false,
             preview_handlers: true,

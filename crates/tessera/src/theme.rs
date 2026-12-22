@@ -217,6 +217,11 @@ const LEAST_TEXT: Pixels = px(10.);
 /// The Material 3 type roles beside Label Large, which `label_size` is, in
 /// proportion to it, so that a theme that sets it scales them all.
 impl Typography {
+    /// Headline Small: the name of the place a window shows.
+    pub fn headline_small(&self) -> Pixels {
+        (self.label_size * (24. / 14.)).max(LEAST_TEXT)
+    }
+
     /// Title Medium: the name of what a pane or dialog shows.
     pub fn title_medium(&self) -> Pixels {
         (self.label_size * (16. / 14.)).max(LEAST_TEXT)

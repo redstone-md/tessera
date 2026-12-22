@@ -710,6 +710,14 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Down", "Вниз"),
     // The file manager.
     ("File manager", "Файловый менеджер"),
+    ("Files", "Файлы"),
+    ("Drives", "Диски"),
+    ("New tab", "Новая вкладка"),
+    ("Two panes", "Две панели"),
+    ("Clear the selection", "Снять выделение"),
+    ("Forward", "Вперёд"),
+    ("Sidebar", "Боковая панель"),
+    ("Create", "Создать"),
     ("Open folders in Tessera", "Открывать папки в Tessera"),
     ("Filter", "Фильтр"),
     ("This PC", "Этот компьютер"),
@@ -824,7 +832,6 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Open in new tab", "Открыть в новой вкладке"),
     ("Copy to the other pane", "Копировать в другую панель"),
     ("Move to the other pane", "Переместить в другую панель"),
-    ("tabs", "вкладок"),
     ("Quick access", "Быстрый доступ"),
     (
         "Pin to Quick access",

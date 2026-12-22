@@ -33,6 +33,7 @@ pub use win32::TrayPromotion;
 pub use win32::UriScheme;
 pub use win32::decode_with_wic;
 pub use win32::display_at;
+pub use win32::double_click_time;
 pub use win32::font_families;
 pub use win32::on_resizing_border;
 pub use win32::paint_desktop;

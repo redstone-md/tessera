@@ -298,6 +298,14 @@ short-weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 
 # The file manager.
 "File manager" = "Gestor de archivos"
+"Files" = "Archivos"
+"Drives" = "Unidades"
+"New tab" = "Nueva pestaña"
+"Two panes" = "Dos paneles"
+"Clear the selection" = "Anular la selección"
+"Forward" = "Adelante"
+"Sidebar" = "Barra lateral"
+"Create" = "Crear"
 "Open folders in Tessera" = "Abrir carpetas en Tessera"
 "Filter" = "Filtrar"
 "This PC" = "Este equipo"
@@ -360,7 +368,6 @@ short-weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 "Open in new tab" = "Abrir en una pestaña nueva"
 "Copy to the other pane" = "Copiar al otro panel"
 "Move to the other pane" = "Mover al otro panel"
-"tabs" = "pestañas"
 "Quick access" = "Acceso rápido"
 "Pin to Quick access" = "Anclar a Acceso rápido"
 "Unpin from Quick access" = "Desanclar de Acceso rápido"

@@ -64,13 +64,14 @@ thumbnails = true         # pictures of what files hold, where icons are 32 pixe
 folder_thumbnails = true  # pictures of what folders hold too
 thumbnail_size = 256      # the largest side asked of the Shell, in pixels of the display, 32 to 256
 overlays = true           # the overlays of OneDrive, Git clients and other programs over icons
+sidebar = true            # windows open with the places and drives at the side
 preview = false           # windows open with the preview pane (Alt+P)
 details = false           # windows open with the details pane (Alt+Shift+P or F11)
 preview_handlers = true   # programs' preview handlers draw PDF, Office and other kinds
 preview_timeout = 5.0     # seconds a preview handler is waited for, 1 to 60
 ```
 
-The columns of the details are kept per folder whatever `per_folder` says, in `%LOCALAPPDATA%\tessera\files-views.toml` beside the looks, the 500 used last; the Recycle Bin, Home and the results of a search keep one set each. A change of `[file_view]` applies to the windows that are open the next time they draw; `preview` and `details` only to windows opened afterwards.
+The columns of the details are kept per folder whatever `per_folder` says, in `%LOCALAPPDATA%\tessera\files-views.toml` beside the looks, the 500 used last; the Recycle Bin, Home and the results of a search keep one set each. A change of `[file_view]` applies to the windows that are open the next time they draw; `sidebar`, `preview` and `details` only to windows opened afterwards.
 ## The clipboard
 
 `[clipboard]` sets the history of the clipboard that Tessera keeps while it runs (see [FEATURES.md](FEATURES.md)):

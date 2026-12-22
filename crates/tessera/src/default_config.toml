@@ -385,6 +385,8 @@
 #                     pixels of the display, from 32 to 256 (256)
 #   overlays          whether the overlays programs register, as OneDrive
 #                     and Git clients do, are drawn over icons (true)
+#   sidebar           whether a window opens with the places and drives at
+#                     its side, where it is wide enough (true)
 #   preview           whether a window opens with the preview pane, Alt+P
 #                     (false)
 #   details           whether a window opens with the details pane,
@@ -398,6 +400,7 @@
 # folder_thumbnails = true
 # thumbnail_size = 256
 # overlays = true
+# sidebar = true
 # preview = false
 # details = false
 # preview_handlers = true
