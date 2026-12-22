@@ -64,6 +64,7 @@ impl Chosen {
             setting(provider.id())?.parse().ok()
         });
         let in_summary = listed("summary")
+            .filter(|named| !named.is_empty())
             .unwrap_or_else(|| enabled.iter().map(|&(provider, _)| provider).collect());
         let minutes = setting("interval_minutes")
             .and_then(|text| text.trim().parse().ok())

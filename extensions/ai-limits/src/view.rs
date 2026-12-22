@@ -254,8 +254,8 @@ pub fn details(slots: &[Slot], prefs: Prefs, now: u64) -> Vec<Node> {
         }
     }
     if !any {
-        let hint =
-            "No service to show: sign in to Claude Code or Codex, or turn one on in the settings.";
+        let hint = "No service to show: sign in to Claude Code or Codex, put the key of \
+            OpenRouter or DeepSeek in config.toml, or turn one on in the settings.";
         tree.add(0, NodeKind::Caption(hint.to_owned()));
     }
 

@@ -23,7 +23,7 @@ version = "0.3.0"
 manifest = "ai-limits/extension.toml"
 manifest_sha256 = "c9abf9f106e8260d7838526f5207746b0c5310f0fc310194cf17e1ff5f9cadc6"
 wasm = "ai-limits/extension.wasm"
-wasm_sha256 = "ddc70849735f5b680bce7775ca6af0c41a7d6c1ec24bf6b9f887aa5444eecf7b"
+wasm_sha256 = "898360cb38f32e43d8c57e7e2a06cc3ae6b9d0d063e6e6c5b767f347fe146c2c"
 preview = "ai-limits/icon.png"
 preview_sha256 = "087b1bc36c53a85816b1745cda2d8f25b08dd813443e80ff76e35a764f00bc27"
 

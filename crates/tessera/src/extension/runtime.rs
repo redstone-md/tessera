@@ -827,6 +827,8 @@ mod tests {
             permissions: toml::from_str("network = [\"api.deepseek.com\"]").unwrap(),
             settings: [
                 setting("providers", "deepseek, claude"),
+                // Empty: the bar shows every service.
+                setting("summary", ""),
                 setting("deepseek_key", "key-1"),
             ]
             .into(),
