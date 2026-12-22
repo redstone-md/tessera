@@ -722,7 +722,84 @@ impl Render for PopupView {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{Modifiers, ScrollDelta, ScrollHandle, ScrollWheelEvent, TestAppContext, point};
+
     use super::*;
+    use crate::ui::Slider;
+
+    /// A list 100 high with 50 to scroll and a slider, in a panel 200 high
+    /// with 100 to scroll.
+    struct Panel {
+        whole: ScrollHandle,
+        list: ScrollHandle,
+        slider: Slider,
+        share: f32,
+    }
+
+    impl Render for Panel {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let share = self.share;
+            let track = self.slider.track(
+                "slider",
+                share,
+                window,
+                cx,
+                |panel| &mut panel.slider,
+                |panel, share, _| panel.share = share,
+            );
+            div()
+                .id("whole")
+                .w(px(200.))
+                .h(px(200.))
+                .flex()
+                .flex_col()
+                .overflow_y_scroll()
+                .track_scroll(&self.whole)
+                .child(
+                    div()
+                        .id("list")
+                        .flex_none()
+                        .h(px(100.))
+                        .overflow_y_scroll()
+                        .track_scroll(&self.list)
+                        .child(div().h(px(150.))),
+                )
+                .child(div().flex_none().h(px(50.)).flex().child(track))
+                .child(div().flex_none().h(px(150.)))
+        }
+    }
+
+    #[gpui::test]
+    fn the_wheel_turns_only_the_innermost_that_can_move(cx: &mut TestAppContext) {
+        let theme = Theme::default();
+        cx.update(|cx| cx.set_global(theme));
+        let (panel, cx) = cx.add_window_view(|_, _| Panel {
+            whole: ScrollHandle::new(),
+            list: ScrollHandle::new(),
+            slider: Slider::new(&theme, 0.5),
+            share: 0.5,
+        });
+        let mut wheel = |y: f32, by: f32| {
+            cx.simulate_event(ScrollWheelEvent {
+                position: point(px(100.), px(y)),
+                delta: ScrollDelta::Pixels(point(px(0.), px(by))),
+                modifiers: Modifiers::default(),
+                touch_phase: Default::default(),
+            });
+            cx.run_until_parked();
+            panel.read_with(cx, |panel, _| {
+                let offset = |handle: &ScrollHandle| handle.offset().y / px(1.);
+                (offset(&panel.list), offset(&panel.whole), panel.share)
+            })
+        };
+        assert_eq!(wheel(50., -30.), (-30., 0., 0.5));
+        assert_eq!(wheel(50., -30.), (-50., 0., 0.5));
+        // The list is at its end, so the panel takes over.
+        assert_eq!(wheel(50., -20.), (-50., -20., 0.5));
+        assert_eq!(wheel(50., 30.), (-20., -20., 0.5));
+        // Over the slider the wheel turns that alone.
+        assert_eq!(wheel(105., 30.), (-20., -20., 0.52));
+    }
 
     const SCREEN: ScreenRect = ScreenRect {
         left: 0,

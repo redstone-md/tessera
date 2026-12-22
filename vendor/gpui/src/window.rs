@@ -853,6 +853,9 @@ pub struct Window {
     default_prevented: bool,
     mouse_position: Point<Pixels>,
     mouse_hit_test: HitTest,
+    /// Whether an element has scrolled by the wheel event being dispatched, so
+    /// that those around it stay where they are.
+    pub(crate) scrolled_by_event: bool,
     modifiers: Modifiers,
     capslock: Capslock,
     scale_factor: f32,
@@ -1236,6 +1239,7 @@ impl Window {
             default_prevented: true,
             mouse_position,
             mouse_hit_test: HitTest::default(),
+            scrolled_by_event: false,
             modifiers,
             capslock,
             scale_factor,
@@ -3675,6 +3679,7 @@ impl Window {
     }
 
     fn dispatch_mouse_event(&mut self, event: &dyn Any, cx: &mut App) {
+        self.scrolled_by_event = false;
         let hit_test = self.rendered_frame.hit_test(self.mouse_position());
         if hit_test != self.mouse_hit_test {
             self.mouse_hit_test = hit_test;

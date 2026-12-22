@@ -169,6 +169,8 @@ impl Slider {
                     ScrollDelta::Pixels(pixels) => f32::from(pixels.y),
                 };
                 if up != 0. {
+                    // What the slider stands in is not to scroll as well.
+                    cx.stop_propagation();
                     let share = (share + WHEEL_STEP * up.signum()).clamp(0., 1.);
                     set(view, share, cx);
                 }
