@@ -870,6 +870,11 @@ impl WindowsWindowInner {
             let area = callback();
             self.state.borrow_mut().callbacks.hit_test_window_control = Some(callback);
             if let Some(area) = area {
+                // A window without a title bar of the system is resized by its
+                // top edge even where a control area reaches up to it.
+                if self.hide_title_bar && self.is_on_top_edge(handle, lparam) {
+                    return Some(HTTOP as _);
+                }
                 return match area {
                     WindowControlArea::Drag => Some(HTCAPTION as _),
                     WindowControlArea::Close => Some(HTCLOSE as _),
@@ -907,6 +912,16 @@ impl WindowsWindowInner {
             return Some(HTCLIENT as _);
         }
 
+        if self.is_on_top_edge(handle, lparam) {
+            return Some(HTTOP as _);
+        }
+
+        Some(HTCLIENT as _)
+    }
+
+    /// Whether the point of the screen in `lparam` is on the strip at the top
+    /// of the client area that resizes the window, which a maximized one lacks.
+    fn is_on_top_edge(&self, handle: HWND, lparam: LPARAM) -> bool {
         let dpi = unsafe { GetDpiForWindow(handle) };
         let frame_y = unsafe { GetSystemMetricsForDpi(SM_CYFRAME, dpi) };
 
@@ -915,11 +930,7 @@ impl WindowsWindowInner {
             y: lparam.signed_hiword().into(),
         };
         unsafe { ScreenToClient(handle, &mut cursor_point).ok().log_err() };
-        if !self.state.borrow().is_maximized() && cursor_point.y >= 0 && cursor_point.y <= frame_y {
-            return Some(HTTOP as _);
-        }
-
-        Some(HTCLIENT as _)
+        !self.state.borrow().is_maximized() && (0..=frame_y).contains(&cursor_point.y)
     }
 
     fn handle_nc_mouse_move_msg(&self, handle: HWND, lparam: LPARAM) -> Option<isize> {

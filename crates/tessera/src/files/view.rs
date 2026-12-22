@@ -42,7 +42,6 @@ use crate::ui::{DISABLED_OPACITY, InstantStates, icon, logo, one_line, tooltip};
 /// Measures of the window, in logical pixels.
 const TOP_HEIGHT: f32 = 60.;
 const CAPTION_BUTTON_WIDTH: f32 = 46.;
-const CAPTION_BUTTON_HEIGHT: f32 = 40.;
 const TAB_WIDTH: f32 = 220.;
 /// How wide the divider of a split tab takes the pointer; the line drawn
 /// in its middle is thinner.
@@ -1029,7 +1028,9 @@ impl FilesView {
             }))
     }
 
-    /// The buttons of the corner that Windows draws on other windows.
+    /// The buttons of the corner that Windows draws on other windows. They
+    /// are as tall as the row, which puts their glyphs level with those of
+    /// the other buttons in it.
     fn render_captions(&self, theme: &Theme) -> impl IntoElement + use<> {
         let (surface, on_surface) = (
             theme.colors.surface_container_highest,
@@ -1053,7 +1054,7 @@ impl FilesView {
                     .id(id)
                     .occlude()
                     .w(px(CAPTION_BUTTON_WIDTH))
-                    .h(px(CAPTION_BUTTON_HEIGHT))
+                    .h_full()
                     .flex()
                     .items_center()
                     .justify_center()
