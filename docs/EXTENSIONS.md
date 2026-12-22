@@ -259,12 +259,14 @@ height = 420
 content = ["ai-limits.details"]
 
 [extension.ai-limits]
-providers = ["claude", "codex", "openrouter", "deepseek"]  # default: claude and codex
-summary = ["claude"]            # services in the bar; default: all of `providers`
+codex = false                   # never shown; true: always; default: while signed in
+summary = ["claude"]            # services in the bar; default: every service shown
 interval_minutes = 5            # how often each service is asked
 openrouter_key = "..."
 deepseek_key = "..."
 ```
+
+`claude`, `codex`, `openrouter` and `deepseek` say whether each service is shown. Without a value a service shows only while there is something to ask it with: the sign-in of its tool, or its key in `config.toml`. A sign-in made or removed later is noticed the next time the services are asked. A service set to `true` shows without one too, with what is missing. `providers`, a list of services from before 0.3.0, is still read: it gives their order, and a service it leaves out shows only where its own setting is `true`.
 
 The buttons of `details` choose whether the plan, the reset times and the bars are shown and whether shares count what is left or what is used; the choice is remembered.
 

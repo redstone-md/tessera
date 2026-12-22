@@ -3,7 +3,8 @@
 
 //! Example extension: the remaining usage limits of AI services.
 //!
-//! It asks each enabled service for the usage of the user's account, on a
+//! It asks each service the user has a sign-in or key for, and did not turn
+//! off, for the usage of the user's account, on a
 //! timer, and shows the answers in two widgets: `summary` for a bar and
 //! `details` for a popup. The settings in `[extension.ai-limits]` of the
 //! shell's configuration, which Settings > Extensions also changes, choose
@@ -17,16 +18,13 @@ mod view;
 use std::cell::RefCell;
 use std::mem;
 
-use model::{Provider, refusal};
+use model::{Obstacle, Provider, refusal};
 use view::{Prefs, Slot};
 
 wit_bindgen::generate!({
     world: "extension",
     path: "../../wit",
 });
-
-/// The services asked when the settings name none.
-const DEFAULT_PROVIDERS: &str = "claude,codex";
 
 /// Minutes between questions to a service when the settings give none.
 const DEFAULT_INTERVAL_MINUTES: u64 = 5;
@@ -43,28 +41,30 @@ struct App {
 /// What the settings say: the services to ask, those of the `summary`
 /// widget, and the seconds between questions to a service.
 struct Chosen {
-    enabled: Vec<Provider>,
+    /// Each with whether the user turned it on.
+    enabled: Vec<(Provider, bool)>,
     in_summary: Vec<Provider>,
     interval: u64,
 }
 
 impl Chosen {
     fn read() -> Self {
-        let listed = |key: &str, default: &str| {
-            let text = setting(key).unwrap_or_else(|| default.to_owned());
-            let (known, unknown) = view::providers(&text);
+        let listed = |key: &str| {
+            let (known, unknown) = view::providers(&setting(key)?);
             for name in unknown {
                 log(&format!(
                     "the setting `{key}` names an unknown service `{name}`"
                 ));
             }
-            known
+            Some(known)
         };
-        let enabled = listed("providers", DEFAULT_PROVIDERS);
-        let in_summary = match setting("summary") {
-            Some(_) => listed("summary", ""),
-            None => enabled.clone(),
-        };
+        // The list is how the services were chosen before each had a
+        // setting; configurations still hold it.
+        let enabled = view::services(listed("providers").as_deref(), |provider| {
+            setting(provider.id())?.parse().ok()
+        });
+        let in_summary = listed("summary")
+            .unwrap_or_else(|| enabled.iter().map(|&(provider, _)| provider).collect());
         let minutes = setting("interval_minutes")
             .and_then(|text| text.trim().parse().ok())
             .unwrap_or(DEFAULT_INTERVAL_MINUTES);
@@ -78,13 +78,14 @@ impl Chosen {
 
 impl App {
     fn start() -> Self {
-        let chosen = Chosen::read();
-        Self {
-            slots: chosen.enabled.into_iter().map(Slot::new).collect(),
-            in_summary: chosen.in_summary,
+        let mut app = Self {
+            slots: Vec::new(),
+            in_summary: Vec::new(),
             prefs: Prefs::restore(&load_state()),
-            interval: chosen.interval,
-        }
+            interval: 0,
+        };
+        app.configure();
+        app
     }
 
     /// Takes changed settings. A service still enabled keeps what it
@@ -95,16 +96,16 @@ impl App {
         let chosen = Chosen::read();
         let mut slots = mem::take(&mut self.slots);
         self.slots = { chosen.enabled.into_iter() }
-            .map(
-                |provider| match slots.iter().position(|slot| slot.provider == provider) {
-                    Some(at) => slots.swap_remove(at),
-                    None => Slot::new(provider),
-                },
-            )
+            .map(|(provider, turned_on)| {
+                let known = slots.iter().position(|slot| slot.provider == provider);
+                let slot = known.map_or_else(|| Slot::new(provider), |at| slots.swap_remove(at));
+                Slot {
+                    turned_on,
+                    asked_at: None,
+                    ..slot
+                }
+            })
             .collect();
-        for slot in &mut self.slots {
-            slot.asked_at = None;
-        }
         self.in_summary = chosen.in_summary;
         self.interval = chosen.interval;
     }
@@ -116,7 +117,9 @@ impl App {
             let due = slot.asked_at.is_none_or(|asked| now >= asked + interval);
             if slot.pending.is_none() && due {
                 slot.asked_at = Some(now);
-                if let Err(error) = ask(slot, now) {
+                let asked = ask(slot, now);
+                slot.signed_out = matches!(asked, Err(Obstacle::SignedOut(_)));
+                if let Err(Obstacle::SignedOut(error) | Obstacle::Broken(error)) = asked {
                     slot.report = None;
                     slot.error = Some(error);
                 }
@@ -160,14 +163,17 @@ impl App {
 }
 
 /// Starts the request for the usage of the slot's service.
-fn ask(slot: &mut Slot, now: u64) -> Result<(), String> {
+fn ask(slot: &mut Slot, now: u64) -> Result<(), Obstacle> {
     let provider = slot.provider;
     let secret = match (provider.credentials_file(), provider.key_setting()) {
-        (Some(file), _) => read_file(file).map_err(|error| format!("Cannot read {file}: {error}")),
+        (Some(file), _) => read_file(file).map_err(|error| Obstacle::unread(file, &error)),
         (None, Some(key)) => setting(key)
             .filter(|value| !value.trim().is_empty())
-            .ok_or_else(|| format!("Set `{key}` in [extension.ai-limits] of config.toml.")),
-        (None, None) => Err("There is no way to sign in.".to_owned()),
+            .ok_or_else(|| {
+                let hint = format!("Set `{key}` in [extension.ai-limits] of config.toml.");
+                Obstacle::SignedOut(hint)
+            }),
+        (None, None) => Err(Obstacle::Broken("There is no way to sign in.".to_owned())),
     }?;
     let call = provider.call(&secret, now)?;
     let headers = call.headers.into_iter();
@@ -182,7 +188,7 @@ fn ask(slot: &mut Slot, now: u64) -> Result<(), String> {
             .collect(),
         body: None,
     };
-    slot.pending = Some(fetch(&request)?);
+    slot.pending = Some(fetch(&request).map_err(Obstacle::Broken)?);
     slot.plan = call.plan;
     Ok(())
 }
