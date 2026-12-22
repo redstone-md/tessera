@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tessera contributors.
 
-//! A window of the file manager: a title bar of its own with the tabs,
-//! the way back and the path of the pane in front below it, the places
-//! and drives at the side, one pane or two side by side, and a status
-//! bar.
+//! A window of the file manager: the places and drives at the side, from
+//! top to bottom of the window, and beside them the way back and the path
+//! of the pane in front, the tabs where there are several, and one pane
+//! or two side by side.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -13,23 +13,23 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    AppContext, Context, DragMoveEvent, Entity, EntityId, Hsla, InteractiveElement, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement, Render, SharedString, StatefulInteractiveElement,
-    Styled, Subscription, Window, WindowControlArea, div, prelude::FluentBuilder, px, relative,
+    AppContext, Context, DragMoveEvent, Entity, EntityId, FontWeight, Hsla, InteractiveElement,
+    IntoElement, KeyDownEvent, MouseButton, ParentElement, Render, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Window, WindowControlArea, div,
+    prelude::FluentBuilder, px, relative,
 };
 use gpui::{AsyncApp, Bounds, Pixels, WeakEntity, canvas};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use super::details_pane::{DetailsEvent, DetailsPane};
-use super::model::size_text;
 use super::model::{Location, share_root};
-use super::pane::{FolderPane, ICON_HIDDEN, ICON_NEW_FOLDER, PaneEvent, fill_bar};
+use super::pane::{FolderPane, ICON_CLOSE, ICON_NEW_FOLDER, ICON_NEW_TAB, PaneEvent};
 use super::preview_pane::PreviewPane;
 use super::session::{OpenTab, Opening, Session};
-use super::sidebar::{Sidebar, SidebarEvent};
+use super::sidebar::{SIDEBAR_WIDTH, Sidebar, SidebarEvent};
 use super::tabs::{Tab, Tabs};
 use super::thumbs::{FileViewConfig, Thumbs};
-use super::{Files, FilesConfig, FilesWindow, Look, WindowsChange};
+use super::{Files, FilesConfig, FilesWindow, WindowsChange};
 use crate::i18n::Language;
 use crate::menu::{MenuEntry, Menus};
 use crate::platform::FileWork;
@@ -37,15 +37,16 @@ use crate::platform::QuickAccess;
 use crate::platform::{DropEvent, DropTarget, DropZone, DropZones};
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
-use crate::ui::{DISABLED_OPACITY, InstantStates, icon, logo, one_line};
+use crate::ui::{DISABLED_OPACITY, InstantStates, icon, logo, one_line, tooltip};
 
 /// Measures of the window, in logical pixels.
-const TITLE_HEIGHT: f32 = 40.;
-const TOOLBAR_HEIGHT: f32 = 48.;
-const STATUS_HEIGHT: f32 = 28.;
+const TOP_HEIGHT: f32 = 60.;
 const CAPTION_BUTTON_WIDTH: f32 = 46.;
-const TAB_WIDTH: f32 = 190.;
-const DIVIDER_WIDTH: f32 = 6.;
+const CAPTION_BUTTON_HEIGHT: f32 = 40.;
+const TAB_WIDTH: f32 = 220.;
+/// How wide the divider of a split tab takes the pointer; the line drawn
+/// in its middle is thinner.
+const DIVIDER_WIDTH: f32 = 9.;
 
 /// The field of the close button of a window under the pointer, with a
 /// white glyph, as Windows draws it whatever the theme.
@@ -54,19 +55,12 @@ const CLOSE_HOVER: u32 = 0xc42b1c;
 /// Characters of the icon font.
 const ICON_BACK: &str = "\u{e72b}";
 const ICON_FORWARD: &str = "\u{e72a}";
-const ICON_UP: &str = "\u{e74a}";
-const ICON_REFRESH: &str = "\u{e72c}";
-const ICON_DETAILS: &str = "\u{e8fd}";
-const ICON_LIST: &str = "\u{ea37}";
-const ICON_TILES: &str = "\u{eca5}";
-const ICON_ICONS: &str = "\u{f0e2}";
-const ICON_SPLIT: &str = "\u{e89f}";
+const ICON_SPLIT: &str = "\u{e89a}";
 const ICON_ADD: &str = "\u{e710}";
 const ICON_MINIMIZE: &str = "\u{e921}";
 const ICON_MAXIMIZE: &str = "\u{e922}";
-const ICON_CLOSE: &str = "\u{e8bb}";
+const ICON_SIDEBAR: &str = "\u{e90c}";
 const ICON_PREVIEW: &str = "\u{e8a1}";
-const ICON_CHECK: &str = "\u{e73e}";
 const ICON_DETAILS_PANE: &str = "\u{e946}";
 
 /// The places of a window that take drops, which its panes, its side and
@@ -175,6 +169,8 @@ pub struct FilesView {
     config: FilesConfig,
     tabs: Tabs<Entity<FolderPane>>,
     sidebar: Entity<Sidebar>,
+    /// Whether the side is shown.
+    sided: bool,
     /// What the window hears from each of its panes.
     listening: HashMap<EntityId, [Subscription; 2]>,
     /// Where the window takes what is dropped on it, which its panes
@@ -280,6 +276,7 @@ impl FilesView {
             config,
             tabs,
             sidebar,
+            sided: file_view.sidebar,
             listening,
             zones,
             _drops: drops,
@@ -447,10 +444,26 @@ impl FilesView {
         });
         let subscriptions = [
             cx.subscribe_in(&pane, window, Self::pane_event),
-            cx.observe(&pane, |_, _, cx| cx.notify()),
+            cx.observe(&pane, |this, pane, cx| {
+                this.note_space(&pane, cx);
+                cx.notify()
+            }),
         ];
         listening.insert(pane.entity_id(), subscriptions);
         pane
+    }
+
+    /// Tells the side how full the drive of the folder in `pane` is, as
+    /// the pane read it with the folder.
+    fn note_space(&self, pane: &Entity<FolderPane>, cx: &mut Context<Self>) {
+        let (folder, space) = {
+            let pane = pane.read(cx);
+            (pane.folder(), pane.space())
+        };
+        if let (Some(folder), Some(space)) = (folder, space) {
+            self.sidebar
+                .update(cx, |sidebar, cx| sidebar.set_space(&folder, space, cx));
+        }
     }
 
     fn new_pane(
@@ -751,28 +764,59 @@ impl FilesView {
         window.remove_window();
     }
 
-    /// The entries of the View menu that show and hide the panes beside
-    /// the panes of files.
+    /// The entries of the View menu that split the tab and show the panes
+    /// beside the panes of files.
     fn panes_menu(&self, this: &Entity<Self>, cx: &gpui::App) -> Vec<MenuEntry> {
         let language = Language::of(cx);
-        let mark = |open: bool| if open { ICON_CHECK } else { "" };
-        let (preview, details) = (this.downgrade(), this.downgrade());
+        let window = self.handle;
+        let (split, preview, details) = (this.downgrade(), this.downgrade(), this.downgrade());
         vec![
-            MenuEntry::new(
-                mark(self.preview.read(cx).is_open()),
-                language.say("Preview pane"),
-                move |cx| {
-                    preview.update(cx, |this, cx| this.toggle_preview(cx)).ok();
-                },
-            ),
-            MenuEntry::new(
-                mark(self.details.read(cx).is_open()),
-                language.say("Details pane"),
-                move |cx| {
-                    details.update(cx, |this, cx| this.toggle_details(cx)).ok();
-                },
-            ),
+            MenuEntry::new(ICON_SPLIT, language.say("Two panes"), move |cx| {
+                let split = split.clone();
+                window
+                    .update(cx, |_, window, cx| {
+                        split.update(cx, |this, cx| this.toggle_split(window, cx))
+                    })
+                    .ok();
+            })
+            .checked(self.tabs.active().is_split()),
+            MenuEntry::new(ICON_PREVIEW, language.say("Preview pane"), move |cx| {
+                preview.update(cx, |this, cx| this.toggle_preview(cx)).ok();
+            })
+            .checked(self.preview.read(cx).is_open()),
+            MenuEntry::new(ICON_DETAILS_PANE, language.say("Details pane"), move |cx| {
+                details.update(cx, |this, cx| this.toggle_details(cx)).ok();
+            })
+            .checked(self.details.read(cx).is_open()),
         ]
+    }
+
+    /// The entries of the menu of what can be made anew: a folder, where
+    /// the pane in front shows one, and a tab.
+    fn new_menu(&self, this: &Entity<Self>, cx: &gpui::App) -> Vec<MenuEntry> {
+        let language = Language::of(cx);
+        let (pane, window, this) = (self.pane().clone(), self.handle, this.downgrade());
+        let folder = pane.read(cx).folder().map(|_| {
+            MenuEntry::new(ICON_NEW_FOLDER, language.say("New folder"), move |cx| {
+                pane.update(cx, |pane, cx| pane.new_folder(cx));
+            })
+        });
+        let tab = MenuEntry::new(ICON_NEW_TAB, language.say("New tab"), move |cx| {
+            let this = this.clone();
+            window
+                .update(cx, |_, window, cx| {
+                    this.update(cx, |this, cx| {
+                        this.open_tab(Files::home(), false, window, cx)
+                    })
+                })
+                .ok();
+        });
+        folder.into_iter().chain([tab]).collect()
+    }
+
+    fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
+        self.sided = !self.sided;
+        cx.notify();
     }
 
     /// Shows the preview pane, or hides it.
@@ -887,7 +931,9 @@ fn tool_face(
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
-        .size(px(34.))
+        // The buttons of the top lie on what the window is dragged by.
+        .occlude()
+        .size(px(36.))
         .flex_none()
         .flex()
         .items_center()
@@ -898,7 +944,7 @@ fn tool_face(
 }
 
 impl FilesView {
-    /// The tab `index` in the strip of the title bar: the title of its
+    /// The tab `index` in the strip of tabs: the title of its
     /// pane in front and a button that closes it.
     fn render_tab(&self, index: usize, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let tab = &self.tabs.all()[index];
@@ -932,7 +978,7 @@ impl FilesView {
             }));
         div()
             .id(("files-tab", index))
-            .h(px(32.))
+            .h(px(34.))
             .w(px(TAB_WIDTH))
             .min_w(px(72.))
             .flex_shrink()
@@ -941,12 +987,12 @@ impl FilesView {
             .gap(theme.spacing.tiny)
             .pl(theme.spacing.medium)
             .pr(theme.spacing.tiny)
-            .rounded_t(theme.shape.medium)
+            .rounded(theme.card_radius())
             .text_size(theme.typography.label_size)
             .text_color(theme.colors.on_surface)
             .cursor_pointer()
             .when(front, |tab| {
-                tab.bg(theme.colors.surface_container_highest.opacity(0.8))
+                tab.bg(theme.colors.surface_container_highest.opacity(0.7))
             })
             .when(!front, |tab| {
                 tab.instant_states(gpui::transparent_black(), theme.colors.on_surface)
@@ -964,7 +1010,7 @@ impl FilesView {
             .children(zone)
             .when(over, |tab| {
                 tab.bg(theme.colors.primary.opacity(0.2))
-                    .border_b_2()
+                    .border_1()
                     .border_color(theme.colors.primary)
             })
             .on_mouse_down(
@@ -986,107 +1032,115 @@ impl FilesView {
             }))
     }
 
-    fn render_title(&self, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let caption =
-            |id: &'static str, glyph: &'static str, area: WindowControlArea, close: bool| {
-                let (hover, hover_glyph): (Hsla, Hsla) = match close {
-                    true => (gpui::rgb(CLOSE_HOVER).into(), gpui::white()),
-                    false => (
-                        theme.colors.surface_container_highest,
-                        theme.colors.on_surface,
-                    ),
+    /// The buttons of the corner that Windows draws on other windows.
+    fn render_captions(&self, theme: &Theme) -> impl IntoElement + use<> {
+        let (surface, on_surface) = (
+            theme.colors.surface_container_highest,
+            theme.colors.on_surface,
+        );
+        let captions = [
+            ("files-min", ICON_MINIMIZE, WindowControlArea::Min),
+            ("files-max", ICON_MAXIMIZE, WindowControlArea::Max),
+            ("files-close", ICON_CLOSE, WindowControlArea::Close),
+        ];
+        div()
+            .h_full()
+            .flex_none()
+            .flex()
+            .children(captions.map(|(id, glyph, area)| {
+                let (hover, hover_glyph): (Hsla, Hsla) = match area {
+                    WindowControlArea::Close => (gpui::rgb(CLOSE_HOVER).into(), gpui::white()),
+                    _ => (surface, on_surface),
                 };
                 div()
                     .id(id)
+                    .occlude()
                     .w(px(CAPTION_BUTTON_WIDTH))
-                    .h_full()
+                    .h(px(CAPTION_BUTTON_HEIGHT))
                     .flex()
                     .items_center()
                     .justify_center()
                     .text_size(px(10.))
                     .font_family(theme.typography.icon_family)
-                    .text_color(theme.colors.on_surface)
+                    .text_color(on_surface)
                     .hover(move |style| style.bg(hover).text_color(hover_glyph))
                     .window_control_area(area)
                     .child(glyph)
-            };
-        let tabs: Vec<_> = (0..self.tabs.len())
-            .map(|index| self.render_tab(index, theme, cx).into_any_element())
-            .collect();
-        let add = tool_button(theme, "files-tab-add", ICON_ADD, true)
-            .size(px(28.))
-            .on_click(
-                cx.listener(|this, _, window, cx| this.open_tab(Files::home(), false, window, cx)),
-            );
-        div()
-            .h(px(TITLE_HEIGHT))
-            .flex_none()
-            .flex()
-            .items_end()
-            .child(
-                div()
-                    .h_full()
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .px(theme.spacing.medium)
-                    .child(logo(px(16.), theme.colors.primary)),
-            )
-            .child(
-                div()
-                    .flex_shrink()
-                    .min_w_0()
-                    .flex()
-                    .items_end()
-                    .gap(px(2.))
-                    .overflow_hidden()
-                    .children(tabs),
-            )
-            .child(
-                div()
-                    .h_full()
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .px(theme.spacing.tiny)
-                    .child(add),
-            )
-            .child(
-                div()
-                    .id("files-drag")
-                    .flex_1()
-                    .min_w(px(48.))
-                    .h_full()
-                    .window_control_area(WindowControlArea::Drag),
-            )
-            .child(
-                div()
-                    .h_full()
-                    .flex()
-                    .child(caption(
-                        "files-min",
-                        ICON_MINIMIZE,
-                        WindowControlArea::Min,
-                        false,
-                    ))
-                    .child(caption(
-                        "files-max",
-                        ICON_MAXIMIZE,
-                        WindowControlArea::Max,
-                        false,
-                    ))
-                    .child(caption(
-                        "files-close",
-                        ICON_CLOSE,
-                        WindowControlArea::Close,
-                        true,
-                    )),
-            )
+            }))
     }
 
-    /// The way back and forth, the path and the filter of the pane in
-    /// front, and how it shows what it holds.
-    fn render_toolbar(&self, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    /// The button that shows the side, or hides it.
+    fn sidebar_button(&self, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        tool_button(theme, "files-sidebar", ICON_SIDEBAR, true)
+            .tooltip(tooltip(Language::of(cx).say("Sidebar").into()))
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_sidebar(cx)))
+    }
+
+    /// The side, on a ground of its own from top to bottom of the window.
+    fn render_side(&self, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let head = div()
+            .id("files-side-head")
+            .window_control_area(WindowControlArea::Drag)
+            .h(px(TOP_HEIGHT))
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap(theme.spacing.small)
+            .pl(px(20.))
+            .pr(theme.spacing.small)
+            .child(logo(px(16.), theme.colors.primary))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_size(theme.typography.label_size)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(one_line(Language::of(cx).say("Files"))),
+            )
+            .child(self.sidebar_button(theme, cx));
+        div()
+            .w(px(SIDEBAR_WIDTH))
+            .h_full()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .bg(theme.colors.surface_container_highest.opacity(0.4))
+            .child(head)
+            .child(self.sidebar.clone())
+    }
+
+    /// A press on a button of the top that opens the menu of `entries`.
+    fn opens_menu(
+        cx: &mut Context<Self>,
+        entries: impl Fn(&Self, &Entity<Self>, &mut gpui::App) -> Vec<MenuEntry> + 'static,
+    ) -> impl Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static {
+        let this = cx.entity().downgrade();
+        move |event, window, cx| {
+            let anchor = match PopupAnchor::under(window, event.position(), cx) {
+                Ok(anchor) => anchor,
+                Err(error) => {
+                    report!("the menu has no place: {error:#}");
+                    return;
+                }
+            };
+            if let Some(this) = this.upgrade() {
+                let entries = this.update(cx, |view, cx| entries(view, &this, cx));
+                Menus::open(entries, anchor, cx);
+            }
+        }
+    }
+
+    /// The top of the window beside the side, by which it is dragged: the
+    /// way back and forth, the path of the pane in front with the search,
+    /// and how it shows what it holds.
+    fn render_top(
+        &self,
+        theme: &Theme,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let language = Language::of(cx);
+        let said = |text: &'static str| tooltip(language.say(text).into());
         let pane = self.pane().clone();
         let on_pane = |deed: fn(&mut FolderPane, &mut Window, &mut Context<FolderPane>)| {
             let pane = pane.clone();
@@ -1094,103 +1148,105 @@ impl FilesView {
                 pane.update(cx, |pane, cx| deed(pane, window, cx));
             }
         };
-        let (back, forward, up, folder, hidden, look) = {
-            let pane = self.pane().read(cx);
-            (
-                pane.can_go_back(),
-                pane.can_go_forward(),
-                pane.can_go_up(),
-                pane.folder().is_some(),
-                pane.hidden(),
-                pane.look(),
-            )
+        let (back, forward, look) = {
+            let pane = pane.read(cx);
+            (pane.can_go_back(), pane.can_go_forward(), pane.look())
         };
-        let split = self.tabs.active().is_split();
-        let previewing = self.preview.read(cx).is_open();
+        let address = pane.update(cx, |pane, cx| pane.render_address(theme, window, cx));
         let detailing = self.details.read(cx).is_open();
-        let navigation = div()
+        let side = (!self.sided).then(|| self.sidebar_button(theme, cx));
+        let new = Self::opens_menu(cx, |view, this, cx| view.new_menu(this, cx));
+        let view = Self::opens_menu(cx, |view, this, cx| {
+            let mut entries = { view.pane().clone() }.update(cx, |pane, cx| pane.view_menu(cx));
+            entries.extend(view.panes_menu(this, cx));
+            entries
+        });
+        div()
+            .id("files-top")
+            .window_control_area(WindowControlArea::Drag)
+            .h(px(TOP_HEIGHT))
+            .flex_none()
             .flex()
             .items_center()
             .gap(theme.spacing.tiny)
+            .pl(theme.spacing.small)
+            .children(side)
             .child(
                 tool_button(theme, "files-back", ICON_BACK, back)
+                    .tooltip(said("Back"))
                     .on_click(on_pane(|pane, window, cx| pane.back(window, cx))),
             )
             .child(
                 tool_button(theme, "files-forward", ICON_FORWARD, forward)
+                    .tooltip(said("Forward"))
                     .on_click(on_pane(|pane, window, cx| pane.forward(window, cx))),
             )
             .child(
-                tool_button(theme, "files-up", ICON_UP, up)
-                    .on_click(on_pane(|pane, window, cx| pane.up(window, cx))),
+                div()
+                    .occlude()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .px(theme.spacing.tiny)
+                    .child(address),
             )
             .child(
-                tool_button(theme, "files-refresh", ICON_REFRESH, true)
-                    .on_click(on_pane(|pane, _, cx| pane.load(cx))),
-            );
-        let address = self
-            .pane()
-            .update(cx, |pane, cx| pane.render_address(theme, cx));
-        let filter = self.pane().read(cx).filter_field();
-        let look_glyph = match look {
-            Look::Details => ICON_DETAILS,
-            Look::List => ICON_LIST,
-            Look::Tiles => ICON_TILES,
-            Look::Icons => ICON_ICONS,
-        };
-        let view_pane = self.pane().clone();
-        let this = cx.entity().downgrade();
-        let looks = div()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.tiny)
-            .child(
-                tool_button(theme, "files-new", ICON_NEW_FOLDER, folder)
-                    .on_click(on_pane(|pane, _, cx| pane.new_folder(cx))),
-            )
-            .child(tool_button(theme, "files-view", look_glyph, true).on_click(
-                move |event: &gpui::ClickEvent, window: &mut Window, cx: &mut gpui::App| {
-                    let anchor = match PopupAnchor::under(window, event.position(), cx) {
-                        Ok(anchor) => anchor,
-                        Err(error) => {
-                            report!("the menu has no place: {error:#}");
-                            return;
-                        }
-                    };
-                    let mut entries = view_pane.update(cx, |pane, cx| pane.view_menu(cx));
-                    if let Some(this) = this.upgrade() {
-                        entries.extend(this.read(cx).panes_menu(&this, cx));
-                    }
-                    Menus::open(entries, anchor, cx);
-                },
-            ))
-            .child(
-                tool_toggle(theme, "files-hidden", ICON_HIDDEN, hidden)
-                    .on_click(on_pane(|pane, _, cx| pane.toggle_hidden(cx))),
+                tool_button(theme, "files-new", ICON_ADD, true)
+                    .tooltip(said("Create"))
+                    .on_click(new),
             )
             .child(
-                tool_toggle(theme, "files-split", ICON_SPLIT, split)
-                    .on_click(cx.listener(|this, _, window, cx| this.toggle_split(window, cx))),
-            )
-            .child(
-                tool_toggle(theme, "files-preview", ICON_PREVIEW, previewing)
-                    .on_click(cx.listener(|this, _, _, cx| this.toggle_preview(cx))),
+                tool_button(theme, "files-view", look.glyph(), true)
+                    .tooltip(said("View"))
+                    .on_click(view),
             )
             .child(
                 tool_toggle(theme, "files-details", ICON_DETAILS_PANE, detailing)
+                    .tooltip(said("Details pane"))
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_details(cx))),
+            )
+            // What is left between the buttons to drag the window by.
+            .child(div().w(theme.spacing.medium).flex_none())
+            .child(self.render_captions(theme))
+    }
+
+    /// The strip of tabs, where there are several.
+    fn render_tabs(
+        &self,
+        theme: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        if self.tabs.len() < 2 {
+            return None;
+        }
+        let tabs: Vec<_> = (0..self.tabs.len())
+            .map(|index| self.render_tab(index, theme, cx).into_any_element())
+            .collect();
+        let add = tool_button(theme, "files-tab-add", ICON_ADD, true)
+            .tooltip(tooltip(Language::of(cx).say("New tab").into()))
+            .on_click(
+                cx.listener(|this, _, window, cx| this.open_tab(Files::home(), false, window, cx)),
             );
-        div()
-            .h(px(TOOLBAR_HEIGHT))
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.small)
-            .px(theme.spacing.small)
-            .child(navigation)
-            .child(address)
-            .child(div().w(px(220.)).flex_none().child(filter))
-            .child(looks)
+        Some(
+            div()
+                .debug_selector(|| "files-tabs".to_owned())
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap(theme.spacing.tiny)
+                .px(px(12.))
+                .pb(theme.spacing.small)
+                .child(
+                    div()
+                        .flex_shrink()
+                        .min_w_0()
+                        .flex()
+                        .gap(theme.spacing.tiny)
+                        .overflow_hidden()
+                        .children(tabs),
+                )
+                .child(add),
+        )
     }
 
     /// One pane, or the two of a split tab with the divider between them.
@@ -1200,18 +1256,10 @@ impl FilesView {
             div()
                 .h_full()
                 .min_w_0()
-                .rounded(theme.shape.large)
-                .bg(theme.colors.surface_container_highest.opacity(0.35))
                 .overflow_hidden()
                 .child(pane.clone())
         };
-        let body = div()
-            .id("files-body")
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .flex()
-            .mr(theme.spacing.small);
+        let body = div().id("files-body").flex_1().min_w_0().h_full().flex();
         match tab.panes() {
             [first, second] => {
                 let divider = div()
@@ -1219,9 +1267,12 @@ impl FilesView {
                     .w(px(DIVIDER_WIDTH))
                     .h_full()
                     .flex_none()
+                    .flex()
+                    .justify_center()
                     .cursor_col_resize()
                     .hover(|style| style.bg(theme.colors.primary.opacity(0.3)))
-                    .on_drag(DividerDrag, |_, _, _, cx| cx.new(|_| NoGhost));
+                    .on_drag(DividerDrag, |_, _, _, cx| cx.new(|_| NoGhost))
+                    .child(div().w(px(1.)).h_full().bg(theme.colors.outline_variant));
                 body.on_drag_move(
                     cx.listener(|this, event: &DragMoveEvent<DividerDrag>, _, cx| {
                         let bounds = event.bounds;
@@ -1241,43 +1292,6 @@ impl FilesView {
             [only, ..] => body.child(frame(only).flex_1()).into_any_element(),
             [] => body.into_any_element(),
         }
-    }
-
-    fn render_status(&self, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let language = Language::of(cx);
-        let pane = self.pane().read(cx);
-        let text = pane.status_text(cx);
-        let tabs = match self.tabs.len() {
-            1 => None,
-            count => Some(format!("{count} {}", language.say("tabs"))),
-        };
-        let space = pane.space().map(|(total, free)| {
-            let share = super::pane::used_share(Some(total), Some(free));
-            div()
-                .flex_none()
-                .flex()
-                .items_center()
-                .gap(theme.spacing.small)
-                .child(format!(
-                    "{} {} {}",
-                    size_text(free),
-                    language.say("free of"),
-                    size_text(total)
-                ))
-                .child(div().w(px(80.)).child(fill_bar(theme, share, 5.)))
-        });
-        div()
-            .h(px(STATUS_HEIGHT))
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.medium)
-            .px(theme.spacing.medium)
-            .text_size(theme.typography.label_medium())
-            .text_color(theme.colors.on_surface_variant)
-            .child(div().flex_1().min_w_0().child(one_line(text)))
-            .children(space)
-            .children(tabs)
     }
 }
 
@@ -1302,22 +1316,108 @@ impl Render for FilesView {
             .on_key_down(cx.listener(|this, event, window, cx| this.key_down(event, window, cx)))
             .size_full()
             .flex()
-            .flex_col()
             .bg(theme.colors.surface_container)
             .font_family(theme.typography.family)
             .text_color(theme.colors.on_surface)
-            .child(self.render_title(&theme, cx))
-            .child(self.render_toolbar(&theme, cx))
+            .children(self.sided.then(|| self.render_side(&theme, cx)))
             .child(
                 div()
                     .flex_1()
-                    .min_h_0()
+                    .min_w_0()
+                    .h_full()
                     .flex()
-                    .child(self.sidebar.clone())
-                    .child(self.render_body(&theme, cx))
-                    .child(self.preview.clone())
-                    .child(self.details.clone()),
+                    .flex_col()
+                    .child(self.render_top(&theme, window, cx))
+                    .children(self.render_tabs(&theme, cx))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_h_0()
+                            .flex()
+                            .child(self.render_body(&theme, cx))
+                            .child(self.preview.clone())
+                            .child(self.details.clone()),
+                    ),
             )
-            .child(self.render_status(&theme, cx))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use gpui::{Modifiers, TestAppContext, VisualTestContext, size};
+
+    use super::*;
+    use crate::icons::AppIcons;
+
+    /// A folder of the test, gone with it.
+    struct Scratch(PathBuf);
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            std::fs::remove_dir_all(&self.0).ok();
+        }
+    }
+
+    /// A window at a folder of three files, drawn.
+    fn window<'a>(
+        name: &str,
+        cx: &'a mut TestAppContext,
+    ) -> (Scratch, Entity<FilesView>, &'a mut VisualTestContext) {
+        let folder = std::env::temp_dir().join(format!("tessera-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("the folder can be made");
+        for file in ["a.txt", "b.txt", "c.txt"] {
+            std::fs::write(folder.join(file), file).expect("a file can be written");
+        }
+        cx.update(|cx| {
+            cx.set_global(Theme::default());
+            cx.set_global(AppIcons::new(&HashMap::new()));
+        });
+        let opening = Opening::at(Location::Folder(folder.clone()));
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            FilesView::new(opening, FilesConfig::default(), window, cx)
+        });
+        cx.simulate_resize(size(px(1080.), px(680.)));
+        cx.run_until_parked();
+        (Scratch(folder), view, cx)
+    }
+
+    #[gpui::test]
+    fn the_bar_of_what_is_chosen_waits_out_a_double_click(cx: &mut TestAppContext) {
+        let (_folder, view, cx) = window("choice", cx);
+        let item = cx.debug_bounds("files-item-0").expect("a file is drawn");
+        cx.simulate_click(item.center(), Modifiers::default());
+        cx.executor().advance_clock(Duration::from_millis(400));
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("files-choice").is_none());
+        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.run_until_parked();
+        let bar = cx.debug_bounds("files-choice").expect("the bar is up");
+        assert!(bar.left() >= px(SIDEBAR_WIDTH) && bar.right() <= px(1080.));
+        // A click on the bar is not one on the list below it.
+        let on_bar = bar.origin + gpui::point(px(4.), bar.size.height / 2.);
+        cx.simulate_click(on_bar, Modifiers::default());
+        let chosen = view.read_with(cx, |view, cx| view.pane().read(cx).chosen_count());
+        assert_eq!(chosen, 1);
+    }
+
+    #[gpui::test]
+    fn the_tabs_and_the_side_take_room_only_while_they_are_shown(cx: &mut TestAppContext) {
+        let (_folder, view, cx) = window("room", cx);
+        assert!(cx.debug_bounds("files-tabs").is_none());
+        let beside = cx.debug_bounds("files-item-0").expect("a file is drawn");
+        assert!(beside.left() >= px(SIDEBAR_WIDTH));
+        view.update(cx, |view, cx| view.toggle_sidebar(cx));
+        cx.run_until_parked();
+        let alone = cx.debug_bounds("files-item-0").expect("a file is drawn");
+        assert_eq!(beside.left() - alone.left(), px(SIDEBAR_WIDTH));
+        view.update_in(cx, |view, window, cx| {
+            view.open_tab(Location::Home, false, window, cx);
+            view.toggle_split(window, cx);
+            view.toggle_details(cx);
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("files-tabs").is_some());
     }
 }

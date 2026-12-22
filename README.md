@@ -68,7 +68,7 @@ Tessera takes [Seelen UI](https://github.com/eythaann/Seelen-UI) as its function
 Tessera has its own file manager, built to take over from Explorer windows entirely.
 
 - **Open it** with `Win+E` (bind `files = "~"` to any key), the `files` widget, `tessera files [folder]`, or any folder in the user menu and launcher.
-- **Navigate** with back, forward and up, clickable path steps or a typed path (`Ctrl+L`), a live filter (`Ctrl+F`), places and drives at the side, and *This PC* with a usage bar per drive.
+- **Navigate** with back and forward, clickable path steps or a typed path (`Ctrl+L`), a live filter (`Ctrl+F`), and places and drives at the side, each drive with a usage bar.
 - **Work with files** as in Explorer: open, cut/copy/paste (interoperates with Explorer's clipboard both ways), Recycle Bin or permanent delete, rename in place (`F2`), new folder (`Ctrl+Shift+N`), properties (`Alt+Enter`), open in terminal, show hidden files (`Ctrl+H`), several windows (`Ctrl+N`).
 - **Fast** on large folders: folders are read off the UI thread, only visible rows are drawn, icons are cached per file type and loaded a dozen per frame, and a folder is re-read only when Windows says it changed.
 - **Safe**: copy, move and delete go through the Windows Shell, so its progress and conflict dialogs appear and every operation can be undone in Explorer.

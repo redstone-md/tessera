@@ -12,13 +12,14 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AnyElement, AppContext, AsyncApp, Context, Entity, EventEmitter, InteractiveElement,
-    IntoElement, KeyDownEvent, ObjectFit, ParentElement, Render, SharedString,
+    AnyElement, AppContext, AsyncApp, Context, Entity, EventEmitter, FontWeight,
+    InteractiveElement, IntoElement, KeyDownEvent, ObjectFit, ParentElement, Render, SharedString,
     StatefulInteractiveElement, Styled, StyledImage, Task, WeakEntity, Window, div, img,
     prelude::FluentBuilder, px,
 };
 
 use super::model::{Entry, size_text};
+use super::pane::ICON_FOLDER_FILLED;
 use super::thumbs::{Picture, Thumbs};
 use crate::field::TextField;
 use crate::i18n::Language;
@@ -31,12 +32,11 @@ use crate::ui::{InstantStates, icon, one_line};
 pub const DETAILS_WIDTH: f32 = 300.;
 
 /// How large the picture of the file is drawn.
-const PICTURE_SIDE: f32 = 160.;
+const PICTURE_SIDE: f32 = 176.;
 
 /// Characters of the icon font.
 const ICON_STAR: &str = "\u{e735}";
 const ICON_STAR_EMPTY: &str = "\u{e734}";
-const ICON_FOLDER: &str = "\u{e8b7}";
 
 /// The properties written in fields of their own.
 const WRITTEN: [FileProperty; 3] = [
@@ -313,7 +313,7 @@ impl DetailsPane {
                         .font_family(theme.typography.icon_family)
                         .text_size(side * 0.6)
                         .text_color(theme.colors.primary)
-                        .child(ICON_FOLDER)
+                        .child(ICON_FOLDER_FILLED)
                         .into_any_element(),
                 }
             }
@@ -323,11 +323,14 @@ impl DetailsPane {
             },
         };
         div()
-            .h(side)
             .flex_none()
+            .p(theme.spacing.small)
             .flex()
             .items_center()
             .justify_center()
+            .h(side + theme.spacing.small * 2.)
+            .rounded(theme.shape.medium)
+            .bg(theme.colors.surface_container_highest.opacity(0.5))
             .child(element)
             .into_any_element()
     }
@@ -371,12 +374,9 @@ impl Render for DetailsPane {
             .flex_none()
             .flex()
             .flex_col()
-            .gap(theme.spacing.small)
-            .mr(theme.spacing.small)
+            .gap(px(12.))
             .p(theme.spacing.medium)
-            .rounded(theme.shape.large)
             .overflow_y_scroll()
-            .bg(theme.colors.surface_container_highest.opacity(0.35))
             .text_size(theme.typography.label_size)
             .text_color(theme.colors.on_surface);
         let Some(entry) = self.entry.clone() else {
@@ -406,6 +406,22 @@ impl Render for DetailsPane {
                 )
                 .child(value)
         };
+        // What is only read stands beside its name.
+        let fact = |label: &'static str, value: String| {
+            div()
+                .flex()
+                .gap(theme.spacing.medium)
+                .text_size(small)
+                .child(div().flex_none().text_color(dim).child(language.say(label)))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .justify_end()
+                        .child(one_line(value)),
+                )
+        };
         let mut facts = vec![one_line(entry.kind()).into_any_element()];
         if !entry.folder {
             facts.push(one_line(size_text(entry.size)).into_any_element());
@@ -424,18 +440,15 @@ impl Render for DetailsPane {
             ),
             Some(values) => {
                 for (property, value) in values {
+                    let title = property.title();
                     let element = match property {
-                        FileProperty::Rating => Some(self.render_stars(&theme, cx)),
+                        FileProperty::Rating => Some(row(title, self.render_stars(&theme, cx))),
                         property if WRITTEN.contains(property) => { self.fields.iter() }
                             .find(|(each, _)| each == property)
-                            .map(|(_, field)| field.clone().into_any_element()),
-                        _ => value
-                            .as_ref()
-                            .map(|value| one_line(value.shown.clone()).into_any_element()),
+                            .map(|(_, field)| row(title, field.clone().into_any_element())),
+                        _ => { value.as_ref() }.map(|value| fact(title, value.shown.clone())),
                     };
-                    if let Some(element) = element {
-                        rows.push(row(property.title(), element).into_any_element());
-                    }
+                    rows.extend(element.map(IntoElement::into_any_element));
                 }
             }
         }
@@ -465,6 +478,7 @@ impl Render for DetailsPane {
             .child(
                 div()
                     .text_size(theme.typography.title_medium())
+                    .font_weight(FontWeight::SEMIBOLD)
                     .child(one_line(entry.display.clone())),
             )
             .child(

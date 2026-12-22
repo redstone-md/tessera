@@ -9,6 +9,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -17,10 +18,10 @@ use std::time::{Duration, Instant, SystemTime};
 use chrono::{DateTime, Local};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Context, Entity, EventEmitter,
-    FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment, ListOffset,
-    ListState, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, Point, Render,
-    ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, Task, WeakEntity, Window,
-    canvas, div, img, list, prelude::FluentBuilder, px,
+    FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment,
+    ListOffset, ListState, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels,
+    Point, Render, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, Task,
+    WeakEntity, Window, canvas, div, img, list, prelude::FluentBuilder, px,
 };
 use gpui::{NavigationDirection, ObjectFit, RenderImage, StyledImage, Subscription};
 
@@ -35,7 +36,7 @@ use super::rename::{BatchRename, RenameEvent, apply, parent_key};
 use super::search::{FOUND_MOST, Found, Search, SearchState};
 use super::session::{FolderView, FolderViews};
 use super::thumbs::{FileViewConfig, Picture, Thumbs, drop_pictures};
-use super::view::{DropPlaces, DropSpot};
+use super::view::{DropPlaces, DropSpot, tool_button};
 use super::{Files, FilesConfig};
 use crate::actions::Actions;
 use crate::field::TextField;
@@ -50,10 +51,12 @@ use crate::platform::{
 use crate::platform::{FileProperty, Overlays, PropertyValue, RecycleBin};
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, one_line};
+use crate::ui::{InstantStates, icon, one_line, tooltip};
 
 use super::sidebar::ICON_HOME;
+use choice::ChoiceBar;
 
+mod choice;
 mod header;
 mod verbs;
 
@@ -62,10 +65,21 @@ use crate::shell_entries::{ShellChoices, one_kind};
 
 /// Measures of a pane, in logical pixels.
 const HEADER_HEIGHT: f32 = 30.;
-const GROUP_HEIGHT: f32 = 34.;
+const GROUP_HEIGHT: f32 = 44.;
 /// The room between items side by side, and around them.
 const GAP: f32 = 8.;
-const MARGIN: f32 = 16.;
+const MARGIN: f32 = 24.;
+/// How far a row keeps from the edges of the pane, and what it holds from
+/// the edges of the row.
+const ROW_INSET: f32 = 12.;
+
+/// How the folders of Home are drawn over the rows of its files.
+const SHELF_LOOK: Look = Look::Icons;
+const SHELF_ZOOM: usize = 1;
+
+/// How many steps of a path are shown; the ones before them are behind an
+/// ellipsis.
+const STEPS_SHOWN: usize = 4;
 
 /// How far the wheel turns, with Ctrl held, for one step of zoom.
 const WHEEL_STEP: f32 = 40.;
@@ -88,6 +102,8 @@ const ICONS_PER_FRAME: usize = 12;
 /// Characters of the icon font.
 pub const ICON_SEARCH: &str = "\u{e721}";
 pub const ICON_FOLDER: &str = "\u{e8b7}";
+/// The folder drawn for an item of a list, which is filled.
+pub const ICON_FOLDER_FILLED: &str = "\u{e8d5}";
 pub const ICON_NEW_FOLDER: &str = "\u{e8f4}";
 pub const ICON_COMPUTER: &str = "\u{e977}";
 pub const ICON_DRIVE: &str = "\u{eda2}";
@@ -113,7 +129,10 @@ const ICON_LINK: &str = "\u{e71b}";
 const ICON_SHARE: &str = "\u{e72d}";
 const ICON_SORT_UP: &str = "\u{e70e}";
 const ICON_SORT_DOWN: &str = "\u{e70d}";
+const ICON_REFRESH: &str = "\u{e72c}";
+const ICON_STEP: &str = "\u{e76c}";
 const ICON_CHECK: &str = "\u{e73e}";
+pub const ICON_CLOSE: &str = "\u{e8bb}";
 const ICON_NONE: &str = "";
 const ICON_SELECT_ALL: &str = "\u{e8b3}";
 const ICON_INVERT: &str = "\u{e8b2}";
@@ -209,6 +228,11 @@ pub struct FolderPane {
     list: ListState,
     /// How many items stand side by side in a line.
     across: usize,
+    /// How many folders stand side by side on the shelf of Home, where the
+    /// list has one.
+    shelf: Option<usize>,
+    /// The bar with what can be done with what is chosen.
+    choice_bar: ChoiceBar,
     /// How wide the pane was last drawn, in logical pixels.
     width: Rc<Cell<f32>>,
     /// How far the wheel was turned with Ctrl held, toward a step of zoom.
@@ -291,6 +315,9 @@ pub struct FolderPane {
     _watch: Task<()>,
 }
 
+/// What an entry of the View menu has a pane do.
+type PaneDeed = Rc<dyn Fn(&mut FolderPane, &mut Context<FolderPane>)>;
+
 impl EventEmitter<PaneEvent> for FolderPane {}
 
 impl FolderPane {
@@ -370,6 +397,8 @@ impl FolderPane {
             lines: Vec::new(),
             list: ListState::new(0, ListAlignment::Top, px(400.)),
             across: 1,
+            shelf: None,
+            choice_bar: ChoiceBar::new(cx),
             wheel: Cell::new(0.),
             space: None,
             pattern: None,
@@ -401,7 +430,7 @@ impl FolderPane {
             overlays: Overlaid::default(),
             _overlays: None,
             overlays_again: false,
-            columns: Columns::of(&Column::ALL),
+            columns: Columns::of(&Column::PLACE),
             columns_changed: false,
             columns_kept: false,
             cloudy: false,
@@ -932,12 +961,16 @@ impl FolderPane {
     /// the width holds, and has the list measure them again where they
     /// changed, or always with `measure`, as after a change of size.
     fn relayout(&mut self, measure: bool) {
-        let shape = self.look.shape(self.zoom);
-        self.across = match self.look.is_grid() {
-            true => (((self.width.get() - MARGIN + GAP) / (shape.width + GAP)) as usize).max(1),
+        let wide = self.width.get() - MARGIN + GAP;
+        let across = |shape: Shape| ((wide / (shape.width + GAP)) as usize).max(1);
+        let grid = self.look.is_grid();
+        self.across = match grid {
+            true => across(self.look.shape(self.zoom)),
             false => 1,
         };
-        let lines = self.listing.lines(self.across);
+        self.shelf = (!grid && *self.history.current() == Location::Home)
+            .then(|| across(SHELF_LOOK.shape(SHELF_ZOOM)));
+        let lines = self.listing.lines(self.across, self.shelf);
         if measure || lines != self.lines {
             let old = self.lines.len();
             self.lines = lines;
@@ -947,8 +980,41 @@ impl FolderPane {
 
     /// The line the entry at `position` is drawn in.
     fn line_of(&self, position: usize) -> Option<usize> {
-        { self.lines.iter() }
-            .position(|line| matches!(line, Line::Items(range) if range.contains(&position)))
+        { self.lines.iter() }.position(|line| {
+            matches!(line, Line::Items(range) | Line::Shelf(range) if range.contains(&position))
+        })
+    }
+
+    /// The folders beside the one the cursor is on, where that is on the
+    /// shelf of Home.
+    fn on_shelf(&self) -> Option<Range<usize>> {
+        let line = self.line_of(self.selection.cursor?)?;
+        match self.lines.get(line) {
+            Some(Line::Shelf(range)) => Some(range.clone()),
+            _ => None,
+        }
+    }
+
+    /// How far the cursor moves to come a line down: from the last line of
+    /// the shelf, to the first of the files below it.
+    fn line_down(&self) -> isize {
+        let (Some(line), Some(cursor)) = (self.on_shelf(), self.selection.cursor) else {
+            return self.across as isize;
+        };
+        let shelf = self.shelf.unwrap_or(1);
+        match self.listing.get(line.end) {
+            Some(entry) if entry.folder => shelf as isize,
+            _ => (line.end - cursor) as isize,
+        }
+    }
+
+    /// How far the cursor moves to come a line up.
+    fn line_up(&self) -> isize {
+        let across = match self.on_shelf() {
+            Some(_) => self.shelf.unwrap_or(1),
+            None => self.across,
+        };
+        -(across as isize)
     }
 
     /// Takes the look the folder had where looks are kept per folder, or
@@ -999,6 +1065,7 @@ impl FolderPane {
     /// Shows the location the history is at.
     fn arrived(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.selection.clear();
+        self.space = None;
         self.forget_properties();
         // The overlays of the place left are of no use.
         self._overlays = None;
@@ -1044,10 +1111,6 @@ impl FolderPane {
 
     pub fn can_go_forward(&self) -> bool {
         self.history.can_go_forward()
-    }
-
-    pub fn can_go_up(&self) -> bool {
-        self.history.current().up().is_some()
     }
 
     /// The folder shown, where it is one.
@@ -1428,10 +1491,7 @@ impl FolderPane {
         }
         if self.typing(window, cx) {
             match key {
-                "escape" => {
-                    self.filter.update(cx, |field, cx| field.clear(cx));
-                    window.focus(&self.focus);
-                }
+                "escape" => self.end_filter(window, cx),
                 "enter" if self.filter.read(cx).is_focused(window) => {
                     // The filter narrows what is shown; Enter searches below.
                     self.search_below(window, cx);
@@ -1442,15 +1502,15 @@ impl FolderPane {
             return true;
         }
         let step = self.across as isize;
-        let grid = self.look.is_grid();
+        let grid = self.look.is_grid() || self.on_shelf().is_some();
         let height = self.look.shape(self.zoom).height;
         let page = (window.viewport_size().height / px(height)) as isize * step;
         match (key, held.control, held.alt, held.shift) {
             ("left", false, true, _) | ("backspace", false, false, _) => self.back(window, cx),
             ("right", false, true, _) => self.forward(window, cx),
             ("up", false, true, _) => self.up(window, cx),
-            ("up", false, false, extend) => self.step(-step, extend, cx),
-            ("down", false, false, extend) => self.step(step, extend, cx),
+            ("up", false, false, extend) => self.step(self.line_up(), extend, cx),
+            ("down", false, false, extend) => self.step(self.line_down(), extend, cx),
             ("left", false, false, extend) if grid => self.step(-1, extend, cx),
             ("right", false, false, extend) if grid => self.step(1, extend, cx),
             ("pageup", _, false, extend) => self.step(-page, extend, cx),
@@ -1643,33 +1703,37 @@ impl FolderPane {
     pub fn view_menu(&self, cx: &mut Context<Self>) -> Vec<MenuEntry> {
         let language = Language::of(cx);
         let pane = cx.entity().downgrade();
-        let mark = |lit: bool| if lit { ICON_CHECK } else { ICON_NONE };
+        let entry = |glyph, label, deed: PaneDeed| {
+            let pane = pane.clone();
+            MenuEntry::new(glyph, language.say(label), move |cx| {
+                pane.update(cx, |pane, cx| deed(pane, cx)).ok();
+            })
+        };
         let mut entries: Vec<MenuEntry> = { Look::ALL.into_iter() }
             .map(|look| {
-                let pane = pane.clone();
-                MenuEntry::new(
-                    mark(look == self.look),
-                    language.say(look.title()),
-                    move |cx| {
-                        pane.update(cx, |pane, cx| pane.set_look(look, cx)).ok();
-                    },
-                )
+                let set =
+                    Rc::new(move |pane: &mut Self, cx: &mut Context<Self>| pane.set_look(look, cx));
+                entry(look.glyph(), look.title(), set).checked(look == self.look)
             })
             .collect();
         entries.extend(Grouping::CHOSEN.into_iter().map(|grouping| {
-            let pane = pane.clone();
-            let lit = grouping == self.grouping;
-            MenuEntry::new(mark(lit), language.say(grouping.title()), move |cx| {
-                pane.update(cx, |pane, cx| pane.set_grouping(grouping, cx))
-                    .ok();
-            })
+            let set = Rc::new(move |pane: &mut Self, cx: &mut Context<Self>| {
+                pane.set_grouping(grouping, cx)
+            });
+            entry(ICON_NONE, grouping.title(), set).checked(grouping == self.grouping)
         }));
-        entries.push(MenuEntry::new(
-            mark(self.hidden()),
-            language.say("Show hidden files"),
-            move |cx| {
-                pane.update(cx, |pane, cx| pane.toggle_hidden(cx)).ok();
-            },
+        entries.push(
+            entry(
+                ICON_HIDDEN,
+                "Show hidden files",
+                Rc::new(|pane, cx| pane.toggle_hidden(cx)),
+            )
+            .checked(self.hidden()),
+        );
+        entries.push(entry(
+            ICON_REFRESH,
+            "Refresh",
+            Rc::new(|pane, cx| pane.load(cx)),
         ));
         entries
     }
@@ -1703,6 +1767,7 @@ impl FolderPane {
         cx: &mut Context<Self>,
     ) {
         self.take_focus(window, cx);
+        self.choice_bar.hold();
         let held = event.modifiers;
         if event.button == MouseButton::Middle {
             if let Some(entry) = self.listing.get(position).filter(|entry| entry.folder) {
@@ -2061,14 +2126,15 @@ pub fn title_of(path: &Path) -> String {
     }
 }
 
-/// When a file was changed, as the list says it.
-fn moment(time: Option<SystemTime>) -> String {
-    match time {
-        Some(time) => DateTime::<Local>::from(time)
-            .format("%Y-%m-%d %H:%M")
-            .to_string(),
-        None => String::new(),
-    }
+/// When a file was changed, as the list says it at `now`: the day by its
+/// name where it was today or yesterday.
+fn moment(time: DateTime<Local>, now: DateTime<Local>, language: Language) -> String {
+    let day = match (now.date_naive() - time.date_naive()).num_days() {
+        0 => language.say("Today"),
+        1 => language.say("Yesterday"),
+        _ => return time.format("%Y-%m-%d %H:%M").to_string(),
+    };
+    format!("{day}, {}", time.format("%H:%M"))
 }
 
 /// The glyph of a drive of `kind`.
@@ -2108,111 +2174,148 @@ pub fn fill_bar(theme: &Theme, share: Option<f32>, height: f32) -> gpui::Div {
 }
 
 impl FolderPane {
-    /// The steps of the path, each a button to that folder; a click on
-    /// what is left of the bar writes the path instead. While the path is
-    /// written, its field.
-    pub fn render_address(&self, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
+    /// The steps of the path, each a button to that folder, and the search
+    /// at their end; a click on what is left of the bar writes the path
+    /// instead. While the path or a search is written, its field.
+    pub fn render_address(
+        &self,
+        theme: &Theme,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         if let Some(field) = &self.address {
+            return field.clone().into_any_element();
+        }
+        let language = Language::of(cx);
+        let filter = self.filter.read(cx);
+        if filter.is_focused(window) || !filter.text().is_empty() {
             return div()
                 .flex_1()
                 .min_w_0()
-                .child(field.clone())
-                .into_any_element();
-        }
-        let language = Language::of(cx);
-        let mut steps: Vec<AnyElement> = Vec::new();
-        let root = div()
-            .id("files-crumb-computer")
-            .flex()
-            .items_center()
-            .gap(theme.spacing.tiny)
-            .px(theme.spacing.small)
-            .h(px(28.))
-            .rounded(theme.shape.small)
-            .cursor_pointer()
-            .instant_states(gpui::transparent_black(), theme.colors.on_surface)
-            .child(icon(theme, ICON_COMPUTER))
-            .child(language.say("This PC"))
-            .on_click(cx.listener(|this, _, window, cx| {
-                cx.stop_propagation();
-                this.go(Location::Computer, window, cx)
-            }));
-        if *self.history.current() == Location::Home {
-            let home = div()
                 .flex()
                 .items_center()
                 .gap(theme.spacing.tiny)
-                .px(theme.spacing.small)
-                .child(icon(theme, ICON_HOME))
-                .child(language.say("Quick access"));
-            steps.push(home.into_any_element());
-        } else {
-            steps.push(root.into_any_element());
+                .child(self.filter.clone())
+                .child(
+                    tool_button(theme, "files-search-end", ICON_CLOSE, true)
+                        .tooltip(tooltip(language.say("Close").into()))
+                        .on_click(cx.listener(|this, _, window, cx| this.end_filter(window, cx))),
+                )
+                .into_any_element();
         }
-        if let Some(path) = self.history.current().root() {
-            for (index, (name, target)) in crumbs(path).into_iter().enumerate() {
-                steps.push(
-                    div()
-                        .text_color(theme.colors.on_surface_variant)
-                        .child("\u{203a}")
-                        .into_any_element(),
-                );
-                steps.push(
-                    div()
-                        .id(("files-crumb", index))
-                        .flex_none()
-                        .px(theme.spacing.small)
-                        .h(px(28.))
-                        .flex()
-                        .items_center()
-                        .rounded(theme.shape.small)
-                        .cursor_pointer()
-                        .instant_states(gpui::transparent_black(), theme.colors.on_surface)
-                        .child(name)
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            cx.stop_propagation();
-                            this.go(Location::Folder(target.clone()), window, cx)
-                        }))
-                        .into_any_element(),
-                );
+        let step = |id: gpui::ElementId, last: bool| {
+            div()
+                .id(id)
+                .flex_none()
+                .h(px(32.))
+                .px(theme.spacing.small)
+                .flex()
+                .items_center()
+                .gap(theme.spacing.small)
+                .rounded(theme.shape.full)
+                .cursor_pointer()
+                .text_color(match last {
+                    true => theme.colors.on_surface,
+                    false => theme.colors.on_surface_variant,
+                })
+                .instant_states(gpui::transparent_black(), theme.colors.on_surface)
+        };
+        let to = |location: Location| {
+            cx.listener(move |this: &mut Self, _: &gpui::ClickEvent, window, cx| {
+                cx.stop_propagation();
+                this.go(location.clone(), window, cx)
+            })
+        };
+        let current = self.history.current();
+        let path = current.root().map(crumbs).unwrap_or_default();
+        let (glyph, root, location) = match current {
+            Location::Home => (ICON_HOME, "Quick access", Location::Home),
+            Location::RecycleBin => (ICON_BIN, "Recycle Bin", Location::RecycleBin),
+            _ => (ICON_COMPUTER, "This PC", Location::Computer),
+        };
+        let mut steps = vec![
+            step("files-crumb-root".into(), path.is_empty())
+                .child(icon(theme, glyph))
+                .when(path.is_empty(), |step| step.child(language.say(root)))
+                .on_click(to(location))
+                .into_any_element(),
+        ];
+        let between = || {
+            icon(theme, ICON_STEP)
+                .flex_none()
+                .text_size(px(8.))
+                .text_color(theme.colors.on_surface_variant)
+                .into_any_element()
+        };
+        let (count, left_out) = (path.len(), path.len().saturating_sub(STEPS_SHOWN));
+        for (index, (name, target)) in path.into_iter().enumerate() {
+            if index + 1 < left_out {
+                continue;
             }
+            // The last of the steps left out stands for all of them.
+            let name = match index < left_out {
+                true => "\u{2026}".to_owned(),
+                false => name,
+            };
+            steps.push(between());
+            steps.push(
+                step(("files-crumb", index).into(), index + 1 == count)
+                    .child(name)
+                    .on_click(to(Location::Folder(target)))
+                    .into_any_element(),
+            );
+        }
+        if let Location::Search { query, .. } = current {
+            steps.push(between());
+            steps.push(
+                div()
+                    .flex_none()
+                    .px(theme.spacing.small)
+                    .text_color(theme.colors.primary)
+                    .child(format!("{} “{query}”", language.say("Search results")))
+                    .into_any_element(),
+            );
         }
         div()
             .id("files-address")
             .flex_1()
             .min_w_0()
-            .h(px(34.))
+            .h(theme.launcher.field_height)
             .flex()
             .items_center()
-            .gap(px(2.))
             .px(theme.spacing.tiny)
-            .overflow_hidden()
-            .rounded(theme.shape.medium)
-            .bg(theme.colors.surface_container_highest.opacity(0.6))
+            .rounded(theme.shape.full)
+            .bg(theme.colors.surface_container_highest.opacity(0.7))
             .text_size(theme.typography.label_size)
-            .text_color(theme.colors.on_surface)
-            .children(steps)
-            .children(match self.history.current() {
-                Location::Search { query, .. } => Some(
-                    div()
-                        .flex_none()
-                        .px(theme.spacing.small)
-                        .text_color(theme.colors.primary)
-                        .child(format!(
-                            "\u{203a}  {} “{query}”",
-                            language.say("Search results")
-                        )),
-                ),
-                _ => None,
-            })
-            .child(div().flex_1().h_full())
+            .cursor_text()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .overflow_hidden()
+                    .children(steps),
+            )
+            .child(
+                tool_button(theme, "files-search", ICON_SEARCH, true)
+                    .rounded(theme.shape.full)
+                    .tooltip(tooltip(language.say("Search").into()))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        cx.stop_propagation();
+                        this.filter.read(cx).focus(window);
+                        cx.notify();
+                    })),
+            )
             .on_click(cx.listener(|this, _, window, cx| this.edit_address(window, cx)))
             .into_any_element()
     }
 
-    /// The field the list is filtered with.
-    pub fn filter_field(&self) -> Entity<TextField> {
-        self.filter.clone()
+    /// Puts the steps of the path back in the place of the search.
+    fn end_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.filter.update(cx, |field, cx| field.clear(cx));
+        window.focus(&self.focus);
+        cx.notify();
     }
 
     /// The picture of `entry`, `size` wide: its thumbnail where the look
@@ -2285,7 +2388,7 @@ impl FolderPane {
                 .font_family(theme.typography.icon_family)
                 .text_size(size * 0.85)
                 .text_color(theme.colors.primary)
-                .child(ICON_FOLDER)
+                .child(ICON_FOLDER_FILLED)
                 .into_any_element();
         }
         let known = icons.has_of_file(&entry.path);
@@ -2416,7 +2519,7 @@ impl FolderPane {
         div()
             .id("files-computer-view")
             .flex_1()
-            .p(theme.spacing.medium)
+            .px(px(ROW_INSET * 2.))
             .flex()
             .flex_wrap()
             .content_start()
@@ -2446,20 +2549,18 @@ impl FolderPane {
         };
         div()
             .h(px(GROUP_HEIGHT))
-            .mx(theme.spacing.medium)
+            .mx(px(ROW_INSET * 2.))
             .flex()
             .items_end()
             .gap(theme.spacing.small)
-            .pb(px(4.))
-            .border_b_1()
-            .border_color(theme.colors.outline_variant)
+            .pb(theme.spacing.small)
             .text_size(theme.typography.label_size)
-            .child(div().text_color(theme.colors.primary).child(label))
+            .child(div().font_weight(FontWeight::SEMIBOLD).child(label))
             .child(
                 div()
                     .text_size(theme.typography.label_medium())
                     .text_color(theme.colors.on_surface_variant)
-                    .child(format!("({count})")),
+                    .child(count.to_string()),
             )
             .into_any_element()
     }
@@ -2478,8 +2579,9 @@ impl FolderPane {
         let over = entry.folder && self.drag_over.as_ref() == Some(&entry.path);
         let item = div()
             .id(("files-item", position))
+            .debug_selector(|| format!("files-item-{position}"))
             .flex_none()
-            .rounded(theme.shape.small)
+            .rounded(theme.card_radius())
             .text_size(theme.typography.label_size)
             .text_color(theme.colors.on_surface)
             .border_1()
@@ -2523,10 +2625,12 @@ impl FolderPane {
         }
     }
 
-    /// The item at `position` as `shape` of the look draws it.
+    /// The item at `position` as `shape` of `look` draws it; one drawn in
+    /// another look than the list has the icon of its kind.
     fn render_item(
         &self,
         position: usize,
+        look: Look,
         shape: Shape,
         priority: u32,
         theme: &Theme,
@@ -2534,10 +2638,13 @@ impl FolderPane {
     ) -> Option<AnyElement> {
         let entry = self.listing.get(position)?.clone();
         let item = self.item_box(position, &entry, theme, cx);
-        let picture = self.entry_icon(&entry, px(shape.icon), priority, theme, cx);
+        let picture = match look == self.look {
+            true => self.entry_icon(&entry, px(shape.icon), priority, theme, cx),
+            false => self.kind_icon(&entry, px(shape.icon), theme, cx),
+        };
         let dim = theme.colors.on_surface_variant;
         let small = theme.typography.label_medium();
-        let item = match self.look {
+        let item = match look {
             Look::Details => {
                 let columns = self.shown_columns();
                 let cells: Vec<AnyElement> = { columns.shown().iter().skip(1) }
@@ -2549,13 +2656,21 @@ impl FolderPane {
                     })
                     .collect();
                 item.h(px(shape.height))
-                    .mx(theme.spacing.small)
+                    .mx(px(ROW_INSET))
                     .flex()
                     .items_center()
                     .gap(theme.spacing.small)
-                    .px(theme.spacing.small)
+                    .px(px(ROW_INSET))
                     .child(picture)
-                    .child(self.entry_name(&entry))
+                    .child(
+                        // As far in as the heading of the column.
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .px(theme.spacing.tiny)
+                            .child(self.entry_name(&entry)),
+                    )
                     .children(cells)
             }
             Look::List => item
@@ -2627,13 +2742,21 @@ impl FolderPane {
         let priority = index.saturating_sub(first_in_sight) as u32;
         let element = match self.lines.get(index).cloned() {
             Some(Line::Heading { label, count }) => self.render_heading(&label, count, &theme, cx),
+            Some(Line::Columns) => self.render_header(&theme, cx),
             Some(Line::Items(range)) if self.look == Look::Details => {
-                let item = self.render_item(range.start, shape, priority, &theme, cx);
+                let item = self.render_item(range.start, self.look, shape, priority, &theme, cx);
                 item.unwrap_or_else(|| div().into_any_element())
             }
-            Some(Line::Items(range)) => {
+            Some(line @ (Line::Items(_) | Line::Shelf(_))) => {
+                let (range, look, shape) = match line {
+                    Line::Shelf(range) => (range, SHELF_LOOK, SHELF_LOOK.shape(SHELF_ZOOM)),
+                    Line::Items(range) => (range, self.look, shape),
+                    _ => return div().into_any_element(),
+                };
                 let items: Vec<AnyElement> = range
-                    .filter_map(|position| self.render_item(position, shape, priority, &theme, cx))
+                    .filter_map(|position| {
+                        self.render_item(position, look, shape, priority, &theme, cx)
+                    })
                     .collect();
                 div()
                     .px(px(MARGIN / 2.))
@@ -2658,15 +2781,15 @@ impl FolderPane {
         element
     }
 
-    /// What the status bar says of the pane: how many items it shows,
-    /// how many of them are chosen and what they take.
-    pub fn status_text(&self, cx: &gpui::App) -> String {
+    /// What is said beside the name of the place: how many items it shows
+    /// and how a search went. In the Recycle Bin, which has a bar of its
+    /// own, also what is chosen.
+    fn summary(&self, cx: &gpui::App) -> String {
         let language = Language::of(cx);
         if self.reading.is_some() {
             return language.say("Reading…").to_owned();
         }
         let count = self.listing.len();
-        let chosen = self.selection.chosen.len();
         let mut text = format!("{count} {}", language.say("items"));
         match self.searched {
             Some(SearchState::Running) => {
@@ -2685,14 +2808,59 @@ impl FolderPane {
             }
             None => {}
         }
-        if chosen > 0 {
-            let bytes = self.listing.size_of(&self.selection.chosen);
-            text.push_str(&format!("  ·  {chosen} {}", language.say("selected")));
-            if bytes > 0 {
-                text.push_str(&format!("  ·  {}", size_text(bytes)));
-            }
+        if self.in_bin() && !self.selection.chosen.is_empty() {
+            let (chosen, bytes) = self.choice_text(language);
+            text.push_str(&format!("  ·  {chosen}  ·  {bytes}"));
         }
         text
+    }
+
+    /// How many items are chosen, and what the files among them take.
+    fn choice_text(&self, language: Language) -> (String, String) {
+        let chosen = &self.selection.chosen;
+        let count = format!("{} {}", chosen.len(), language.say("selected"));
+        (count, size_text(self.listing.size_of(chosen)))
+    }
+
+    /// The name of the place, over what it holds. In a split tab the name
+    /// of the pane in front is lit.
+    fn render_title(&self, theme: &Theme, cx: &App) -> AnyElement {
+        let summary = match self.history.current() {
+            Location::Computer => String::new(),
+            _ => self.summary(cx),
+        };
+        let color = match (self.beside, self.lit) {
+            (true, true) => theme.colors.primary,
+            (true, false) => theme.colors.on_surface_variant,
+            (false, _) => theme.colors.on_surface,
+        };
+        div()
+            .flex_none()
+            .flex()
+            .items_end()
+            .gap(px(ROW_INSET))
+            .px(px(ROW_INSET * 2.))
+            .pt(theme.spacing.small)
+            .pb(px(ROW_INSET))
+            .child(
+                div()
+                    .min_w_0()
+                    .text_size(theme.typography.headline_small())
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(color)
+                    .child(one_line(self.title(cx))),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    // On the line the larger name is written on.
+                    .pb(px(4.))
+                    .text_size(theme.typography.label_size)
+                    .text_color(theme.colors.on_surface_variant)
+                    .child(one_line(summary)),
+            )
+            .into_any_element()
     }
 
     /// The size of the drive the folder shown is on and what of it is
@@ -2701,13 +2869,24 @@ impl FolderPane {
         self.space
     }
 
-    /// A line in the middle of the pane, where it shows no list.
-    fn notice(&self, text: String, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
+    /// A line in the middle of the pane under `glyph`, where it shows no
+    /// list.
+    fn notice(
+        &self,
+        glyph: &'static str,
+        text: String,
+        theme: &Theme,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         div()
             .flex_1()
             .flex()
+            .flex_col()
             .items_center()
             .justify_center()
+            .gap(theme.spacing.medium)
+            .px(theme.spacing.medium)
+            .text_size(theme.typography.label_size)
             .text_color(theme.colors.on_surface_variant)
             .on_mouse_down(
                 MouseButton::Left,
@@ -2716,6 +2895,11 @@ impl FolderPane {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, event, window, cx| this.press_empty(event, window, cx)),
+            )
+            .child(
+                icon(theme, glyph)
+                    .text_size(px(40.))
+                    .text_color(theme.colors.outline_variant),
             )
             .child(text)
             .into_any_element()
@@ -2763,14 +2947,16 @@ impl FolderPane {
             })
         })
         .flex_1()
-        .py(theme.spacing.tiny);
+        .pt(theme.spacing.tiny)
+        // The last rows can be scrolled clear of the bar over the foot.
+        .pb(px(choice::ROOM));
         div()
             .id("files-main")
             .flex_1()
             .min_h_0()
             .flex()
             .flex_col()
-            .when(self.look == Look::Details, |main| {
+            .when(self.look == Look::Details && self.shelf.is_none(), |main| {
                 main.child(self.render_header(theme, cx))
             })
             .child(lines)
@@ -2794,7 +2980,7 @@ impl FolderPane {
 }
 
 impl Render for FolderPane {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         self.icons.renew();
         let language = Language::of(cx);
@@ -2803,20 +2989,21 @@ impl Render for FolderPane {
             (Location::Computer, _) => self.render_computer(&theme, cx),
             (_, Some(problem)) => {
                 let text = format!("{}: {problem}", language.say("This folder cannot be read"));
-                self.notice(text, &theme, cx)
+                self.notice(ICON_FOLDER, text, &theme, cx)
             }
             (Location::Search { .. }, None)
                 if self.listing.is_empty() && self.searched != Some(SearchState::Running) =>
             {
                 let text = language.say("Nothing was found").to_owned();
-                self.notice(text, &theme, cx)
+                self.notice(ICON_SEARCH, text, &theme, cx)
             }
             (_, None) if self.listing.is_empty() && self.reading.is_none() => {
                 let text = language.say("This folder is empty").to_owned();
-                self.notice(text, &theme, cx)
+                self.notice(ICON_FOLDER, text, &theme, cx)
             }
             _ => self.render_list(&theme, cx),
         };
+        let choice = self.render_choice(&theme, window, cx);
         let width = self.width.clone();
         let entity = cx.entity().downgrade();
         div()
@@ -2826,12 +3013,6 @@ impl Render for FolderPane {
             .size_full()
             .flex()
             .flex_col()
-            .rounded(theme.shape.large)
-            .border_1()
-            .border_color(match self.lit {
-                true => theme.colors.primary.opacity(0.6),
-                false => gpui::transparent_black(),
-            })
             .on_scroll_wheel(cx.listener(|this, event, _, cx| this.wheel(event, cx)))
             // The buttons of the pointer that go back and forth, as in a
             // browser.
@@ -2853,9 +3034,11 @@ impl Render for FolderPane {
             )
             // The folder shown takes drops beneath the rows of its folders.
             .children(self.folder().map(|folder| self.drop_zone(folder, cx)))
+            .child(self.render_title(&theme, cx))
             .children(self.render_bin_bar(&theme, cx))
             .children(self.render_pattern(&theme))
             .child(content)
+            .children(choice)
             .children(self.batch.as_ref().map(|(dialog, _)| dialog.clone()))
             .child(
                 canvas(
@@ -2885,4 +3068,27 @@ fn open_terminal(folder: PathBuf, cx: &App) {
     { cx.background_executor() }
         .spawn(async move { terminal(Some(&folder), None, false).start() })
         .detach();
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::TimeZone;
+
+    use super::*;
+
+    #[test]
+    fn a_change_of_the_last_two_days_is_told_by_the_name_of_the_day() {
+        let at = |day, hour| {
+            Local
+                .with_ymd_and_hms(2026, 3, day, hour, 5, 0)
+                .single()
+                .expect("a moment there is once")
+        };
+        let said = |time| moment(time, at(12, 9), Language::English);
+        assert_eq!(said(at(12, 1)), "Today, 01:05");
+        assert_eq!(said(at(11, 23)), "Yesterday, 23:05");
+        assert_eq!(said(at(10, 23)), "2026-03-10 23:05");
+        // A clock that was set back leaves files of tomorrow.
+        assert_eq!(said(at(13, 1)), "2026-03-13 01:05");
+    }
 }

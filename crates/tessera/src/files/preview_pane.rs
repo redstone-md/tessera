@@ -494,10 +494,7 @@ impl Render for PreviewPane {
             .flex_none()
             .flex()
             .flex_col()
-            .mr(theme.spacing.small)
-            .rounded(theme.shape.large)
             .overflow_hidden()
-            .bg(theme.colors.surface_container_highest.opacity(0.35))
             .child(
                 div()
                     .flex_none()

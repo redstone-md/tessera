@@ -57,7 +57,7 @@ impl Columns {
         match location {
             Location::Search { .. } => Self::of(&Column::FOUND),
             Location::RecycleBin => Self::of(&Column::BIN),
-            _ => Self::of(&Column::ALL),
+            _ => Self::of(&Column::PLACE),
         }
     }
 
@@ -158,23 +158,23 @@ mod tests {
         let mut columns = Columns::first_of(&Location::Computer);
         columns.toggle(Column::Name);
         columns.reorder(0, 2);
-        columns.reorder(3, 0);
+        columns.reorder(2, 0);
         assert_eq!(names(&columns)[0], Column::Name);
         assert_eq!(
             names(&columns),
-            [Column::Name, Column::Size, Column::Modified, Column::Kind]
+            [Column::Name, Column::Size, Column::Modified]
         );
     }
 
     #[test]
     fn a_column_is_shown_and_hidden_and_kept_within_its_widths() {
         let taken = Column::Property(FileProperty::DateTaken);
-        let mut columns = Columns::of(&Column::ALL);
+        let mut columns = Columns::of(&Column::PLACE);
         columns.toggle(taken);
         assert!(columns.has(taken));
         assert_eq!(columns.properties(), [FileProperty::DateTaken]);
-        columns.resize(4, 5.);
-        assert_eq!(columns.shown()[4].width, NARROWEST);
+        columns.resize(3, 5.);
+        assert_eq!(columns.shown()[3].width, NARROWEST);
         columns.resize(0, 500.);
         assert_eq!(columns.shown()[0].width, 0.);
         columns.toggle(taken);
@@ -194,7 +194,7 @@ mod tests {
         let columns = Columns::kept(kept);
         assert_eq!(names(&columns), [Column::Name, Column::Size]);
         assert_eq!(columns.shown()[1].width, WIDEST);
-        let status = Columns::of(&Column::ALL).with_status();
+        let status = Columns::of(&Column::PLACE).with_status();
         assert_eq!(names(&status)[1], Column::Status);
     }
 

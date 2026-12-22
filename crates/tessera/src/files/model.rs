@@ -292,7 +292,7 @@ pub enum Column {
 
 impl Column {
     /// The columns of a folder.
-    pub const ALL: [Self; 4] = [Self::Name, Self::Modified, Self::Kind, Self::Size];
+    pub const PLACE: [Self; 3] = [Self::Name, Self::Modified, Self::Size];
     /// The columns of the results of a search, which come from many
     /// folders.
     pub const FOUND: [Self; 4] = [Self::Name, Self::Folder, Self::Modified, Self::Size];
@@ -452,12 +452,12 @@ impl Look {
         }
     }
 
-    /// The zoom the look starts at: the sizes Explorer starts at.
+    /// The zoom the look starts at.
     pub fn first_zoom(self) -> usize {
         match self {
-            Self::Details | Self::Tiles => 1,
+            Self::Details => 2,
+            Self::Tiles | Self::Icons => 1,
             Self::List => 0,
-            Self::Icons => 1,
         }
     }
 
@@ -479,7 +479,7 @@ impl Look {
             Self::Details => Shape {
                 icon,
                 width: 0.,
-                height: icon + 12.,
+                height: icon + 16.,
             },
             Self::List => Shape {
                 icon,
@@ -511,6 +511,16 @@ impl Look {
             Self::List => "List",
             Self::Tiles => "Tiles",
             Self::Icons => "Large icons",
+        }
+    }
+
+    /// The character of the icon font the look has in the menu.
+    pub fn glyph(self) -> &'static str {
+        match self {
+            Self::Details => "\u{e8fd}",
+            Self::List => "\u{ea37}",
+            Self::Tiles => "\u{eca5}",
+            Self::Icons => "\u{f0e2}",
         }
     }
 }
@@ -617,7 +627,14 @@ pub fn group_of(entry: &Entry, grouping: Grouping, today: NaiveDate) -> GroupKey
 /// items that stand side by side, by their positions.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Line {
-    Heading { label: GroupLabel, count: usize },
+    Heading {
+        label: GroupLabel,
+        count: usize,
+    },
+    /// The headings of the columns, over the rows below a shelf.
+    Columns,
+    /// Folders drawn large, over a list of rows.
+    Shelf(Range<usize>),
     Items(Range<usize>),
 }
 
@@ -832,9 +849,10 @@ impl Listing {
     }
 
     /// The lines the shown entries are drawn in, `across` side by side,
-    /// with a heading over each group where they are grouped.
-    pub fn lines(&self, across: usize) -> Vec<Line> {
-        let across = across.max(1);
+    /// with a heading over each group where they are grouped. With `shelf`
+    /// the groups of folders stand on a shelf, that many side by side, and
+    /// the columns are named over the other groups.
+    pub fn lines(&self, across: usize, shelf: Option<usize>) -> Vec<Line> {
         let mut lines = Vec::new();
         let mut start = 0;
         while start < self.shown.len() {
@@ -850,10 +868,18 @@ impl Listing {
                     count: end - start,
                 });
             }
+            let folders = self.get(start).is_some_and(|entry| entry.folder);
+            let (across, line): (usize, fn(Range<usize>) -> Line) = match shelf {
+                Some(shelf) if folders => (shelf, Line::Shelf),
+                _ => (across, Line::Items),
+            };
+            if shelf.is_some() && !folders {
+                lines.push(Line::Columns);
+            }
             let mut from = start;
             while from < end {
-                let to = (from + across).min(end);
-                lines.push(Line::Items(from..to));
+                let to = (from + across.max(1)).min(end);
+                lines.push(line(from..to));
                 from = to;
             }
             start = end;
@@ -1300,7 +1326,7 @@ mod tests {
         );
         let heading = |label: GroupLabel, count| Line::Heading { label, count };
         assert_eq!(
-            listing.lines(2),
+            listing.lines(2, None),
             [
                 heading(GroupLabel::Said("Folder"), 1),
                 Line::Items(0..1),
@@ -1313,7 +1339,37 @@ mod tests {
             ]
         );
         arranged(&mut listing, &Order::default(), "", Shown::default());
-        assert_eq!(listing.lines(3), [Line::Items(0..3), Line::Items(3..5)]);
+        assert_eq!(
+            listing.lines(3, None),
+            [Line::Items(0..3), Line::Items(3..5)]
+        );
+    }
+
+    #[test]
+    fn home_puts_its_folders_on_a_shelf_over_the_rows_of_its_files() {
+        let mut listing = Listing::new(vec![
+            entry("Desktop", true, 0),
+            entry("Music", true, 0),
+            entry("Videos", true, 0),
+            entry("a.txt", false, 0),
+            entry("b.txt", false, 0),
+        ]);
+        listing.arrange(Arrangement {
+            order: &Order::default(),
+            filter: "",
+            shown: Shown::default(),
+            grouping: Grouping::Home,
+            today: today(),
+            keys: None,
+        });
+        let lines = listing.lines(1, Some(2));
+        assert!(matches!(lines[0], Line::Heading { count: 3, .. }));
+        assert_eq!(lines[1..3], [Line::Shelf(0..2), Line::Shelf(2..3)]);
+        assert!(matches!(lines[3], Line::Heading { count: 2, .. }));
+        assert_eq!(
+            lines[4..],
+            [Line::Columns, Line::Items(3..4), Line::Items(4..5)]
+        );
     }
 
     #[test]
@@ -1344,7 +1400,7 @@ mod tests {
         assert_eq!(Look::Icons.zoomed(5, true), 5);
         assert_eq!(Look::List.zoomed(9, false), 1);
         let first = Look::Details.shape(Look::Details.first_zoom());
-        assert_eq!((first.icon, first.width), (20., 0.));
+        assert_eq!((first.icon, first.width), (24., 0.));
         assert!(
             Look::ALL
                 .iter()

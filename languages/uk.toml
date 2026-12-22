@@ -298,6 +298,14 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 
 # The file manager.
 "File manager" = "Файловий менеджер"
+"Files" = "Файли"
+"Drives" = "Диски"
+"New tab" = "Нова вкладка"
+"Two panes" = "Дві панелі"
+"Clear the selection" = "Зняти виділення"
+"Forward" = "Вперед"
+"Sidebar" = "Бічна панель"
+"Create" = "Створити"
 "Open folders in Tessera" = "Відкривати теки в Tessera"
 "Filter" = "Фільтр"
 "This PC" = "Цей комп'ютер"

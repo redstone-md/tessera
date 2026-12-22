@@ -298,6 +298,14 @@ short-weekdays = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."]
 
 # The file manager.
 "File manager" = "Gestionnaire de fichiers"
+"Files" = "Fichiers"
+"Drives" = "Lecteurs"
+"New tab" = "Nouvel onglet"
+"Two panes" = "Deux volets"
+"Clear the selection" = "Annuler la sélection"
+"Forward" = "Suivant"
+"Sidebar" = "Barre latérale"
+"Create" = "Créer"
 "Open folders in Tessera" = "Ouvrir les dossiers dans Tessera"
 "Filter" = "Filtrer"
 "This PC" = "Ce PC"

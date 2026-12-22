@@ -54,7 +54,7 @@ use crate::ui::{icon, pill};
 /// The size a window of the file manager opens at, and the least it can
 /// be made.
 const OPEN_SIZE: (f32, f32) = (1080., 680.);
-const LEAST_SIZE: (f32, f32) = (560., 360.);
+const LEAST_SIZE: (f32, f32) = (680., 360.);
 
 /// The folder character of the icon font.
 const ICON_FOLDER: &str = "\u{e8b7}";

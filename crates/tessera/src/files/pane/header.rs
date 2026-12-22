@@ -13,6 +13,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
+use chrono::Local;
 use gpui::{
     AnyElement, AppContext, AsyncApp, Context, DragMoveEvent, EntityId, InteractiveElement,
     IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, SharedString,
@@ -23,7 +24,8 @@ use super::super::columns::{Columns, ShownColumn, choosable};
 use super::super::model::{Column, Entry, Location, SortKey, SortKeys};
 use super::super::session::{FolderViews, columns_key};
 use super::{
-    FolderPane, HEADER_HEIGHT, ICON_CHECK, ICON_NONE, ICON_SORT_DOWN, ICON_SORT_UP, moment,
+    FolderPane, HEADER_HEIGHT, ICON_CHECK, ICON_NONE, ICON_SORT_DOWN, ICON_SORT_UP, ROW_INSET,
+    moment,
 };
 use crate::i18n::Language;
 use crate::menu::{MenuEntry, Menus};
@@ -158,7 +160,7 @@ impl FolderPane {
         let after: f32 = { shown.iter().skip(index + 1) }
             .map(|shown| shown.width + gap)
             .sum();
-        let right = (event.bounds.right() - theme.spacing.small) / px(1.) - after;
+        let right = event.bounds.right() / px(1.) - ROW_INSET - after;
         let width = right - event.event.position.x / px(1.);
         self.columns.resize(index, width);
         self.columns_changed = true;
@@ -270,12 +272,10 @@ impl FolderPane {
             .flex()
             .items_center()
             .gap(theme.spacing.small)
-            .mx(theme.spacing.small)
-            .px(theme.spacing.small)
+            .mx(px(ROW_INSET))
+            .px(px(ROW_INSET))
             .text_size(theme.typography.label_medium())
             .text_color(theme.colors.on_surface_variant)
-            .border_b_1()
-            .border_color(theme.colors.outline_variant)
             .child(div().w(px(icon_room)).flex_none())
             .children(headings)
             .on_mouse_down(
@@ -503,7 +503,9 @@ impl FolderPane {
     pub(super) fn cell_text(&self, entry: &Entry, column: Column) -> String {
         match column {
             Column::Name => entry.display.clone(),
-            Column::Modified | Column::Deleted => moment(entry.modified),
+            Column::Modified | Column::Deleted => { entry.modified }
+                .map(|time| moment(time.into(), Local::now(), self.language))
+                .unwrap_or_default(),
             Column::Kind => entry.kind(),
             Column::Size if entry.folder => String::new(),
             Column::Size => super::size_text(entry.size),
