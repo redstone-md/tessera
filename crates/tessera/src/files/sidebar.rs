@@ -14,15 +14,15 @@ use std::path::{Path, PathBuf};
 
 use gpui::{
     AnyElement, AsyncApp, Context, EventEmitter, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, Render, Styled, UniformListScrollHandle, WeakEntity, Window,
-    div, prelude::FluentBuilder, px, uniform_list,
+    MouseDownEvent, ParentElement, Render, StatefulInteractiveElement, Styled,
+    UniformListScrollHandle, WeakEntity, Window, div, prelude::FluentBuilder, px, uniform_list,
 };
 
 use super::FilesConfig;
 use super::model::{Location, Shown, natural, read_folder};
 use super::pane::{
     ICON_BIN, ICON_COMPUTER, ICON_FOLDER, ICON_NETWORK, ICON_NEW_TAB, ICON_NEW_WINDOW, ICON_PIN,
-    ICON_UNPIN, drive_glyph, fill_bar, used_share,
+    ICON_UNPIN, drive_glyph, fill_bar, space_text, used_share,
 };
 use super::session::Session;
 use super::view::{DropPlaces, DropSpot};
@@ -34,7 +34,7 @@ use crate::platform::{
 };
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, one_line, place_look};
+use crate::ui::{InstantStates, icon, one_line, place_look, tooltip};
 
 /// How wide the side is, in logical pixels.
 pub const SIDEBAR_WIDTH: f32 = 232.;
@@ -85,8 +85,8 @@ struct Node {
     /// Whether what it holds stands level with it, as the drives do with
     /// This PC, rather than a step further in.
     level: bool,
-    /// How full it is, for a drive, from 0 to 1.
-    share: Option<f32>,
+    /// The size of a drive and what of it is free, where they are known.
+    space: Option<(u64, u64)>,
     /// The folders it holds, in order; `None` until they were asked for.
     children: Option<Vec<Node>>,
     /// Whether it is a folder the user pinned to Quick access.
@@ -102,7 +102,7 @@ impl Node {
             opens: true,
             expanded: false,
             level: false,
-            share: None,
+            space: None,
             children: None,
             pinned: false,
         }
@@ -116,7 +116,7 @@ impl Node {
             opens: false,
             expanded: false,
             level: false,
-            share: None,
+            space: None,
             children: None,
             pinned: false,
         }
@@ -255,11 +255,10 @@ impl Sidebar {
     /// Notes the size of the drive `folder` is on and what of it is free,
     /// as a pane read them.
     pub fn set_space(&mut self, folder: &Path, space: (u64, u64), cx: &mut Context<Self>) {
-        let share = used_share(Some(space.0), Some(space.1));
         let root = folder.ancestors().last();
         let drives = self.groups[COMPUTER].nodes[0].children.iter_mut().flatten();
-        for drive in drives.filter(|drive| drive.path() == root && drive.share != share) {
-            drive.share = share;
+        for drive in drives.filter(|drive| drive.path() == root && drive.space != Some(space)) {
+            drive.space = Some(space);
             cx.notify();
         }
     }
@@ -392,7 +391,7 @@ impl Sidebar {
                             None => Node::folder(drive.root.clone(), String::new(), ICON_FOLDER),
                         };
                         (node.label, node.glyph) = (drive.title(), drive_glyph(drive.kind));
-                        node.share = used_share(drive.total, drive.free);
+                        node.space = drive.total.zip(drive.free);
                         node
                     })
                     .collect();
@@ -723,9 +722,22 @@ impl Sidebar {
                     .flex_col()
                     .gap(px(3.))
                     .child(one_line(node.label.clone()))
-                    .children(node.share.map(|share| fill_bar(theme, Some(share), 3.))),
+                    .children(node.space.map(|(total, free)| {
+                        fill_bar(theme, used_share(Some(total), Some(free)), 3.)
+                    })),
             )
-            .children(chevron);
+            .when(node.pinned, |item| {
+                item.child(
+                    icon(theme, ICON_PIN)
+                        .flex_none()
+                        .text_size(px(10.))
+                        .text_color(theme.colors.on_surface_variant.opacity(0.6)),
+                )
+            })
+            .children(chevron)
+            .when_some(node.space, |item, space| {
+                item.tooltip(tooltip(space_text(space, Language::of(cx)).into()))
+            });
         for button in [MouseButton::Left, MouseButton::Middle, MouseButton::Right] {
             let address = address.clone();
             item = item.on_mouse_down(

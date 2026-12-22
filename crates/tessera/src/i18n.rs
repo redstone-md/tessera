@@ -832,7 +832,6 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Open in new tab", "Открыть в новой вкладке"),
     ("Copy to the other pane", "Копировать в другую панель"),
     ("Move to the other pane", "Переместить в другую панель"),
-    ("tabs", "вкладок"),
     ("Quick access", "Быстрый доступ"),
     (
         "Pin to Quick access",

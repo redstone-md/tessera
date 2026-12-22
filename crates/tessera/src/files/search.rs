@@ -40,7 +40,7 @@ pub enum Found {
     Done { indexed: bool, capped: bool },
 }
 
-/// How a search went, for the status bar.
+/// How a search went, for the line beside the name of the place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SearchState {
     Running,

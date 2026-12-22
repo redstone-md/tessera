@@ -514,7 +514,7 @@ impl Look {
         }
     }
 
-    /// The character of the icon font the look has in the menu.
+    /// The character of the icon font that stands for the look.
     pub fn glyph(self) -> &'static str {
         match self {
             Self::Details => "\u{e8fd}",
@@ -636,6 +636,22 @@ pub enum Line {
     /// Folders drawn large, over a list of rows.
     Shelf(Range<usize>),
     Items(Range<usize>),
+}
+
+/// Where the cursor comes a line down from `position` in `lines`, where
+/// that is on a shelf: to the folder below it, or the last one of a shorter
+/// shelf, and from the last shelf to the first item under it.
+pub fn below_on_shelf(lines: &[Line], position: usize) -> Option<usize> {
+    let mut rest = lines
+        .iter()
+        .skip_while(|line| !matches!(line, Line::Shelf(range) if range.contains(&position)));
+    let Some(Line::Shelf(range)) = rest.next() else {
+        return None;
+    };
+    Some(match rest.next() {
+        Some(Line::Shelf(next)) => (next.start + position - range.start).min(next.end - 1),
+        _ => range.end,
+    })
 }
 
 /// The order of the list.
@@ -1370,6 +1386,10 @@ mod tests {
             lines[4..],
             [Line::Columns, Line::Items(3..4), Line::Items(4..5)]
         );
+        // Down goes to the shelf below, however short, then to the files.
+        let down = |position| below_on_shelf(&lines, position);
+        assert_eq!([down(0), down(1), down(2)], [Some(2), Some(2), Some(3)]);
+        assert_eq!(down(3), None);
     }
 
     #[test]

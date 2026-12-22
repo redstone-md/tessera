@@ -48,6 +48,9 @@ const TAB_WIDTH: f32 = 220.;
 /// in its middle is thinner.
 const DIVIDER_WIDTH: f32 = 9.;
 
+/// The least width of a window that shows the side unasked.
+const SIDED_FROM: Pixels = px(860.);
+
 /// The field of the close button of a window under the pointer, with a
 /// white glyph, as Windows draws it whatever the theme.
 const CLOSE_HOVER: u32 = 0xc42b1c;
@@ -169,8 +172,9 @@ pub struct FilesView {
     config: FilesConfig,
     tabs: Tabs<Entity<FolderPane>>,
     sidebar: Entity<Sidebar>,
-    /// Whether the side is shown.
-    sided: bool,
+    /// Whether the side is shown, where the user or the configuration
+    /// said; else it is in a window wide enough for it.
+    sided: Option<bool>,
     /// What the window hears from each of its panes.
     listening: HashMap<EntityId, [Subscription; 2]>,
     /// Where the window takes what is dropped on it, which its panes
@@ -276,7 +280,7 @@ impl FilesView {
             config,
             tabs,
             sidebar,
-            sided: file_view.sidebar,
+            sided: (!file_view.sidebar).then_some(false),
             listening,
             zones,
             _drops: drops,
@@ -814,8 +818,13 @@ impl FilesView {
         folder.into_iter().chain([tab]).collect()
     }
 
-    fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
-        self.sided = !self.sided;
+    /// Whether the side is shown in `window` as wide as it is.
+    fn is_sided(&self, window: &Window) -> bool {
+        { self.sided }.unwrap_or_else(|| window.viewport_size().width >= SIDED_FROM)
+    }
+
+    fn toggle_sidebar(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.sided = Some(!self.is_sided(window));
         cx.notify();
     }
 
@@ -1073,7 +1082,7 @@ impl FilesView {
     fn sidebar_button(&self, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         tool_button(theme, "files-sidebar", ICON_SIDEBAR, true)
             .tooltip(tooltip(Language::of(cx).say("Sidebar").into()))
-            .on_click(cx.listener(|this, _, _, cx| this.toggle_sidebar(cx)))
+            .on_click(cx.listener(|this, _, window, cx| this.toggle_sidebar(window, cx)))
     }
 
     /// The side, on a ground of its own from top to bottom of the window.
@@ -1154,7 +1163,7 @@ impl FilesView {
         };
         let address = pane.update(cx, |pane, cx| pane.render_address(theme, window, cx));
         let detailing = self.details.read(cx).is_open();
-        let side = (!self.sided).then(|| self.sidebar_button(theme, cx));
+        let side = (!self.is_sided(window)).then(|| self.sidebar_button(theme, cx));
         let new = Self::opens_menu(cx, |view, this, cx| view.new_menu(this, cx));
         let view = Self::opens_menu(cx, |view, this, cx| {
             let mut entries = { view.pane().clone() }.update(cx, |pane, cx| pane.view_menu(cx));
@@ -1319,7 +1328,7 @@ impl Render for FilesView {
             .bg(theme.colors.surface_container)
             .font_family(theme.typography.family)
             .text_color(theme.colors.on_surface)
-            .children(self.sided.then(|| self.render_side(&theme, cx)))
+            .children(self.is_sided(window).then(|| self.render_side(&theme, cx)))
             .child(
                 div()
                     .flex_1()
@@ -1402,13 +1411,41 @@ mod tests {
         assert_eq!(chosen, 1);
     }
 
+    /// In a narrow window with two panes, the bar of the pane that is not
+    /// in front fits in it, and a press on it brings the pane in front, so
+    /// that a name written there is not read as keys by the other.
+    #[gpui::test]
+    fn the_bar_of_the_other_pane_fits_and_takes_the_keys(cx: &mut TestAppContext) {
+        let (_folder, view, cx) = window("other", cx);
+        cx.simulate_resize(size(px(560.), px(500.)));
+        view.update_in(cx, |view, window, cx| view.toggle_split(window, cx));
+        cx.run_until_parked();
+        view.update_in(cx, |view, window, cx| {
+            for pane in view.tabs.active().panes().to_vec() {
+                pane.update(cx, |pane, cx| pane.choose_all(cx));
+            }
+            // The bar found below is of the second pane, drawn last.
+            view.tabs.active_mut().focus(0);
+            view.show(window, cx);
+        });
+        cx.run_until_parked();
+        cx.executor().advance_clock(Duration::from_millis(600));
+        cx.run_until_parked();
+        let bar = cx.debug_bounds("files-choice").expect("the bar is up");
+        let rename = cx.debug_bounds("files-choice-Rename").expect("so is this");
+        assert!(bar.left() >= px(280.) && bar.right() <= px(560.));
+        cx.simulate_click(rename.center(), Modifiers::default());
+        let front = view.read_with(cx, |view, _| view.tabs.active().active_index());
+        assert_eq!(front, 1);
+    }
+
     #[gpui::test]
     fn the_tabs_and_the_side_take_room_only_while_they_are_shown(cx: &mut TestAppContext) {
         let (_folder, view, cx) = window("room", cx);
         assert!(cx.debug_bounds("files-tabs").is_none());
         let beside = cx.debug_bounds("files-item-0").expect("a file is drawn");
         assert!(beside.left() >= px(SIDEBAR_WIDTH));
-        view.update(cx, |view, cx| view.toggle_sidebar(cx));
+        view.update_in(cx, |view, window, cx| view.toggle_sidebar(window, cx));
         cx.run_until_parked();
         let alone = cx.debug_bounds("files-item-0").expect("a file is drawn");
         assert_eq!(beside.left() - alone.left(), px(SIDEBAR_WIDTH));

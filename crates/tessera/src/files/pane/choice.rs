@@ -7,8 +7,9 @@
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Task, Window, div, prelude::FluentBuilder, px,
+    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels,
+    SharedString, StatefulInteractiveElement, Styled, Task, TextRun, Window, div, font,
+    prelude::FluentBuilder, px,
 };
 
 use super::super::view::tool_button;
@@ -27,8 +28,46 @@ const RISE: f32 = 12.;
 /// The room a list leaves below its last row for the bar.
 pub(super) const ROOM: f32 = HEIGHT + LIFT * 2.;
 
-/// The least width of a pane in which the buttons of the bar are named.
-const NAMED_FROM: f32 = 780.;
+/// What the bar holds before how many items are chosen.
+const START: Pixels = px(20.);
+
+/// The side of a button without its name.
+const BUTTON: Pixels = px(36.);
+
+/// How much the bar says, by the room there is for it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Form {
+    /// The size of what is chosen, and buttons with glyphs and names.
+    Full,
+    /// Buttons with their names alone.
+    Named,
+    /// Buttons with their glyphs alone.
+    Glyphs,
+}
+
+impl Form {
+    /// The form that fits in `room` with `count`, `bytes` and the names of
+    /// the buttons as wide as they are drawn.
+    fn fitting(
+        room: Pixels,
+        theme: &Theme,
+        count: Pixels,
+        bytes: Pixels,
+        names: &[Pixels],
+    ) -> Self {
+        let (small, medium) = (theme.spacing.small, theme.spacing.medium);
+        let ends = START + count + small + BUTTON + small;
+        let named = |inside: Pixels| { names.iter() }.fold(ends, |sum, name| sum + *name + inside);
+        let glyph = theme.typography.icon_size + small;
+        if named(medium * 2. + glyph) + bytes + small <= room {
+            Self::Full
+        } else if named(small * 2.) <= room {
+            Self::Named
+        } else {
+            Self::Glyphs
+        }
+    }
+}
 
 /// How long after a press the bar comes: longer than between the clicks
 /// of a double click, as the second would otherwise land on the bar where
@@ -106,26 +145,56 @@ impl FolderPane {
         }
         let shown = self.choice_bar.shown.value(window);
         let language = Language::of(cx);
-        let named = self.width.get() >= NAMED_FROM;
         let (count, bytes) = self.choice_text(language);
         let color = theme.colors.on_surface;
-        let buttons = DEEDS.into_iter().map(|(glyph, name, deed)| {
-            let name = language.say(name);
+        let width_of = |text: &str| {
+            let run = TextRun {
+                len: text.len(),
+                font: font(theme.typography.family),
+                color,
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let text = SharedString::from(text.to_owned());
+            let size = theme.typography.label_size;
+            { window.text_system() }
+                .shape_line(text, size, &[run], None)
+                .width
+                .ceil()
+        };
+        let form = Form::fitting(
+            px(self.width.get()) - theme.spacing.small * 2.,
+            theme,
+            width_of(&count),
+            bytes.as_deref().map_or(px(0.), width_of),
+            &DEEDS.map(|(_, name, _)| width_of(language.say(name))),
+        );
+        let bytes = bytes.filter(|_| form == Form::Full);
+        let buttons = DEEDS.into_iter().map(|(glyph, said, deed)| {
+            let name = language.say(said);
             div()
                 .id(name)
-                .h(px(36.))
+                .debug_selector(|| format!("files-choice-{said}"))
+                .h(BUTTON)
                 .flex_none()
-                .px(theme.spacing.medium)
                 .flex()
                 .items_center()
+                .justify_center()
                 .gap(theme.spacing.small)
                 .rounded(theme.shape.full)
                 .cursor_pointer()
                 .instant_states(gpui::transparent_black(), color)
-                .child(icon(theme, glyph))
-                .map(|button| match named {
-                    true => button.child(name),
-                    false => button.tooltip(tooltip(name.into())),
+                .map(|button| match form {
+                    Form::Full => button
+                        .px(theme.spacing.medium)
+                        .child(icon(theme, glyph))
+                        .child(name),
+                    Form::Named => button.px(theme.spacing.small).child(name),
+                    Form::Glyphs => button
+                        .w(BUTTON)
+                        .child(icon(theme, glyph))
+                        .tooltip(tooltip(name.into())),
                 })
                 .on_click(cx.listener(move |this, _, window, cx| deed(this, window, cx)))
         });
@@ -133,11 +202,17 @@ impl FolderPane {
             .id("files-choice")
             .debug_selector(|| "files-choice".to_owned())
             .occlude()
+            // The keys go to the pane whose bar is pressed, as they do to
+            // one whose list is: what a button does may ask for them.
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| this.take_focus(window, cx)),
+            )
             .h(px(HEIGHT))
             .min_w_0()
             .flex()
             .items_center()
-            .pl(px(20.))
+            .pl(START)
             .pr(theme.spacing.small)
             .rounded(theme.shape.full)
             .bg(theme.colors.surface_container_highest)
@@ -147,17 +222,16 @@ impl FolderPane {
             .child(
                 div()
                     .min_w_0()
-                    .flex()
-                    .gap(theme.spacing.small)
                     .pr(theme.spacing.small)
-                    .child(one_line(count))
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(theme.colors.on_surface_variant)
-                            .child(bytes),
-                    ),
+                    .child(one_line(count)),
             )
+            .children(bytes.map(|bytes| {
+                div()
+                    .flex_none()
+                    .pr(theme.spacing.small)
+                    .text_color(theme.colors.on_surface_variant)
+                    .child(bytes)
+            }))
             .children(buttons)
             .child(
                 tool_button(theme, "files-choice-end", ICON_CLOSE, true)
@@ -174,7 +248,7 @@ impl FolderPane {
                 .left_0()
                 .right_0()
                 .bottom(px(LIFT - RISE * (1. - shown)))
-                .px(theme.spacing.medium)
+                .px(theme.spacing.small)
                 .flex()
                 .justify_center()
                 .opacity(shown)

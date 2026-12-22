@@ -28,8 +28,8 @@ use gpui::{NavigationDirection, ObjectFit, RenderImage, StyledImage, Subscriptio
 use super::columns::Columns;
 use super::model::{
     Arrangement, Column, Entry, GroupLabel, Grouping, History, Line, Listing, Location, Look,
-    Order, Selection, Shape, Shown, TypeAhead, crumbs, is_valid_name, read_folder, size_text,
-    stamp_of,
+    Order, Selection, Shape, Shown, TypeAhead, below_on_shelf, crumbs, is_valid_name, read_folder,
+    size_text, stamp_of,
 };
 use super::recycle_view::{self, Bin, BinDeed};
 use super::rename::{BatchRename, RenameEvent, apply, parent_key};
@@ -77,9 +77,19 @@ const ROW_INSET: f32 = 12.;
 const SHELF_LOOK: Look = Look::Icons;
 const SHELF_ZOOM: usize = 1;
 
-/// How many steps of a path are shown; the ones before them are behind an
-/// ellipsis.
-const STEPS_SHOWN: usize = 4;
+/// How many steps of a path a window `width` wide shows; the ones before
+/// them are behind an ellipsis.
+fn steps_shown(width: Pixels) -> usize {
+    match width / px(1.) {
+        ..760. => 1,
+        ..1000. => 2,
+        ..1300. => 3,
+        _ => 4,
+    }
+}
+
+/// The widest a step of a path before the last one is drawn.
+const STEP_WIDTH: Pixels = px(180.);
 
 /// How far the wheel turns, with Ctrl held, for one step of zoom.
 const WHEEL_STEP: f32 = 40.;
@@ -129,6 +139,7 @@ const ICON_LINK: &str = "\u{e71b}";
 const ICON_SHARE: &str = "\u{e72d}";
 const ICON_SORT_UP: &str = "\u{e70e}";
 const ICON_SORT_DOWN: &str = "\u{e70d}";
+const ICON_SORT: &str = "\u{e8cb}";
 const ICON_REFRESH: &str = "\u{e72c}";
 const ICON_STEP: &str = "\u{e76c}";
 const ICON_CHECK: &str = "\u{e73e}";
@@ -255,7 +266,8 @@ pub struct FolderPane {
     visible: bool,
     /// Whether another pane stands beside it, in a split tab.
     beside: bool,
-    /// Whether it is the pane in front of a split tab, which is outlined.
+    /// Whether it is the pane in front of a split tab, whose
+    /// name is lit.
     lit: bool,
     /// The window the pane is in.
     window: AnyWindowHandle,
@@ -985,32 +997,23 @@ impl FolderPane {
         })
     }
 
-    /// The folders beside the one the cursor is on, where that is on the
-    /// shelf of Home.
-    fn on_shelf(&self) -> Option<Range<usize>> {
-        let line = self.line_of(self.selection.cursor?)?;
-        match self.lines.get(line) {
-            Some(Line::Shelf(range)) => Some(range.clone()),
-            _ => None,
-        }
+    /// Where the cursor comes a line down, where it is on the shelf of
+    /// Home.
+    fn below_on_shelf(&self) -> Option<usize> {
+        below_on_shelf(&self.lines, self.selection.cursor?)
     }
 
-    /// How far the cursor moves to come a line down: from the last line of
-    /// the shelf, to the first of the files below it.
+    /// How far the cursor moves to come a line down.
     fn line_down(&self) -> isize {
-        let (Some(line), Some(cursor)) = (self.on_shelf(), self.selection.cursor) else {
-            return self.across as isize;
-        };
-        let shelf = self.shelf.unwrap_or(1);
-        match self.listing.get(line.end) {
-            Some(entry) if entry.folder => shelf as isize,
-            _ => (line.end - cursor) as isize,
+        match (self.below_on_shelf(), self.selection.cursor) {
+            (Some(below), Some(cursor)) => below as isize - cursor as isize,
+            _ => self.across as isize,
         }
     }
 
     /// How far the cursor moves to come a line up.
     fn line_up(&self) -> isize {
-        let across = match self.on_shelf() {
+        let across = match self.below_on_shelf() {
             Some(_) => self.shelf.unwrap_or(1),
             None => self.across,
         };
@@ -1502,7 +1505,7 @@ impl FolderPane {
             return true;
         }
         let step = self.across as isize;
-        let grid = self.look.is_grid() || self.on_shelf().is_some();
+        let grid = self.look.is_grid() || self.below_on_shelf().is_some();
         let height = self.look.shape(self.zoom).height;
         let page = (window.viewport_size().height / px(height)) as isize * step;
         match (key, held.control, held.alt, held.shift) {
@@ -1716,6 +1719,22 @@ impl FolderPane {
                 entry(look.glyph(), look.title(), set).checked(look == self.look)
             })
             .collect();
+        let order = self.order();
+        let shown = self.shown_columns();
+        let columns = { shown.shown().iter() }
+            .map(|shown| {
+                let column = shown.column;
+                let set = Rc::new(move |pane: &mut Self, cx: &mut Context<Self>| {
+                    pane.sort_by(column, cx)
+                });
+                entry(ICON_NONE, column.title(), set).checked(column == order.column)
+            })
+            .collect();
+        entries.push(MenuEntry::submenu(
+            ICON_SORT,
+            language.say("Sort by"),
+            columns,
+        ));
         entries.extend(Grouping::CHOSEN.into_iter().map(|grouping| {
             let set = Rc::new(move |pane: &mut Self, cx: &mut Context<Self>| {
                 pane.set_grouping(grouping, cx)
@@ -2153,6 +2172,12 @@ pub fn used_share(total: Option<u64>, free: Option<u64>) -> Option<f32> {
     (total > 0).then(|| (1. - free as f32 / total as f32).clamp(0., 1.))
 }
 
+/// What is free of a drive, by its size and what of it is free.
+pub fn space_text((total, free): (u64, u64), language: Language) -> String {
+    let (free, total) = (size_text(free), size_text(total));
+    format!("{free} {} {total}", language.say("free of"))
+}
+
 /// A bar of how full a drive is, red when it is nearly full.
 pub fn fill_bar(theme: &Theme, share: Option<f32>, height: f32) -> gpui::Div {
     let color = match share {
@@ -2206,7 +2231,10 @@ impl FolderPane {
         let step = |id: gpui::ElementId, last: bool| {
             div()
                 .id(id)
-                .flex_none()
+                .map(|step| match last {
+                    true => step.min_w_0(),
+                    false => step.flex_none().max_w(STEP_WIDTH),
+                })
                 .h(px(32.))
                 .px(theme.spacing.small)
                 .flex()
@@ -2247,7 +2275,12 @@ impl FolderPane {
                 .text_color(theme.colors.on_surface_variant)
                 .into_any_element()
         };
-        let (count, left_out) = (path.len(), path.len().saturating_sub(STEPS_SHOWN));
+        let steps_shown = steps_shown(window.viewport_size().width);
+        let (count, left_out) = (path.len(), path.len().saturating_sub(steps_shown));
+        // Where there is room for one step only, it is the folder shown.
+        if steps_shown == 1 && left_out > 0 {
+            steps.clear();
+        }
         for (index, (name, target)) in path.into_iter().enumerate() {
             if index + 1 < left_out {
                 continue;
@@ -2257,10 +2290,12 @@ impl FolderPane {
                 true => "\u{2026}".to_owned(),
                 false => name,
             };
-            steps.push(between());
+            if !steps.is_empty() {
+                steps.push(between());
+            }
             steps.push(
                 step(("files-crumb", index).into(), index + 1 == count)
-                    .child(name)
+                    .child(div().min_w_0().child(one_line(name)))
                     .on_click(to(Location::Folder(target)))
                     .into_any_element(),
             );
@@ -2462,12 +2497,7 @@ impl FolderPane {
             let target = Location::Folder(drive.root.clone());
             let share = used_share(drive.total, drive.free);
             let free = match (drive.free, drive.total) {
-                (Some(free), Some(total)) => format!(
-                    "{} {} {}",
-                    size_text(free),
-                    language.say("free of"),
-                    size_text(total)
-                ),
+                (Some(free), Some(total)) => space_text((total, free), language),
                 _ => String::new(),
             };
             div()
@@ -2655,6 +2685,28 @@ impl FolderPane {
                             .into_any_element()
                     })
                     .collect();
+                // The files of Home come from many folders.
+                let from = { entry.path.parent() }
+                    .filter(|_| *self.history.current() == Location::Home && !entry.folder)
+                    .filter(|_| self.rename.as_ref().is_none_or(|it| it.path != entry.path))
+                    .map(title_of);
+                let name = match from {
+                    Some(from) => div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .gap(theme.spacing.small)
+                        .child(div().min_w_0().child(one_line(entry.display.clone())))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_color(dim)
+                                .child(one_line(from)),
+                        )
+                        .into_any_element(),
+                    None => self.entry_name(&entry),
+                };
                 item.h(px(shape.height))
                     .mx(px(ROW_INSET))
                     .flex()
@@ -2669,7 +2721,7 @@ impl FolderPane {
                             .min_w_0()
                             .flex()
                             .px(theme.spacing.tiny)
-                            .child(self.entry_name(&entry)),
+                            .child(name),
                     )
                     .children(cells)
             }
@@ -2724,6 +2776,28 @@ impl FolderPane {
         Some(item.into_any_element())
     }
 
+    /// The items of `range` side by side, as `shape` of `look` draws them.
+    fn render_beside(
+        &self,
+        range: Range<usize>,
+        look: Look,
+        shape: Shape,
+        priority: u32,
+        theme: &Theme,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let items: Vec<AnyElement> = range
+            .filter_map(|position| self.render_item(position, look, shape, priority, theme, cx))
+            .collect();
+        div()
+            .px(px(MARGIN / 2.))
+            .py(px(GAP / 4.))
+            .flex()
+            .gap(px(GAP))
+            .children(items)
+            .into_any_element()
+    }
+
     /// The line `index` of the list: a heading of a group, or the items
     /// that stand side by side. `first_in_sight` is the index of the first
     /// line in sight, read before the list lays out: GPUI calls this while
@@ -2747,24 +2821,12 @@ impl FolderPane {
                 let item = self.render_item(range.start, self.look, shape, priority, &theme, cx);
                 item.unwrap_or_else(|| div().into_any_element())
             }
-            Some(line @ (Line::Items(_) | Line::Shelf(_))) => {
-                let (range, look, shape) = match line {
-                    Line::Shelf(range) => (range, SHELF_LOOK, SHELF_LOOK.shape(SHELF_ZOOM)),
-                    Line::Items(range) => (range, self.look, shape),
-                    _ => return div().into_any_element(),
-                };
-                let items: Vec<AnyElement> = range
-                    .filter_map(|position| {
-                        self.render_item(position, look, shape, priority, &theme, cx)
-                    })
-                    .collect();
-                div()
-                    .px(px(MARGIN / 2.))
-                    .py(px(GAP / 4.))
-                    .flex()
-                    .gap(px(GAP))
-                    .children(items)
-                    .into_any_element()
+            Some(Line::Items(range)) => {
+                self.render_beside(range, self.look, shape, priority, &theme, cx)
+            }
+            Some(Line::Shelf(range)) => {
+                let shape = SHELF_LOOK.shape(SHELF_ZOOM);
+                self.render_beside(range, SHELF_LOOK, shape, priority, &theme, cx)
             }
             None => div().into_any_element(),
         };
@@ -2810,16 +2872,24 @@ impl FolderPane {
         }
         if self.in_bin() && !self.selection.chosen.is_empty() {
             let (chosen, bytes) = self.choice_text(language);
-            text.push_str(&format!("  ·  {chosen}  ·  {bytes}"));
+            text.push_str(&format!("  ·  {chosen}"));
+            if let Some(bytes) = bytes {
+                text.push_str(&format!("  ·  {bytes}"));
+            }
         }
         text
     }
 
-    /// How many items are chosen, and what the files among them take.
-    fn choice_text(&self, language: Language) -> (String, String) {
+    /// How many items are chosen, and what they take where they are all
+    /// files, as the size of a folder is not known.
+    fn choice_text(&self, language: Language) -> (String, Option<String>) {
         let chosen = &self.selection.chosen;
         let count = format!("{} {}", chosen.len(), language.say("selected"));
-        (count, size_text(self.listing.size_of(chosen)))
+        let folders = { chosen.iter() }
+            .filter_map(|path| self.listing.get(self.listing.position_of(path)?))
+            .any(|entry| entry.folder);
+        let bytes = (!folders).then(|| size_text(self.listing.size_of(chosen)));
+        (count, bytes)
     }
 
     /// The name of the place, over what it holds. In a split tab the name
