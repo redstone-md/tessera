@@ -498,6 +498,9 @@ impl Render for AppMenu {
             .collect();
         div()
             .id("app-menu")
+            // What lies under the menu gets nothing of the pointer: a click
+            // on an entry would start the application behind it as well.
+            .occlude()
             .track_focus(self.chooser.focus())
             .w(WIDTH)
             .p(theme.spacing.small)
@@ -560,9 +563,68 @@ impl MenuSlot {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
     use std::path::PathBuf;
 
+    use gpui::{Modifiers, TestAppContext, point};
+
     use super::*;
+
+    /// A list whose one entry fills the window, with its menu over it.
+    struct List {
+        menu: MenuSlot,
+        started: bool,
+    }
+
+    impl Render for List {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .id("entry")
+                .size_full()
+                .on_click(cx.listener(|this, _, _, _| this.started = true))
+                .children(self.menu.render())
+        }
+    }
+
+    #[gpui::test]
+    fn a_click_on_the_menu_does_not_reach_what_lies_under_it(cx: &mut TestAppContext) {
+        cx.update(|cx| cx.set_global(Theme::default()));
+        let (list, cx) = cx.add_window_view(|_, _| List {
+            menu: MenuSlot::default(),
+            started: false,
+        });
+        let removed = Rc::new(Cell::new(false));
+        let remove: Remover = Rc::new({
+            let removed = removed.clone();
+            move |_| removed.set(true)
+        });
+        let shortcut = Shortcut {
+            name: "Notes".to_owned(),
+            path: PathBuf::from(r"C:\Notes.txt"),
+        };
+        let at = point(px(10.), px(10.));
+        list.update(cx, |list, cx| {
+            let make = |cx: &mut Context<AppMenu>| {
+                AppMenu::new(shortcut, ItemKind::File, Some(remove), cx)
+            };
+            list.menu
+                .open(at, make, |list: &mut List| &mut list.menu, cx);
+        });
+        cx.run_until_parked();
+        let menu = list.read_with(cx, |list, _| list.menu.0.as_ref().unwrap().0.clone());
+        let entry = menu.read_with(cx, |menu, _| {
+            menu.deeds().iter().position(|&deed| deed == Deed::Remove)
+        });
+        // The pointer goes down the menu until it is on the entry.
+        let mut places = (0..60).map(|step| at + point(px(40.), px(5. * step as f32)));
+        let on_entry = places.find(|&place| {
+            cx.simulate_mouse_move(place, None, Modifiers::default());
+            menu.read_with(cx, |menu, _| Some(menu.chooser.chosen) == entry)
+        });
+        cx.simulate_click(on_entry.unwrap(), Modifiers::default());
+        assert!(removed.get());
+        assert!(!list.read_with(cx, |list, _| list.started));
+    }
 
     #[test]
     fn the_menu_of_an_application_offers_what_the_start_menu_does() {
