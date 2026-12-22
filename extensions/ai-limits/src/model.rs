@@ -7,6 +7,29 @@ use serde_json::Value;
 
 use crate::clock::parse_timestamp;
 
+/// Why a service cannot be asked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Obstacle {
+    /// The user has no sign-in or key for it here.
+    SignedOut(String),
+    /// There is one, and it cannot be used.
+    Broken(String),
+}
+
+impl Obstacle {
+    /// Why `file`, which holds a sign-in, could not be read: `error` as the
+    /// shell gives it, which ends with the error number of the system.
+    pub fn unread(file: &str, error: &str) -> Self {
+        let why = format!("Cannot read {file}: {error}");
+        // The file, or a folder on the way to it, is not there.
+        let missing = ["(os error 2)", "(os error 3)"];
+        match missing.iter().any(|end| error.ends_with(end)) {
+            true => Self::SignedOut(why),
+            false => Self::Broken(why),
+        }
+    }
+}
+
 /// A service whose limits can be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
@@ -59,7 +82,7 @@ impl Provider {
 
     /// The request for the usage. `secret` is the content of the
     /// credentials file or the API key; `now` is in seconds.
-    pub fn call(self, secret: &str, now: u64) -> Result<Call, String> {
+    pub fn call(self, secret: &str, now: u64) -> Result<Call, Obstacle> {
         match self {
             Self::Claude => claude_call(secret, now),
             Self::Codex => codex_call(secret),
@@ -142,18 +165,20 @@ pub fn refusal(provider: Provider, status: u16) -> String {
     }
 }
 
-fn claude_call(credentials: &str, now: u64) -> Result<Call, String> {
+fn claude_call(credentials: &str, now: u64) -> Result<Call, Obstacle> {
     let credentials: Value = serde_json::from_str(credentials)
-        .map_err(|_| "The Claude Code credentials are not JSON.".to_owned())?;
+        .map_err(|_| Obstacle::Broken("The Claude Code credentials are not JSON.".to_owned()))?;
     let sign_in = &credentials["claudeAiOauth"];
-    let token = sign_in["accessToken"]
-        .as_str()
-        .ok_or("Claude Code is not signed in with a subscription.")?;
+    let token = sign_in["accessToken"].as_str().ok_or_else(|| {
+        Obstacle::SignedOut("Claude Code is not signed in with a subscription.".to_owned())
+    })?;
     // The token is not renewed here: that would race with Claude Code.
     if let Some(expires_ms) = sign_in["expiresAt"].as_u64()
         && expires_ms / 1000 <= now
     {
-        return Err("The Claude Code sign-in has expired; using Claude Code renews it.".into());
+        return Err(Obstacle::Broken(
+            "The Claude Code sign-in has expired; using Claude Code renews it.".to_owned(),
+        ));
     }
     let mut call = Call::get("https://api.anthropic.com/api/oauth/usage", token);
     call.headers
@@ -186,13 +211,13 @@ fn claude_report(answer: &Value) -> Option<Report> {
     (!meters.is_empty()).then_some(Report { plan: None, meters })
 }
 
-fn codex_call(auth: &str) -> Result<Call, String> {
-    let auth: Value =
-        serde_json::from_str(auth).map_err(|_| "The Codex credentials are not JSON.".to_owned())?;
+fn codex_call(auth: &str) -> Result<Call, Obstacle> {
+    let auth: Value = serde_json::from_str(auth)
+        .map_err(|_| Obstacle::Broken("The Codex credentials are not JSON.".to_owned()))?;
     let tokens = &auth["tokens"];
-    let token = tokens["access_token"]
-        .as_str()
-        .ok_or("Codex is not signed in with a ChatGPT account.")?;
+    let token = tokens["access_token"].as_str().ok_or_else(|| {
+        Obstacle::SignedOut("Codex is not signed in with a ChatGPT account.".to_owned())
+    })?;
     let mut call = Call::get("https://chatgpt.com/backend-api/wham/usage", token);
     if let Some(account) = tokens["account_id"].as_str() {
         call.headers
@@ -323,9 +348,21 @@ mod tests {
     #[test]
     fn an_expired_or_missing_claude_sign_in_is_not_used() {
         let expired = r#"{"claudeAiOauth": {"accessToken": "a", "expiresAt": 1772361000000}}"#;
-        assert!(Provider::Claude.call(expired, NOW).is_err());
-        assert!(Provider::Claude.call("{}", NOW).is_err());
-        assert!(Provider::Claude.call("not json", NOW).is_err());
+        let call = |credentials| Provider::Claude.call(credentials, NOW);
+        assert!(matches!(call(expired), Err(Obstacle::Broken(_))));
+        assert!(matches!(call("{}"), Err(Obstacle::SignedOut(_))));
+        assert!(matches!(call("not json"), Err(Obstacle::Broken(_))));
+    }
+
+    #[test]
+    fn only_a_missing_file_means_there_is_no_sign_in() {
+        let unread = |error| Obstacle::unread("~/.codex/auth.json", error);
+        let missing = unread("The system cannot find the file specified. (os error 2)");
+        assert!(matches!(missing, Obstacle::SignedOut(_)));
+        let missing = unread("The system cannot find the path specified. (os error 3)");
+        assert!(matches!(missing, Obstacle::SignedOut(_)));
+        let held = unread("The process cannot access the file. (os error 32)");
+        assert!(matches!(held, Obstacle::Broken(_)));
     }
 
     #[test]
@@ -357,11 +394,8 @@ mod tests {
         assert_eq!(call.url, "https://chatgpt.com/backend-api/wham/usage");
         assert_eq!(header(&call, "Authorization"), Some("Bearer token-a"));
         assert_eq!(header(&call, "ChatGPT-Account-Id"), Some("account-1"));
-        assert!(
-            Provider::Codex
-                .call(r#"{"OPENAI_API_KEY": "sk"}"#, NOW)
-                .is_err()
-        );
+        let with_key = Provider::Codex.call(r#"{"OPENAI_API_KEY": "sk"}"#, NOW);
+        assert!(matches!(with_key, Err(Obstacle::SignedOut(_))));
     }
 
     #[test]

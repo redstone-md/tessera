@@ -11,6 +11,11 @@ use crate::{Button, Node, NodeKind};
 #[derive(Clone, Debug)]
 pub struct Slot {
     pub provider: Provider,
+    /// Whether the user turned the service on, which shows it signed in
+    /// or not.
+    pub turned_on: bool,
+    /// Whether there was no sign-in or key when it was last asked.
+    pub signed_out: bool,
     /// The number of the request under way.
     pub pending: Option<u32>,
     /// The plan the credentials named when the service was last asked.
@@ -26,6 +31,8 @@ impl Slot {
     pub fn new(provider: Provider) -> Self {
         Self {
             provider,
+            turned_on: false,
+            signed_out: false,
             pending: None,
             plan: None,
             report: None,
@@ -33,6 +40,32 @@ impl Slot {
             asked_at: None,
         }
     }
+
+    /// Whether the widgets show the service: one the user does not use
+    /// takes no room.
+    fn is_shown(&self) -> bool {
+        self.turned_on || !self.signed_out
+    }
+}
+
+/// The services to ask, in order, each with whether the user turned it on.
+/// `turned` is what the setting of a service says, if anything; the others
+/// are asked where `listed` names them, or all of them where there is no
+/// such list.
+pub fn services(
+    listed: Option<&[Provider]>,
+    turned: impl Fn(Provider) -> Option<bool>,
+) -> Vec<(Provider, bool)> {
+    let first = listed.unwrap_or(&Provider::ALL);
+    let rest = Provider::ALL.iter().filter(|other| !first.contains(other));
+    let listed = first.iter().map(|&provider| (provider, true));
+    listed
+        .chain(rest.map(|&provider| (provider, false)))
+        .filter_map(|(provider, listed)| match turned(provider) {
+            Some(on) => on.then_some((provider, true)),
+            None => listed.then_some((provider, false)),
+        })
+        .collect()
 }
 
 /// What the user chose to see; kept across restarts.
@@ -158,7 +191,8 @@ pub fn summary(slots: &[Slot], shown: &[Provider], prefs: Prefs) -> Vec<Node> {
     let mut tree = Tree::new(NodeKind::Row);
     let slots = shown
         .iter()
-        .filter_map(|provider| slots.iter().find(|slot| slot.provider == *provider));
+        .filter_map(|provider| slots.iter().find(|slot| slot.provider == *provider))
+        .filter(|slot| slot.is_shown());
     let mut any = false;
     for slot in slots {
         any = true;
@@ -195,7 +229,9 @@ pub fn summary(slots: &[Slot], shown: &[Provider], prefs: Prefs) -> Vec<Node> {
 /// is shown.
 pub fn details(slots: &[Slot], prefs: Prefs, now: u64) -> Vec<Node> {
     let mut tree = Tree::new(NodeKind::Column);
-    for slot in slots {
+    let mut any = false;
+    for slot in slots.iter().filter(|slot| slot.is_shown()) {
+        any = true;
         let section = tree.add(0, NodeKind::Column);
         let heading = tree.add(section, NodeKind::Row);
         tree.add(heading, NodeKind::Text(slot.provider.name().to_owned()));
@@ -217,8 +253,9 @@ pub fn details(slots: &[Slot], prefs: Prefs, now: u64) -> Vec<Node> {
             }
         }
     }
-    if slots.is_empty() {
-        let hint = "No service is enabled; see `providers` in the settings.";
+    if !any {
+        let hint = "No service to show: sign in to Claude Code or Codex, put the key of \
+            OpenRouter or DeepSeek in config.toml, or turn one on in the settings.";
         tree.add(0, NodeKind::Caption(hint.to_owned()));
     }
 
@@ -365,6 +402,65 @@ mod tests {
                 "Codex",
                 "Asking…"
             ]
+        );
+    }
+
+    #[test]
+    fn a_service_without_a_sign_in_shows_only_where_it_is_turned_on() {
+        let mut codex = Slot {
+            signed_out: true,
+            error: Some("Cannot read ~/.codex/auth.json".to_owned()),
+            ..Slot::new(Provider::Codex)
+        };
+        let shown = [Provider::Claude, Provider::Codex];
+        let slots = [claude(), codex.clone()];
+        assert_eq!(
+            texts(&summary(&slots, &shown, Prefs::default())),
+            ["Claude 10%"]
+        );
+        let nodes = details(&slots, Prefs::default(), NOW);
+        assert!(!texts(&nodes).contains(&"Codex".to_owned()));
+        // Nothing else to show: the popup says what to do.
+        let nodes = details(&[codex.clone()], Prefs::default(), NOW);
+        assert!(texts(&nodes)[0].contains("sign in"));
+
+        codex.turned_on = true;
+        let slots = [claude(), codex];
+        assert_eq!(
+            texts(&summary(&slots, &shown, Prefs::default())),
+            ["Claude 10%", "Codex ?"]
+        );
+        let nodes = details(&slots, Prefs::default(), NOW);
+        assert!(texts(&nodes).contains(&"Cannot read ~/.codex/auth.json".to_owned()));
+    }
+
+    #[test]
+    fn a_service_is_asked_as_its_setting_says_or_else_as_listed() {
+        use Provider::{Claude, Codex, DeepSeek, OpenRouter};
+        let unset = |_| None;
+        assert_eq!(
+            services(None, unset),
+            [Claude, Codex, OpenRouter, DeepSeek].map(|provider| (provider, false))
+        );
+        let turned = |provider| match provider {
+            Claude => Some(false),
+            DeepSeek => Some(true),
+            _ => None,
+        };
+        assert_eq!(
+            services(None, turned),
+            [(Codex, false), (OpenRouter, false), (DeepSeek, true)]
+        );
+        // A list keeps its order and leaves out the others, unless their
+        // own setting turns them on.
+        let listed = [Codex, Claude];
+        assert_eq!(
+            services(Some(&listed), unset),
+            [(Codex, false), (Claude, false)]
+        );
+        assert_eq!(
+            services(Some(&listed), turned),
+            [(Codex, false), (DeepSeek, true)]
         );
     }
 

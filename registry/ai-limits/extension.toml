@@ -6,6 +6,8 @@
 # config.toml under [extension.ai-limits] does the same.
 # The keys of OpenRouter and DeepSeek are not offered there and stay in
 # config.toml, as `openrouter_key` and `deepseek_key`.
+# `providers`, a list of the services from before each had a setting, is
+# still read: a service it leaves out shows only where its setting is on.
 id = "ai-limits"
 
 # One line for a bar: the tightest limit of each service.
@@ -38,17 +40,46 @@ files = [
 # What can be set, for the settings to show and to check.
 
 [[setting]]
-key = "providers"
-kind = "list"
-label = { en = "Services", ru = "Сервисы" }
-description = { en = "Of claude, codex, openrouter and deepseek. The keys of OpenRouter and DeepSeek are written in config.toml only.", ru = "Из claude, codex, openrouter и deepseek. Ключи OpenRouter и DeepSeek пишутся только в config.toml." }
-default = ["claude", "codex"]
+key = "claude"
+kind = "toggle"
+label = "Claude"
+section = { en = "Services", ru = "Сервисы" }
+description = { en = "Auto shows it while Claude Code is signed in with a subscription.", ru = "Авто — показывать, пока в Claude Code выполнен вход с подпиской." }
+optional = true
+unset_label = { en = "Auto", ru = "Авто" }
+
+[[setting]]
+key = "codex"
+kind = "toggle"
+label = "Codex"
+section = { en = "Services", ru = "Сервисы" }
+description = { en = "Auto shows it while Codex is signed in with a ChatGPT account.", ru = "Авто — показывать, пока в Codex выполнен вход с аккаунтом ChatGPT." }
+optional = true
+unset_label = { en = "Auto", ru = "Авто" }
+
+[[setting]]
+key = "openrouter"
+kind = "toggle"
+label = "OpenRouter"
+section = { en = "Services", ru = "Сервисы" }
+description = { en = "Auto shows it once config.toml holds its key, `openrouter_key`.", ru = "Авто — показывать, если в config.toml есть ключ `openrouter_key`." }
+optional = true
+unset_label = { en = "Auto", ru = "Авто" }
+
+[[setting]]
+key = "deepseek"
+kind = "toggle"
+label = "DeepSeek"
+section = { en = "Services", ru = "Сервисы" }
+description = { en = "Auto shows it once config.toml holds its key, `deepseek_key`.", ru = "Авто — показывать, если в config.toml есть ключ `deepseek_key`." }
+optional = true
+unset_label = { en = "Auto", ru = "Авто" }
 
 [[setting]]
 key = "summary"
 kind = "list"
 label = { en = "In the bar", ru = "На панели" }
-description = { en = "The services the bar shows; all of the above where it is empty.", ru = "Сервисы на панели; пусто — все перечисленные выше." }
+description = { en = "Of claude, codex, openrouter and deepseek; where it is empty, every service shown.", ru = "Из claude, codex, openrouter и deepseek; пусто — все показанные сервисы." }
 optional = true
 affects = ["summary"]
 

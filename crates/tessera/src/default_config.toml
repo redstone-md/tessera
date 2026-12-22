@@ -1678,4 +1678,4 @@ content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", ra
 # action = "system-monitor.panel"
 #
 # [extension.ai-limits]
-# providers = ["claude", "codex"]
+# codex = false
