@@ -87,6 +87,7 @@ impl Quote {
             "polkadot" => "DOT",
             "litecoin" => "LTC",
             "monero" => "XMR",
+            "nano" => "XNO",
             other => return format::title(other),
         };
         known.to_owned()
@@ -162,5 +163,17 @@ mod tests {
         );
         assert!(read("{}", &query).unwrap_err().contains("none"));
         assert!(read("<html>", &query).is_err());
+    }
+
+    #[test]
+    fn a_known_coin_is_shown_by_its_ticker() {
+        let quote = |coin: &str| Quote {
+            coin: coin.to_owned(),
+            price: 1.0,
+            change: None,
+        };
+        assert_eq!(quote("bitcoin").ticker(), "BTC");
+        assert_eq!(quote("nano").ticker(), "XNO");
+        assert_eq!(quote("nano").name(), "Nano");
     }
 }
