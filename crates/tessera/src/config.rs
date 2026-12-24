@@ -602,6 +602,11 @@ impl SurfaceConfig {
         slots.into_iter().flatten()
     }
 
+    fn widgets_mut(&mut self) -> impl Iterator<Item = &mut WidgetSpec> {
+        let slots = [&mut self.start, &mut self.center, &mut self.end];
+        slots.into_iter().flatten()
+    }
+
     /// The surface as it is on `display`, with what the overrides that
     /// name the display give, and for each slot whether an override
     /// replaced it. The overrides are taken out of what is returned. Their
@@ -861,10 +866,7 @@ impl Config {
     /// Makes `arrange` of the applications each `windows` widget of a
     /// surface pins.
     pub fn arrange_pinned(&mut self, arrange: impl Fn(&[String]) -> Vec<String>) {
-        let widgets = { self.surfaces.iter_mut() }.flat_map(|surface| {
-            let slots = [&mut surface.start, &mut surface.center, &mut surface.end];
-            slots.into_iter().flatten()
-        });
+        let widgets = { self.surfaces.iter_mut() }.flat_map(SurfaceConfig::widgets_mut);
         for dock in widgets.filter(|spec| spec.widget == edit::WINDOWS_WIDGET) {
             if let Some(pinned) = dock.options.get_mut(edit::PINNED) {
                 *pinned = arrange(&names_of(pinned)).into();

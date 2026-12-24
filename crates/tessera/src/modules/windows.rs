@@ -1790,9 +1790,11 @@ impl Render for WindowList {
             .id("dock")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event, window, cx| this.key_down(event, window, cx)))
-            .on_drag_move(cx.listener(|this, event: &DragMoveEvent<DockDrag>, _, cx| {
-                this.drag_to(event.event.position, cx);
-            }))
+            .on_drag_move(
+                cx.listener(|this, event: &DragMoveEvent<DockDrag>, window, cx| {
+                    this.drag_to(&event.event, window, cx);
+                }),
+            )
             .on_drop(cx.listener(|this, _: &DockDrag, _, cx| this.let_go(cx)))
             .on_mouse_up_out(
                 MouseButton::Left,

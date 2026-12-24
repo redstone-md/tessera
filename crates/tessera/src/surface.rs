@@ -490,7 +490,9 @@ impl<V: Render> EdgeSurfaceView<V> {
                 }
             }
         } else {
-            native.pointer_in_band(band) || pointer_on_own_window()
+            // Hidden while something is dragged from it, the window would
+            // lose the pointer and never hear of the end of the drag.
+            native.pointer_in_band(band) || pointer_on_own_window() || cx.has_active_drag()
         };
         // A surface that goes only under windows stays while none lies in
         // its place.

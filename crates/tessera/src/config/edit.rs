@@ -515,6 +515,29 @@ impl ConfigFile {
     /// Sets the option `key` of every widget `name` on a surface; `None`
     /// takes it away. Whether there is such a widget is returned.
     fn on_surfaces(&mut self, name: &str, key: &str, value: Option<&Value>) -> bool {
+        self.each_on_surfaces(|widget| Self::option(widget, name, key, value))
+    }
+
+    /// Makes `arrange` of the applications each `windows` widget of a
+    /// surface pins, each of its own.
+    pub fn arrange_pinned(&mut self, arrange: impl Fn(&[String]) -> Vec<String>) {
+        self.each_on_surfaces(|widget| {
+            let pinned = { widget.as_inline_table() }
+                .and_then(|table| table.get(PINNED))
+                .and_then(Value::as_array);
+            let Some(pinned) = pinned else {
+                return false;
+            };
+            let names = pinned.iter().filter_map(Value::as_str);
+            let names: Vec<String> = names.map(str::to_owned).collect();
+            let arranged = list(&arrange(&names));
+            Self::option(widget, WINDOWS_WIDGET, PINNED, arranged.as_ref())
+        });
+    }
+
+    /// Makes `change` of every widget on a surface, and says whether it
+    /// was true of any.
+    fn each_on_surfaces(&mut self, mut change: impl FnMut(&mut Value) -> bool) -> bool {
         let surfaces = self
             .document
             .get("surface")
@@ -532,7 +555,7 @@ impl ConfigFile {
                     continue;
                 };
                 for widget in widgets.iter_mut() {
-                    found |= Self::option(widget, name, key, value);
+                    found |= change(widget);
                 }
                 widgets.fmt();
             }
@@ -934,19 +957,35 @@ center = ["windows"]
         let listed = config.surfaces[1].center[0].options["pinned"].as_array();
         assert_eq!(listed.map(Vec::len), Some(2));
 
-        // Arranged in memory, the pins are what the file then holds: the
-        // docks are not made anew for it.
-        let arranged = |pins: &[String]| pins.iter().rev().cloned().collect::<Vec<_>>();
-        let mut in_use = config;
-        in_use.arrange_pinned(arranged);
-        assert!(file.set_pinned(&arranged(&pinned)));
-        assert_eq!(in_use.surfaces, file.config().unwrap().surfaces);
-
         assert!(file.set_pinned(&[]));
         assert_eq!(file.document.to_string(), LAYOUT);
 
         let mut bare = ConfigFile::parse("[[surface]]\nedge = \"top\"\nthickness = 4\n").unwrap();
         assert!(!bare.set_pinned(&pinned));
+    }
+
+    #[test]
+    fn each_dock_arranges_its_own_pins_alike_in_the_file_and_in_memory() {
+        const DOCKS: &str = r#"[[surface]]
+edge = "top"
+thickness = 48
+start = [{ widget = "windows", pinned = ["A", "B"] }, "windows"]
+
+[[surface]]
+edge = "bottom"
+thickness = 64
+center = [{ widget = "windows", pinned = ["X", "Y", "Z"] }]
+"#;
+        let mut file = ConfigFile::parse(DOCKS).unwrap();
+        let mut in_use = file.config().unwrap();
+        let arrange = |pins: &[String]| pins.iter().rev().cloned().collect::<Vec<_>>();
+        file.arrange_pinned(arrange);
+        in_use.arrange_pinned(arrange);
+        let turned = DOCKS.replace(r#""A", "B""#, r#""B", "A""#);
+        let turned = turned.replace(r#""X", "Y", "Z""#, r#""Z", "Y", "X""#);
+        assert_eq!(file.document.to_string(), turned);
+        // The same in memory, no dock is made anew when the file is read.
+        assert_eq!(in_use.surfaces, file.config().unwrap().surfaces);
     }
 
     #[test]

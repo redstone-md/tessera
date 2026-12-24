@@ -10,8 +10,8 @@
 use std::time::Instant;
 
 use gpui::{
-    App, Bounds, Context, IntoElement, ParentElement, Pixels, Point, Render, Size, Styled,
-    WeakEntity, Window, div, img, px,
+    AsyncApp, Bounds, Context, IntoElement, MouseButton, MouseMoveEvent, ParentElement, Pixels,
+    Point, Render, Size, Styled, WeakEntity, Window, div, img, px,
 };
 
 use super::options::{Layout, Sorting};
@@ -88,22 +88,6 @@ fn along(layout: Layout, point: Point<Pixels>) -> Pixels {
     }
 }
 
-/// Writes `order` as the order of the pinned applications. Every dock
-/// and the configuration in use take it over before the file is read
-/// again, so that no dock is made anew for what it shows already.
-fn save(order: Vec<String>, cx: &mut Context<WindowList>) -> Result<(), String> {
-    ConfigFile::change_pinned(|pins| arranged(pins, &order))?;
-    cx.defer(move |cx: &mut App| {
-        let lists = cx.default_global::<Docks>().lists.clone();
-        for list in lists.iter().filter_map(WeakEntity::upgrade) {
-            list.update(cx, |list, cx| list.take_order(&order, cx));
-        }
-        Shell::pins_arranged(|pins| arranged(pins, &order), cx);
-        Shell::config_changed(cx);
-    });
-    Ok(())
-}
-
 impl WindowList {
     /// Whether the buttons can be dragged: sorted by name or by when they
     /// opened, they have their places already.
@@ -137,12 +121,24 @@ impl WindowList {
         cx.notify();
     }
 
-    /// The pointer is at `point` with the button it took: the button goes
-    /// after those whose middle the pointer has passed.
-    pub(super) fn drag_to(&mut self, point: Point<Pixels>, cx: &mut Context<Self>) {
+    /// The pointer moved with the button it took: the button goes after
+    /// those whose middle the pointer has passed.
+    pub(super) fn drag_to(
+        &mut self,
+        event: &MouseMoveEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(key) = self.dragged.as_ref().map(|dragged| dragged.key) else {
             return;
         };
+        if event.pressed_button != Some(MouseButton::Left) {
+            // Let go where the window did not hear of it, as while the
+            // session was locked.
+            cx.stop_active_drag(window);
+            return self.end_lost_drag(cx);
+        }
+        let point = event.position;
         let on_button = { self.item(key) }
             .and_then(|item| item.bounds.get())
             .is_some_and(|bounds| bounds.contains(&point));
@@ -180,10 +176,43 @@ impl WindowList {
         if order.is_empty() {
             return;
         }
-        if let Err(error) = save(order, cx) {
-            report!("{error}");
-            self.rearrange(dragged.key, dragged.from, cx);
-        }
+        Self::save(order, dragged, cx);
+    }
+
+    /// Writes `order` as the order of the pinned applications, on a thread
+    /// of the background. The other docks and the configuration in use
+    /// take it over before the file is read again, so that no dock is made
+    /// anew for what it shows already. Where it cannot be written,
+    /// `dragged` goes back.
+    fn save(order: Vec<String>, dragged: Dragged, cx: &mut Context<Self>) {
+        let written = cx.background_executor().spawn({
+            let order = order.clone();
+            async move {
+                ConfigFile::change(|file| {
+                    file.arrange_pinned(|pins| arranged(pins, &order));
+                    Ok(())
+                })
+            }
+        });
+        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            if let Err(error) = written.await {
+                report!("{error}");
+                this.update(cx, |this, cx| this.rearrange(dragged.key, dragged.from, cx))
+                    .ok();
+                return;
+            }
+            cx.update(|cx| {
+                let lists = cx.default_global::<Docks>().lists.clone();
+                let others = lists.iter().filter(|list| **list != this);
+                for list in others.filter_map(WeakEntity::upgrade) {
+                    list.update(cx, |list, cx| list.take_order(&order, cx));
+                }
+                Shell::pins_arranged(|pins| arranged(pins, &order), cx);
+                Shell::config_changed(cx);
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Puts the button back where it was if its drag ended without the
@@ -266,7 +295,7 @@ pub(super) fn offset(layout: Layout, slid: f32, slot: Pixels) -> Point<Pixels> {
 mod tests {
     use std::path::PathBuf;
 
-    use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, point};
+    use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext, point};
 
     use super::super::{DockOptions, Pin};
     use super::*;
@@ -357,8 +386,8 @@ mod tests {
         assert_eq!(shown(&list, cx), ["Two", "One", "Three"]);
         cx.simulate_mouse_move(last + point(px(4.), px(0.)), MouseButton::Left, none);
         assert_eq!(shown(&list, cx), ["Two", "Three", "One"]);
-        cx.update(|window, cx| cx.stop_active_drag(window));
-        cx.run_until_parked();
+        // The button came up unheard, as the next move tells.
+        cx.simulate_mouse_move(last, None, none);
         assert_eq!(shown(&list, cx), ["One", "Two", "Three"]);
     }
 
