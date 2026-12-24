@@ -18,8 +18,8 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Context, Entity, FontWeight, InteractiveElement,
-    IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Render, SharedString,
+    AnyElement, App, AppContext, AsyncApp, Context, Entity, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement, Pixels, Render, SharedString,
     StatefulInteractiveElement, Styled, WeakEntity, Window, div, img, px, relative,
 };
 use serde::{Deserialize, Serialize};
@@ -34,7 +34,7 @@ use crate::motion::Interaction;
 use crate::platform::{ShellThread, Shortcut, recent_files, recent_folder};
 use crate::popup::Popups;
 use crate::theme::Theme;
-use crate::ui::{one_line, state_layer};
+use crate::ui::{STRONG, one_line, state_layer};
 
 /// The file that remembers the applications taken away, in the
 /// configuration directory.
@@ -416,11 +416,7 @@ impl Render for Recommended {
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
-            .child(
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(language.say("Recommended")),
-            )
+            .child(div().font_weight(STRONG).child(language.say("Recommended")))
             .child(body)
             .children(self.menu.render())
     }

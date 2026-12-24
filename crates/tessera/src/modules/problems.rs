@@ -19,7 +19,7 @@ use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, Spring, staggered};
 use crate::report::{self, Report};
 use crate::theme::Theme;
-use crate::ui::{icon, pill, state_layer};
+use crate::ui::{icon, panel_title, pill, state_layer};
 
 /// How often it is checked whether something new was reported. The check
 /// compares two numbers.
@@ -179,8 +179,8 @@ impl List {
             .py(theme.spacing.small)
             .flex()
             .flex_col()
-            .rounded(theme.shape.medium)
-            .bg(theme.colors.surface_container_highest)
+            .rounded(theme.card_radius())
+            .bg(theme.colors.surface_container_high)
             .child(
                 div()
                     .text_size(theme.typography.label_small())
@@ -223,8 +223,7 @@ impl Render for List {
             .flex()
             .items_center()
             .justify_between()
-            .text_color(theme.colors.on_surface)
-            .child(Language::of(cx).say("Problems"))
+            .child(panel_title(&theme, Language::of(cx).say("Problems")))
             .children((!self.reports.is_empty()).then_some(clear));
         let count = self.reports.len();
         let rows: Vec<AnyElement> = self
@@ -238,6 +237,7 @@ impl Render for List {
                 .relative()
                 .top(px(ROW_TRAVEL * (1. - arrival)))
                 .opacity(arrival)
+                .px(theme.spacing.small)
                 .text_color(theme.colors.on_surface_variant)
                 .child(Language::of(cx).say("No problem is on record"))
         });

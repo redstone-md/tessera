@@ -22,7 +22,7 @@ use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, Spring, staggered};
 use crate::platform::{Launch, Wifi, WifiNetwork, WifiReach, WifiSecurity, password_fits};
 use crate::theme::Theme;
-use crate::ui::{LIST_MIN_HEIGHT, choice_button, icon, list_row, state_layer, state_layer_of};
+use crate::ui::{choice_button, icon, list_min_height, list_row, state_layer, state_layer_of};
 
 /// How often the list is read while it is shown.
 const READ_INTERVAL: Duration = Duration::from_secs(3);
@@ -316,7 +316,7 @@ impl WifiList {
         .id("wifi-hidden")
         .bg(state_layer(
             theme,
-            theme.colors.surface_container_highest,
+            theme.colors.surface_container_high,
             state,
         ));
         let row = Interaction::track(row, cx, |this: &mut Self| Some(&mut this.hidden_row))
@@ -686,6 +686,7 @@ impl WifiList {
             .relative()
             .top(px(ROW_TRAVEL * (1. - arrived)))
             .opacity(arrived)
+            .px(theme.spacing.small)
             .text_color(theme.colors.on_surface_variant)
             .child(SharedString::from(text.to_owned()))
     }
@@ -706,7 +707,7 @@ impl WifiList {
         let base = if network.connected {
             theme.colors.secondary_container
         } else {
-            theme.colors.surface_container_highest
+            theme.colors.surface_container_high
         };
         let reachable = network.connected || joinable;
         let lit = network.connected;
@@ -789,11 +790,15 @@ impl Render for WifiList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
+        let count = match &self.reach {
+            Some(Ok(WifiReach::Networks(networks))) => networks.len(),
+            _ => 0,
+        };
         let frame = div()
             .id("wifi-list")
             .w_full()
             .flex_1()
-            .min_h(LIST_MIN_HEIGHT)
+            .min_h(list_min_height(count))
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
@@ -814,7 +819,6 @@ impl Render for WifiList {
             }
             Some(Ok(WifiReach::Networks(networks))) => networks,
         };
-        let count = networks.len();
         let mut rows: Vec<AnyElement> = networks
             .iter()
             .enumerate()

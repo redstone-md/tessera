@@ -11,9 +11,9 @@
 use std::collections::{HashMap, HashSet};
 
 use gpui::{
-    AnyElement, AnyView, App, AppContext, AsyncApp, Context, FontWeight, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled,
-    WeakEntity, Window, div, px,
+    AnyElement, AnyView, App, AppContext, AsyncApp, Context, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window,
+    div, px,
 };
 
 use crate::i18n::Language;
@@ -24,7 +24,7 @@ use crate::platform::{StartupApp, StartupEntry, StartupSource, SwitchRefusal};
 use crate::startup::Startup;
 use crate::theme::Theme;
 use crate::ui::focus::{self, KeyboardStop, Stops};
-use crate::ui::{RowMark, list_row, list_title, one_line, switch, tooltip, tooltip_under};
+use crate::ui::{RowMark, STRONG, list_row, one_line, switch, tooltip, tooltip_under};
 
 /// How far below its place a row starts when the list arrives.
 const ROW_TRAVEL: f32 = 10.;
@@ -286,8 +286,8 @@ impl Render for StartupApps {
             }))
             .children(self.failure.clone().map(|failure| {
                 div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(theme.colors.primary)
+                    .font_weight(STRONG)
+                    .text_color(theme.colors.error)
                     .child(failure)
             }));
         let Some(apps) = self.apps.clone() else {
@@ -295,7 +295,7 @@ impl Render for StartupApps {
         };
         if apps.is_empty() {
             let none = language.say("No program starts with Windows.");
-            return frame.child(list_title(&theme, none).font_weight(FontWeight::NORMAL));
+            return frame.child(quiet(none.into()));
         }
         let arrival = self.arrival.value(window).clamp(0., 1.);
         let count = apps.len();

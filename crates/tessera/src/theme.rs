@@ -11,7 +11,7 @@ use gpui::{Global, Hsla, Pixels, px, rgb};
 use serde::Deserialize;
 
 use crate::config::{Config, config_dir, read_user_file, theme_file};
-use crate::motion::SpringSpec;
+use crate::motion::{SpringSpec, mix};
 use crate::options::{Kind, OptionDecl, OptionSet, UNSET, text_of};
 use crate::platform::{accent_color, light_mode};
 use crate::wallpaper::wallpaper_color;
@@ -157,6 +157,9 @@ pub struct Followed {
 #[derive(Clone, Copy, Debug)]
 pub struct ColorRoles {
     pub surface_container: Hsla,
+    /// Cards and rows on a panel, between it and the controls they hold.
+    pub surface_container_high: Hsla,
+    /// Controls, such as fields, chips and buttons.
     pub surface_container_highest: Hsla,
     pub on_surface: Hsla,
     pub on_surface_variant: Hsla,
@@ -340,6 +343,7 @@ impl Default for Theme {
             legible: false,
             colors: ColorRoles {
                 surface_container: rgb(0x1e211a).into(),
+                surface_container_high: rgb(0x282b24).into(),
                 surface_container_highest: rgb(0x33362e).into(),
                 on_surface: rgb(0xe2e3d9).into(),
                 on_surface_variant: rgb(0xc4c8ba).into(),
@@ -363,7 +367,9 @@ impl Default for Theme {
                 medium: px(16.),
             },
             typography: Typography {
-                family: "Segoe UI Variable Display",
+                // The cut drawn for the size of labels; "Display" is for
+                // headlines and is thin and tight below 20 pixels.
+                family: "Segoe UI Variable Text",
                 label_size: px(14.),
                 icon_family: "Segoe Fluent Icons",
                 icon_size: px(16.),
@@ -397,7 +403,7 @@ impl Default for Theme {
             slider: SliderMetrics {
                 track_height: px(16.),
                 handle_width: px(4.),
-                handle_height: px(44.),
+                handle_height: px(36.),
                 handle_gap: px(6.),
                 inner_radius: px(2.),
                 value_width: px(44.),
@@ -1149,6 +1155,7 @@ impl SpringOverrides {
 #[serde(deny_unknown_fields)]
 struct ColorOverrides {
     surface_container: Option<String>,
+    surface_container_high: Option<String>,
     surface_container_highest: Option<String>,
     on_surface: Option<String>,
     on_surface_variant: Option<String>,
@@ -1186,6 +1193,18 @@ impl ColorOverrides {
                 *role = parse_color(text)?;
             }
         }
+        let around = [&self.surface_container, &self.surface_container_highest];
+        colors.surface_container_high = match &self.surface_container_high {
+            Some(text) => parse_color(text)?,
+            // A theme that gives a surface beside it, as the ones made
+            // before there was this role do, has it between the two.
+            None if around.iter().any(|given| given.is_some()) => mix(
+                colors.surface_container,
+                colors.surface_container_highest,
+                0.5,
+            ),
+            None => colors.surface_container_high,
+        };
         Ok(())
     }
 }
@@ -1254,6 +1273,25 @@ mod tests {
         theme.derive(None, Scheme::Light, "test");
         assert!(theme.colors.surface_container.l > theme.colors.on_surface.l);
         assert_eq!(theme.followed, Followed::default());
+    }
+
+    #[test]
+    fn the_color_of_cards_lies_between_its_neighbours_unless_it_is_given() {
+        let colors = |file: &str| {
+            let file: ThemeFile = toml::from_str(file).unwrap();
+            let mut colors = Theme::default().colors;
+            file.colors.apply_to(&mut colors).unwrap();
+            colors
+        };
+        let built_in = Theme::default().colors.surface_container_high;
+        let other = colors("[colors]\nprimary = \"#ffffff\"");
+        assert_eq!(other.surface_container_high, built_in);
+        let around = "[colors]\nsurface_container = \"#000000\"\n\
+                      surface_container_highest = \"#404040\"\n";
+        let between = colors(around).surface_container_high;
+        assert!((between.l - Hsla::from(rgb(0x202020)).l).abs() < 0.01);
+        let given = colors(&format!("{around}surface_container_high = \"#101010\""));
+        assert_eq!(given.surface_container_high, rgb(0x101010).into());
     }
 
     #[test]

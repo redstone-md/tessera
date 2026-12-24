@@ -20,7 +20,7 @@ use crate::motion::{Interaction, Spring};
 use crate::platform::{NativeSurface, ScreenEdge};
 use crate::popup::{PopupAnchor, floating_panel, open_floating, retire_floating};
 use crate::theme::{Shape, Theme};
-use crate::ui::{advance_width, icon, one_line, release_hover, state_layer};
+use crate::ui::{STRONG, advance_width, icon, one_line, release_hover, state_layer};
 
 /// The least a menu is wide, in logical pixels, however short its entries.
 const MIN_WIDTH: f32 = 208.;
@@ -262,7 +262,7 @@ fn width_of<'a>(lines: impl IntoIterator<Item = Option<&'a MenuEntry>>, cx: &App
             return glyph(lead) + gap + label(&text, FontWeight::NORMAL);
         };
         if let Deed::Name = entry.deed {
-            return label(&text, FontWeight::MEDIUM);
+            return label(&text, STRONG);
         }
         let lead = match entry.picture {
             Some(_) => size * PICTURE_SIZE,
@@ -414,7 +414,7 @@ impl MenuView {
         {
             return row
                 .text_color(theme.colors.on_surface_variant)
-                .font_weight(FontWeight::MEDIUM)
+                .font_weight(STRONG)
                 .child(div().flex_1().min_w_0().child(one_line(label)))
                 .into_any_element();
         }

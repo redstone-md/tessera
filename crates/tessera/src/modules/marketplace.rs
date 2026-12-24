@@ -16,9 +16,9 @@ use std::rc::Rc;
 
 use anyhow::Context as _;
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Context, EventEmitter, FontWeight, InteractiveElement,
-    IntoElement, ObjectFit, ParentElement, Pixels, Render, SharedString,
-    StatefulInteractiveElement, Styled, StyledImage, WeakEntity, Window, div, img, px,
+    AnyElement, App, AppContext, AsyncApp, Context, EventEmitter, InteractiveElement, IntoElement,
+    ObjectFit, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
+    StyledImage, WeakEntity, Window, div, img, px,
 };
 
 pub use self::updates::Updates;
@@ -34,7 +34,7 @@ use crate::modules::Settings;
 use crate::motion::{Interaction, InteractionState, Spring};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{one_line, state_layer};
+use crate::ui::{STRONG, one_line, state_layer};
 
 /// The most room the question below an offer takes.
 const QUESTION_ROOM: Pixels = px(160.);
@@ -86,6 +86,7 @@ impl Module for MarketplaceModule {
 
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
         let registries = self.registries.clone();
+        widgets.fill("marketplace");
         widgets.register_panel("marketplace", move |context, cx| {
             // The registries of the layout in use are those the shell reads.
             Updates::configure(registries.clone(), cx);
@@ -560,7 +561,7 @@ impl Marketplace {
             .rounded(theme.shape.full)
             .bg(theme.colors.secondary_container)
             .text_color(theme.colors.primary)
-            .font_weight(FontWeight::MEDIUM)
+            .font_weight(STRONG)
             .child(SharedString::from(letter.to_uppercase().to_string()));
         let mark = match &other.version {
             Some(version) => format!("{} {version}", language.say("Installed")),
@@ -575,7 +576,7 @@ impl Marketplace {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .text_color(theme.colors.on_surface)
                     .child(one_line(other.id.clone())),
             )
@@ -606,7 +607,7 @@ impl Marketplace {
             .flex_col()
             .gap(theme.spacing.small)
             .rounded(theme.card_radius())
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container_high)
             .child(header)
             .children(widgets);
         div()
@@ -1012,7 +1013,7 @@ impl Marketplace {
             .rounded(theme.shape.full)
             .bg(theme.colors.secondary_container)
             .text_color(theme.colors.primary)
-            .font_weight(FontWeight::MEDIUM)
+            .font_weight(STRONG)
             .child(SharedString::from(letter.to_uppercase().to_string()));
         let origin = format!("{} · {}", row.offer.version, row.offer.registry);
         let title = div()
@@ -1022,7 +1023,7 @@ impl Marketplace {
             .flex_col()
             .child(
                 div()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .text_color(theme.colors.on_surface)
                     .child(one_line(row.offer.name.clone())),
             )
@@ -1140,7 +1141,7 @@ impl Marketplace {
             .flex_col()
             .gap(theme.spacing.small)
             .rounded(theme.card_radius())
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container_high)
             .children(banner)
             .child(header)
             .children(description)

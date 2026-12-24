@@ -46,6 +46,7 @@ pub fn roles(seed: [u8; 3], light: bool) -> ColorRoles {
     let tone = |dark: f32, in_light: f32| if light { in_light } else { dark };
     ColorRoles {
         surface_container: role(NEUTRAL_CHROMA, tone(12., 94.)),
+        surface_container_high: role(NEUTRAL_CHROMA, tone(17., 92.)),
         surface_container_highest: role(NEUTRAL_CHROMA, tone(22., 90.)),
         on_surface: role(NEUTRAL_CHROMA, tone(90., 10.)),
         on_surface_variant: role(NEUTRAL_VARIANT_CHROMA, tone(80., 30.)),

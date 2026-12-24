@@ -28,7 +28,7 @@ use crate::motion::{Interaction, Spring, mix};
 use crate::notifications_store::{Entry, NotificationStore, groups, unix_now};
 use crate::platform::Occupation;
 use crate::theme::Theme;
-use crate::ui::{icon, one_line, pill, state_layer, switch};
+use crate::ui::{STRONG, icon, one_line, panel_title, pill, state_layer, switch};
 
 /// How often the ages of the notifications and the state of do not
 /// disturb are looked at again, as time passes without a change.
@@ -401,7 +401,7 @@ impl NotificationList {
         let key = entry.key;
         let language = Language::of(cx);
         let caption_size = theme.typography.label_medium();
-        let ground = theme.colors.surface_container_highest;
+        let ground = theme.colors.surface_container_high;
 
         let dismiss = round_button(
             &theme,
@@ -446,7 +446,7 @@ impl NotificationList {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .text_color(theme.colors.on_surface)
                     .child(one_line(headline.to_owned())),
             )
@@ -577,7 +577,7 @@ impl NotificationList {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .text_color(theme.colors.on_surface)
                     .child(one_line(name)),
             )
@@ -726,8 +726,7 @@ impl Render for NotificationList {
             .flex()
             .items_center()
             .gap(theme.spacing.small)
-            .text_color(theme.colors.on_surface)
-            .child(div().flex_1().child(language.say("Notifications")))
+            .child(panel_title(&theme, language.say("Notifications")).flex_1())
             .children((waiting > 0).then_some(clear))
             .children(banners.then_some(hold));
         let quiet_note = hush.filter(|_| banners).map(|hush| {
@@ -752,6 +751,7 @@ impl Render for NotificationList {
                 .flex()
                 .items_center()
                 .justify_center()
+                .py(theme.spacing.medium)
                 .text_color(theme.colors.on_surface_variant)
                 .child(text)
                 .into_any_element()
@@ -922,7 +922,7 @@ impl Render for Focus {
                     .flex_col()
                     .child(
                         div()
-                            .font_weight(FontWeight::MEDIUM)
+                            .font_weight(STRONG)
                             .child(one_line(language.say("Do not disturb"))),
                     )
                     .child(

@@ -10,7 +10,7 @@
 //! the desktop opens it too.
 
 use gpui::{
-    App, AppContext, AsyncApp, Context, FontWeight, InteractiveElement, IntoElement, KeyDownEvent,
+    App, AppContext, AsyncApp, Context, InteractiveElement, IntoElement, KeyDownEvent,
     ParentElement, Render, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
 };
 
@@ -23,7 +23,7 @@ use crate::platform::{DesktopClose, PowerAction, PowerChoices, shell_mode};
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{Chooser, Pick, choice_button, choice_row, one_line};
+use crate::ui::{Chooser, Pick, choice_button, choice_row, panel_title};
 
 /// The name of the popup, of its widget and of the action that opens it.
 const NAME: &str = "power-dialog";
@@ -298,13 +298,10 @@ impl Render for PowerDialog {
             .flex()
             .flex_col()
             .gap(theme.spacing.medium)
-            .child(
-                div()
-                    .flex_none()
-                    .px(theme.spacing.small)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(one_line(language.say("What should the computer do?"))),
-            )
+            .child(panel_title(
+                &theme,
+                language.say("What should the computer do?"),
+            ))
             .child(
                 div()
                     .id("power-choices")

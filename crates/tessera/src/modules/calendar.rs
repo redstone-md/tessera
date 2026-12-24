@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use chrono::{Datelike, Days, Local, Months, NaiveDate, Weekday};
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Context, Entity, FontWeight, Global, InteractiveElement,
+    AnyElement, App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement,
     IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription,
     WeakEntity, Window, div, px,
 };
@@ -30,7 +30,7 @@ use crate::module::{Module, WidgetRegistry};
 use crate::modules::clock::ClockZones;
 use crate::motion::Interaction;
 use crate::theme::Theme;
-use crate::ui::{one_line, state_layer};
+use crate::ui::{STRONG, icon, one_line, state_layer};
 
 /// Weeks shown, enough for any month.
 const WEEKS: u64 = 6;
@@ -50,6 +50,9 @@ const DOT: f32 = 4.;
 
 /// How wide the number of the week is.
 const WEEK_WIDTH: f32 = 24.;
+
+const ICON_EARLIER: &str = "\u{e76b}";
+const ICON_LATER: &str = "\u{e76c}";
 
 pub struct CalendarModule;
 
@@ -306,7 +309,7 @@ impl Calendar {
     fn step_button(
         &mut self,
         index: usize,
-        label: &'static str,
+        glyph: &'static str,
         months: i32,
         theme: &Theme,
         window: &Window,
@@ -325,7 +328,7 @@ impl Calendar {
                 this.step(months, Local::now().date_naive());
                 cx.notify();
             }))
-            .child(label);
+            .child(icon(theme, glyph).text_size(theme.typography.label_medium()));
         Interaction::track(button, cx, move |this: &mut Self| this.steps.get_mut(index))
             .into_any_element()
     }
@@ -340,7 +343,7 @@ impl Calendar {
         let busy = self.on(date).next().is_some();
         let colors = theme.colors;
         let (ground, text) = if date == today {
-            (Some(colors.primary), colors.surface_container)
+            (Some(colors.primary), colors.on_primary)
         } else if date == self.chosen && self.feeds.is_some() {
             (Some(colors.secondary_container), colors.on_surface)
         } else if date.month() == self.month.month() {
@@ -349,7 +352,7 @@ impl Calendar {
             (None, colors.outline)
         };
         let dot_color = if date == today {
-            colors.surface_container
+            colors.on_primary
         } else {
             colors.primary
         };
@@ -376,7 +379,7 @@ impl Calendar {
             None => cell,
         };
         let cell = if date == today {
-            cell.font_weight(FontWeight::BOLD)
+            cell.font_weight(STRONG)
         } else {
             cell
         };
@@ -449,11 +452,7 @@ impl Calendar {
                 .flex()
                 .flex_col()
                 .gap(theme.spacing.tiny)
-                .child(
-                    div()
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(one_line(heading)),
-                )
+                .child(div().font_weight(STRONG).child(one_line(heading)))
                 .children(events)
                 .children(note.map(|note| {
                     div()
@@ -476,19 +475,17 @@ impl Render for Calendar {
 
         let header = row()
             .items_center()
-            .child(self.step_button(0, "‹", -1, &theme, window, cx))
-            .child(
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(language.month(self.month)),
-            )
-            .child(self.step_button(1, "›", 1, &theme, window, cx));
+            .child(self.step_button(0, ICON_EARLIER, -1, &theme, window, cx))
+            .child(div().font_weight(STRONG).child(language.month(self.month)))
+            .child(self.step_button(1, ICON_LATER, 1, &theme, window, cx));
         let weekdays = row()
+            .text_size(theme.typography.label_medium())
             .text_color(theme.colors.on_surface_variant)
             .children(self.week_cell(None, &theme))
             .children((0..7).map(|day| {
                 div()
                     .w(theme.calendar.cell_size)
+                    .py(theme.spacing.tiny)
                     .flex()
                     .justify_center()
                     .child(language.weekday((first + Days::new(day)).weekday()))
@@ -532,9 +529,12 @@ impl Render for Calendar {
                         .children(zones)
                 }))
         });
+        // The month is never cut: what stands under it gives way.
+        let rows = WEEKS as f32 + 2.;
+        let month = theme.calendar.cell_size * rows + theme.spacing.tiny * (rows - 1.);
         div()
             .flex_1()
-            .min_h(px(0.))
+            .min_h(month)
             .flex()
             .flex_col()
             .gap(theme.spacing.tiny)

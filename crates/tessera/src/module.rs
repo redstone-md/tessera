@@ -105,6 +105,9 @@ pub struct WidgetRegistry {
     opened: HashMap<String, String>,
     /// The widgets made to fill a popup or a card, not to stand in a bar.
     panels: HashSet<String>,
+    /// The widgets that take all the room their popup has, such as a list
+    /// with a search over it, which is not to jump as it is typed in.
+    filling: HashSet<String>,
     /// What the widgets of extensions are called, where they say.
     labels: HashMap<String, Label>,
 }
@@ -164,6 +167,18 @@ impl WidgetRegistry {
         self.panels.extend(held.map(|spec| spec.widget.clone()));
         self.popups.insert(popup.name.clone(), popup);
         Ok(())
+    }
+
+    /// Has a popup that holds the widget `id` stand as high as it is
+    /// configured. Other popups are as high as what they hold.
+    pub fn fill(&mut self, id: &str) {
+        self.filling.insert(id.to_owned());
+    }
+
+    /// Whether `popup` is as high as what it holds, up to the height it is
+    /// configured with.
+    pub fn fits(&self, popup: &PopupConfig) -> bool {
+        !{ popup.widgets() }.any(|spec| self.filling.contains(&spec.widget))
     }
 
     /// Makes a click on the widget `widget` open `popup` wherever the
@@ -254,5 +269,19 @@ mod tests {
         );
         assert_eq!(opened(&spec("lights.button", Some(""))), None);
         assert_eq!(opened(&spec("clock", None)), None);
+    }
+
+    #[test]
+    fn a_popup_fits_what_it_holds_unless_a_widget_fills_it() {
+        let mut registry = WidgetRegistry::default();
+        registry.fill("clipboard");
+        let popup = |content: &[&str], side: &[&str]| PopupConfig {
+            content: content.iter().map(|id| spec(id, None)).collect(),
+            side: side.iter().map(|id| spec(id, None)).collect(),
+            ..toml::from_str("name = \"popup\"\nwidth = 1\nheight = 1").unwrap()
+        };
+        assert!(registry.fits(&popup(&["calendar"], &["notifications"])));
+        assert!(!registry.fits(&popup(&["calendar", "clipboard"], &[])));
+        assert!(!registry.fits(&popup(&["calendar"], &["clipboard"])));
     }
 }

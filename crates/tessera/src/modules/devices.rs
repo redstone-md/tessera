@@ -39,7 +39,7 @@ use crate::platform::{
 };
 use crate::popup::Popups;
 use crate::theme::Theme;
-use crate::ui::{LIST_MIN_HEIGHT, icon, list_row, list_title, pill, state_layer, wave_bar};
+use crate::ui::{icon, list_min_height, list_row, panel_title, pill, state_layer, wave_bar};
 
 /// How long after Windows told of a change the list is read, so that the
 /// changes of one device are read together and its drive has its letter.
@@ -667,6 +667,7 @@ impl List {
             .relative()
             .top(px(ROW_TRAVEL * (1. - arrived)))
             .opacity(arrived)
+            .px(theme.spacing.small)
             .text_color(theme.colors.on_surface_variant)
             .child(SharedString::from(text.to_owned()))
     }
@@ -680,16 +681,18 @@ impl Render for List {
         let state = self.state.read(cx);
         let removables = state.removables.clone();
         let asked = state.asked.clone();
+        let count =
+            { removables.as_ref() }.map_or(0, |found| found.drives.len() + found.devices.len());
         let frame = div()
             .id("devices-list")
             .w_full()
             .flex_1()
-            .min_h(LIST_MIN_HEIGHT)
+            .min_h(list_min_height(count))
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
             .overflow_y_scroll()
-            .child(list_title(&theme, language.say("Safely remove")));
+            .child(panel_title(&theme, language.say("Safely remove")));
         let Some(removables) = removables else {
             let text = language.say("Looking for devices");
             return frame.child(self.message(&theme, text, arrival));
@@ -698,7 +701,6 @@ impl Render for List {
             let text = language.say("Nothing to take out");
             return frame.child(self.message(&theme, text, arrival));
         }
-        let count = removables.drives.len() + removables.devices.len();
         let motion = theme.motion;
         self.rows.resize_with(count, || RowButtons {
             open: Interaction::new(&motion),

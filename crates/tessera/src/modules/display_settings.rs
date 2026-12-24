@@ -25,8 +25,8 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    App, AppContext, AsyncApp, Context, Div, Entity, FontWeight, Global, InteractiveElement,
-    IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, Point, Render,
+    App, AppContext, AsyncApp, Context, Div, Entity, Global, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, Point, Render,
     SharedString, Stateful, StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window,
     div, px,
 };
@@ -44,7 +44,9 @@ use crate::platform::{DisplayOutput, DisplaySetup, Rotation, VideoMode, hertz_te
 use crate::runners::fill;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{DISABLED_OPACITY, choice_button, list_title, one_line, switch};
+use crate::ui::{
+    DISABLED_OPACITY, STRONG, choice_button, list_title, one_line, panel_title, switch,
+};
 
 /// The name of the popup, of its widget and of the action that opens it.
 const NAME: &str = "display-settings";
@@ -940,7 +942,7 @@ impl DisplaySettings {
                 .overflow_hidden()
                 .child(
                     div()
-                        .font_weight(FontWeight::MEDIUM)
+                        .font_weight(STRONG)
                         .text_size(px(20.))
                         .child(SharedString::from(numbers[index].to_string())),
                 )
@@ -1023,8 +1025,8 @@ impl DisplaySettings {
             .flex()
             .items_center()
             .gap(theme.spacing.medium)
-            .rounded(theme.shape.medium)
-            .bg(theme.colors.surface_container_highest)
+            .rounded(theme.card_radius())
+            .bg(theme.colors.surface_container_high)
             .child(
                 div()
                     .flex_1()
@@ -1032,7 +1034,7 @@ impl DisplaySettings {
                     .flex()
                     .flex_col()
                     .gap(px(2.))
-                    .child(div().font_weight(FontWeight::MEDIUM).child(one_line(name)))
+                    .child(div().font_weight(STRONG).child(one_line(name)))
                     .child(
                         div()
                             .text_color(theme.colors.on_surface_variant)
@@ -1195,14 +1197,7 @@ impl Render for DisplaySettings {
                 MouseButton::Left,
                 cx.listener(|this, _, _, cx| this.end_drag(cx)),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .px(theme.spacing.small)
-                    .pb(theme.spacing.tiny)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(one_line(language.say("Display settings"))),
-            );
+            .child(panel_title(&theme, language.say("Display settings")).pb(theme.spacing.tiny));
         if let Some(left) = self.trial.read(cx).seconds_left() {
             let text = fill(
                 language.say("Keep these display settings? The old ones come back in {} seconds."),
@@ -1239,7 +1234,7 @@ impl Render for DisplaySettings {
                     .gap(theme.spacing.small)
                     .rounded(theme.shape.medium)
                     .bg(theme.colors.secondary_container)
-                    .child(div().font_weight(FontWeight::MEDIUM).child(text))
+                    .child(div().font_weight(STRONG).child(text))
                     .child(
                         div()
                             .flex()

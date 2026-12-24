@@ -38,10 +38,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, App, AsyncApp, Context, FocusHandle, FontWeight, Global, InteractiveElement,
-    IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ObjectFit, ParentElement, Pixels, Render, RenderImage, SharedString, Styled,
-    StyledImage, Subscription, Task, WeakEntity, Window, WindowHandle, div, img, px,
+    AnyElement, App, AsyncApp, Context, FocusHandle, Global, InteractiveElement, IntoElement,
+    KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ObjectFit,
+    ParentElement, Pixels, Render, RenderImage, SharedString, Styled, StyledImage, Subscription,
+    Task, WeakEntity, Window, WindowHandle, div, img, px,
 };
 
 use crate::actions::{Action, Actions};
@@ -62,7 +62,7 @@ use crate::switcher::{program_name, resident_switchable, switchable};
 use crate::theme::Theme;
 use crate::tiling::Toward;
 use crate::ui::spread::{between, center, holds, nearest, scaled, shifted, spread};
-use crate::ui::{icon, one_line, release_hover, state_layer};
+use crate::ui::{STRONG, icon, one_line, release_hover, state_layer};
 use crate::workspaces::Workspaces;
 
 /// How the arguments of the actions are described where one is refused.
@@ -1806,7 +1806,7 @@ impl Render for Screen {
                 self.place(*heading)
                     .flex()
                     .items_center()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .opacity(labels)
                     .child(
                         div()
@@ -2000,7 +2000,7 @@ impl Screen {
             .opacity(opacity)
             .child(
                 div()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .min_w_0()
                     .child(one_line(card.label.clone())),
             )

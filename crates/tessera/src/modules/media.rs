@@ -32,7 +32,9 @@ use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, InteractionState, Spring, mix};
 use crate::platform::{Media, MediaCommand, NowPlaying, Position, Repeat, SessionInfo, SessionKey};
 use crate::theme::Theme;
-use crate::ui::{DISABLED_OPACITY, icon, one_line, pill, state_layer, state_layer_of, wave_bar};
+use crate::ui::{
+    DISABLED_OPACITY, STRONG, icon, one_line, pill, state_layer, state_layer_of, wave_bar,
+};
 
 use super::sound::{VolumeChange, WHEEL_STEP, Wheel, wheel_step};
 
@@ -919,7 +921,7 @@ impl Render for Controls {
             .child(
                 div()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .text_color(mix(theme.colors.on_surface, theme.colors.primary, playing))
                     .child(one_line(title)),
             )

@@ -77,6 +77,7 @@ impl Module for ClipboardModule {
     }
 
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
+        widgets.fill("clipboard");
         widgets.register_panel("clipboard", |_, cx| cx.new(ClipList::new).into())?;
         widgets.register("clipboard-button", |_, cx| cx.new(|_| ClipButton).into())?;
         widgets.register_popup(PopupConfig {
@@ -357,7 +358,7 @@ impl ClipList {
             }
             let ground = match lit {
                 true => theme.colors.secondary_container,
-                false => theme.colors.surface_container_highest,
+                false => theme.colors.surface_container_high,
             };
             let (leading, body) = shown.render(theme, language);
             let card = div()

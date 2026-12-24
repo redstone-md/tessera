@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tessera contributors.
 
-//! What the lists in popups are made of: rows, the titles over groups of
+//! What popups are made of: their title, rows, the titles over groups of
 //! them, and a switch.
 
 use std::sync::Arc;
@@ -18,9 +18,16 @@ use crate::theme::Theme;
 /// How high a row of a list is.
 pub const ROW_HEIGHT: Pixels = px(56.);
 
-/// The least height of a list that takes the room the rest of a popup
-/// leaves: its title and two rows and a half, which shows there are more.
-pub const LIST_MIN_HEIGHT: Pixels = px(188.);
+/// The least height of a list of `rows` rows that takes the room the rest
+/// of a popup leaves: all of a short one, and of a longer one its title
+/// and two rows and a half, which shows there are more.
+pub fn list_min_height(rows: usize) -> Pixels {
+    const TITLE: Pixels = px(28.);
+    const GAP: Pixels = px(8.);
+    let least = (ROW_HEIGHT + GAP) * 2. + ROW_HEIGHT / 2.;
+    // A list without rows says so in a line.
+    TITLE + ((ROW_HEIGHT + GAP) * rows as f32).clamp(TITLE, least)
+}
 
 /// A switch, the stroke round its track, and the dot that crosses it,
 /// smaller while the switch is off, as in the Material 3 switch.
@@ -61,7 +68,7 @@ pub fn list_row(
         (theme.colors.secondary_container, theme.colors.primary)
     } else {
         (
-            theme.colors.surface_container_highest,
+            theme.colors.surface_container_high,
             theme.colors.on_surface_variant,
         )
     };
@@ -87,20 +94,31 @@ pub fn list_row(
                 .flex()
                 .flex_col()
                 .gap(px(2.))
-                .child(
-                    div()
-                        .min_w_0()
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(one_line(title)),
-                )
+                .child(div().min_w_0().font_weight(STRONG).child(one_line(title)))
                 .children((!note.is_empty()).then(|| {
                     div()
                         .min_w_0()
-                        .text_size(theme.typography.label_small())
+                        .text_size(theme.typography.label_medium())
                         .text_color(theme.colors.on_surface_variant)
                         .child(one_line(note))
                 })),
         )
+}
+
+/// The weight of what heads other text. The fonts of Windows have no cut
+/// between regular and semibold, so a medium one may show as regular.
+pub const STRONG: FontWeight = FontWeight::SEMIBOLD;
+
+/// What a popup or a dialog is called, at its top.
+pub fn panel_title(theme: &Theme, text: impl Into<SharedString>) -> Div {
+    div()
+        .flex_none()
+        .min_w_0()
+        .px(theme.spacing.small)
+        .text_size(theme.typography.title_medium())
+        .font_weight(STRONG)
+        .text_color(theme.colors.on_surface)
+        .child(one_line(text))
 }
 
 /// The title over a group of rows.
@@ -109,7 +127,8 @@ pub fn list_title(theme: &Theme, text: impl Into<SharedString>) -> Div {
         .flex_none()
         .px(theme.spacing.small)
         .pt(theme.spacing.tiny)
-        .font_weight(FontWeight::MEDIUM)
+        .text_size(theme.typography.label_medium())
+        .font_weight(STRONG)
         .text_color(theme.colors.on_surface_variant)
         .child(one_line(text))
 }
@@ -194,5 +213,15 @@ mod tests {
         // A spring far past either end leaves the dot against that end.
         assert_eq!(Dot::at(1.5).left + SWITCH_DOT_ON, inner);
         assert_eq!(Dot::at(-0.5).left, 0.);
+    }
+
+    #[test]
+    fn a_list_keeps_room_for_its_rows_up_to_two_and_a_half() {
+        let row = ROW_HEIGHT + px(8.);
+        // The title and the line that says there is nothing.
+        assert_eq!(list_min_height(0), px(56.));
+        assert_eq!(list_min_height(2) - list_min_height(1), row);
+        assert_eq!(list_min_height(3), list_min_height(30));
+        assert!(list_min_height(3) < list_min_height(2) + row);
     }
 }

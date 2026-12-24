@@ -44,7 +44,9 @@ use crate::platform::{ImeState, InputLanguage, InputName, OwnInput, TouchKeyboar
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{Chooser, Pick, choice_row_of, icon, one_line, pill, state_layer};
+use crate::ui::{
+    Chooser, Pick, STRONG, choice_row_of, icon, one_line, panel_title, pill, state_layer,
+};
 
 const ICON_KEYBOARD: &str = "\u{e765}";
 const ICON_TOUCH_KEYBOARD: &str = "\u{e92e}";
@@ -494,7 +496,7 @@ impl Render for LayoutList {
                 .child(
                     div()
                         .flex_none()
-                        .font_weight(FontWeight::MEDIUM)
+                        .font_weight(STRONG)
                         .text_color(theme.colors.on_surface_variant)
                         .child(code),
                 )
@@ -524,14 +526,7 @@ impl Render for LayoutList {
             .flex()
             .flex_col()
             .gap(theme.spacing.tiny)
-            .child(
-                div()
-                    .flex_none()
-                    .px(theme.spacing.small)
-                    .pb(theme.spacing.tiny)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(one_line(language.say("Keyboard layout"))),
-            )
+            .child(panel_title(&theme, language.say("Keyboard layout")).pb(theme.spacing.tiny))
             .child(
                 div()
                     .id("keyboard-layouts")

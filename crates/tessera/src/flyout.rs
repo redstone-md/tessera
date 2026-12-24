@@ -27,9 +27,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AsyncApp, Context, FontWeight, Global, IntoElement, ObjectFit, ParentElement,
-    Render, RenderImage, Styled, StyledImage, Task, WeakEntity, Window, WindowHandle, div, img,
-    point, px, size,
+    AnyElement, App, AsyncApp, Context, Global, IntoElement, ObjectFit, ParentElement, Render,
+    RenderImage, Styled, StyledImage, Task, WeakEntity, Window, WindowHandle, div, img, point, px,
+    size,
 };
 use serde::Deserialize;
 
@@ -45,7 +45,7 @@ use crate::platform::{
 use crate::popup::{MARGIN, Popups, open_floating, retire_floating};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{icon, one_line, wave_bar};
+use crate::ui::{STRONG, icon, one_line, outline_ring, wave_bar};
 use crate::workspaces::Workspaces;
 
 /// How often the volume and the microphone are read while their flyouts
@@ -1177,7 +1177,7 @@ impl FlyoutView {
             .flex()
             .items_center()
             .rounded(theme.shape.full)
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container)
             .child(icon(theme, reading.icon()));
         let words = reading.words(language);
         match reading.share() {
@@ -1194,14 +1194,14 @@ impl FlyoutView {
                         .flex_none()
                         .flex()
                         .justify_end()
-                        .font_weight(FontWeight::MEDIUM)
+                        .font_weight(STRONG)
                         .child(words),
                 ),
             None => pill.child(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(one_line(words)),
             ),
         }
@@ -1227,7 +1227,7 @@ impl FlyoutView {
             .justify_center()
             .rounded(theme.shape.small)
             .overflow_hidden()
-            .bg(theme.colors.surface_container)
+            .bg(theme.colors.surface_container_highest)
             .text_color(theme.colors.on_surface_variant);
         let picture = match &cover.0 {
             Some(image) => picture.child(
@@ -1254,7 +1254,7 @@ impl FlyoutView {
             .flex()
             .items_center()
             .rounded(theme.shape.large)
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container)
             .child(picture)
             .child(
                 div()
@@ -1262,11 +1262,7 @@ impl FlyoutView {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(one_line(title.clone())),
-                    )
+                    .child(div().font_weight(STRONG).child(one_line(title.clone())))
                     .child(
                         div()
                             .text_color(theme.colors.on_surface_variant)
@@ -1301,13 +1297,13 @@ impl FlyoutView {
             .flex()
             .items_center()
             .rounded(theme.shape.full)
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container)
             .child(icon(theme, ICON_WORKSPACES))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(one_line(self.reading.words(language))),
             )
             .child(
@@ -1343,7 +1339,7 @@ impl FlyoutView {
                         div()
                             .w(px(CODE_WIDTH))
                             .flex_none()
-                            .font_weight(FontWeight::MEDIUM)
+                            .font_weight(STRONG)
                             .child(choice.code.clone()),
                     )
                     .child(
@@ -1365,7 +1361,7 @@ impl FlyoutView {
             .flex()
             .flex_col()
             .rounded(theme.shape.large)
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container)
             .children(rows)
     }
 }
@@ -1388,6 +1384,10 @@ impl Render for FlyoutView {
         // It comes in from the side it hangs at.
         let away = TRAVEL * (1. - presence);
         let (left, top, room_left, room_top) = self.spot.place.travel().offset(away);
+        let radius = match &self.reading {
+            Reading::Media { .. } | Reading::Layouts { .. } => theme.shape.large,
+            _ => theme.shape.full,
+        };
         let content: AnyElement = match &self.reading {
             Reading::Media { .. } => self.media_card(&theme, language).into_any_element(),
             Reading::Workspace { .. } => self.workspace_pill(&theme, language).into_any_element(),
@@ -1403,7 +1403,14 @@ impl Render for FlyoutView {
             .text_size(theme.typography.label_size)
             .text_color(shown)
             .opacity(presence.clamp(0., 1.))
-            .child(div().relative().left(px(left)).top(px(top)).child(content))
+            .child(
+                div()
+                    .relative()
+                    .left(px(left))
+                    .top(px(top))
+                    .child(content)
+                    .child(outline_ring(&theme, radius)),
+            )
     }
 }
 

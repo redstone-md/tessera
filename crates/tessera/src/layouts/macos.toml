@@ -67,6 +67,6 @@ content = ["volume-slider", "microphone-slider", "audio-outputs", "audio-inputs"
 # of that name the keys of Windows bring.
 [[popup]]
 name = "quick-settings"
-width = 380
+width = 412
 height = 720
 content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider"]

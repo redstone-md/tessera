@@ -340,7 +340,9 @@ pub struct PopupConfig {
     pub name: String,
     #[serde(default)]
     pub place: PopupPlace,
-    /// Size of the panel, in logical pixels.
+    /// Size of the panel, in logical pixels. The height is the most it
+    /// grows to, but for a panel with a widget that fills it
+    /// ([`crate::module::WidgetRegistry::fill`]).
     pub width: f32,
     pub height: f32,
     /// Widgets, stacked from the top.

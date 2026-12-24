@@ -20,7 +20,7 @@ use std::time::SystemTime;
 
 use chrono::{NaiveDate, NaiveDateTime};
 use gpui::{
-    AnyElement, AnyView, AppContext, AsyncApp, Context, CursorStyle, Div, FocusHandle, FontWeight,
+    AnyElement, AnyView, AppContext, AsyncApp, Context, CursorStyle, Div, FocusHandle,
     InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString,
     Stateful, StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div, img, px,
     transparent_black,
@@ -45,7 +45,7 @@ use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::{ACCENT_THEME, BUILTIN_THEME, Theme, WALLPAPER_THEME, theme_name};
 use crate::ui::focus::{self, KeyboardStop, Stops};
-use crate::ui::{Pick, choice_row, icon, segment, state_layer, switch, text_width};
+use crate::ui::{Pick, STRONG, choice_row, icon, segment, state_layer, switch, text_width};
 use choose::Offer;
 use controls::{DeclaredState, Deed, Owner, RowKey};
 use key_list::{Keys, Recording, deed_of};
@@ -707,6 +707,7 @@ impl Module for SettingsModule {
     }
 
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
+        widgets.fill("settings");
         widgets.register_panel("settings", |_, cx| cx.new(Settings::new).into())
     }
 }
@@ -874,9 +875,7 @@ impl Stack {
 
 /// A line of a card: what is chosen, and the chooser.
 fn line(theme: &Theme, title: &'static str, chooser: impl IntoElement) -> gpui::Div {
-    let label = div()
-        .text_color(theme.colors.on_surface_variant)
-        .child(title);
+    let label = div().text_color(theme.colors.on_surface).child(title);
     line_of(theme, label, chooser)
 }
 
@@ -974,8 +973,10 @@ const WIDGET_LABELS: &[(&str, &str)] = &[
     ("media", "Now playing"),
     ("memory", "Memory"),
     ("network", "Network"),
+    ("network-speed", "Network speed"),
     ("notifications", "Notifications"),
     ("plan", "Power plan"),
+    ("privacy", "Privacy"),
     ("problems", "Problems"),
     ("quit", "Quit"),
     ("settings", "Settings"),
@@ -1744,14 +1745,21 @@ impl Settings {
         let button = match face {
             Face::Glyph(glyph) => round()
                 .size(SMALL_BUTTON)
-                .bg(state_layer(&theme, theme.colors.surface_container, state))
+                .bg(state_layer(
+                    &theme,
+                    theme.colors.surface_container_highest,
+                    state,
+                ))
                 .text_color(theme.colors.on_surface_variant)
                 .child(icon(&theme, glyph).text_size(theme.typography.label_size)),
             Face::Chip { text, selected } => {
                 let (base, color) = if selected {
                     (theme.colors.secondary_container, theme.colors.primary)
                 } else {
-                    (theme.colors.surface_container, theme.colors.on_surface)
+                    (
+                        theme.colors.surface_container_highest,
+                        theme.colors.on_surface,
+                    )
                 };
                 round()
                     .h(CHIP_HEIGHT)
@@ -2560,7 +2568,7 @@ impl Settings {
                 div()
                     .px(theme.spacing.small)
                     .text_size(TITLE_SIZE)
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(language.say("Settings")),
             )
             .child(
@@ -2582,8 +2590,14 @@ impl Settings {
                     .children(parts),
             )
             .child(div().flex_1())
-            .child(restart)
-            .child(quit)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(RAIL_GAP)
+                    .child(restart)
+                    .child(quit),
+            )
             .into_any_element()
     }
 
@@ -2725,20 +2739,21 @@ fn ground(theme: &Theme) -> gpui::Div {
         .flex_col()
         .gap(theme.spacing.small + theme.spacing.tiny)
         .rounded(theme.card_radius())
-        .bg(theme.colors.surface_container_highest)
+        .bg(theme.colors.surface_container_high)
 }
 
 /// The title of a part of the settings.
 fn heading(theme: &Theme, text: impl Into<SharedString>) -> gpui::Div {
     div()
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(theme.colors.primary)
+        .font_weight(STRONG)
+        .text_color(theme.colors.on_surface)
         .child(text.into())
 }
 
 /// A remark in the quieter color.
 fn note(theme: &Theme, text: impl Into<SharedString>) -> gpui::Div {
     div()
+        .text_size(theme.typography.label_medium())
         .text_color(theme.colors.on_surface_variant)
         .child(text.into())
 }

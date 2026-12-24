@@ -236,7 +236,7 @@ impl Render for AssistView {
                     .rounded(theme.shape.large)
                     .bg(state_layer(
                         &theme,
-                        theme.colors.surface_container_highest,
+                        theme.colors.surface_container_high,
                         state,
                     ))
                     .opacity(arrival)

@@ -33,7 +33,8 @@ use crate::motion::{Interaction, Spring, staggered};
 use crate::platform::{AppSound, AudioDevice, AudioOutput, Shortcut, spatial_sound, wheel_lines};
 use crate::theme::Theme;
 use crate::ui::{
-    LIST_MIN_HEIGHT, ROW_HEIGHT, Slider, icon, list_row, list_title, one_line, pill, state_layer,
+    ROW_HEIGHT, STRONG, Slider, icon, list_min_height, list_row, list_title, one_line, pill,
+    state_layer,
 };
 
 /// How often changes made outside Tessera are picked up.
@@ -834,7 +835,7 @@ impl Render for LevelControl {
                     .w(slider.value_width)
                     .flex()
                     .justify_end()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(level.percent()),
             );
         let Some(title) = self.channel.title(language) else {
@@ -915,7 +916,7 @@ impl Render for VolumeMixer {
             .id("volume-mixer")
             .w_full()
             .flex_1()
-            .min_h(LIST_MIN_HEIGHT)
+            .min_h(list_min_height(self.rows.len()))
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
@@ -1026,7 +1027,7 @@ impl Render for DeviceList {
             let row = if device.in_use {
                 row.into_any_element()
             } else {
-                let ground = theme.colors.surface_container_highest;
+                let ground = theme.colors.surface_container_high;
                 let row = row.bg(state_layer(&theme, ground, state));
                 Interaction::track(row, cx, move |this: &mut Self| this.rows.get_mut(index))
                     .on_click(cx.listener(move |this, _, _, cx| this.choose(device.clone(), cx)))

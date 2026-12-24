@@ -30,9 +30,9 @@ use chrono::{
     Datelike, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike, Weekday,
 };
 use gpui::{
-    AnyElement, App, AsyncApp, Context, CursorStyle, FontWeight, Global, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
-    WeakEntity, Window, WindowHandle, div, img, point, px, size,
+    AnyElement, App, AsyncApp, Context, CursorStyle, Global, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled, WeakEntity,
+    Window, WindowHandle, div, img, point, px, size,
 };
 use serde::Deserialize;
 
@@ -44,7 +44,7 @@ use crate::platform::{NativeSurface, Occupation, ScreenRect};
 use crate::popup::{MARGIN, open_floating, retire_floating};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{icon, one_line, release_hover, state_layer};
+use crate::ui::{STRONG, icon, one_line, outline_ring, release_hover, state_layer};
 
 /// How often the time the banners have left is counted down.
 const TICK: Duration = Duration::from_millis(200);
@@ -1015,11 +1015,7 @@ impl BannerView {
             .rounded(theme.shape.full)
             .text_size(caption_size)
             .text_color(theme.colors.on_surface_variant)
-            .bg(state_layer(
-                &theme,
-                theme.colors.surface_container_highest,
-                state,
-            ))
+            .bg(state_layer(&theme, theme.colors.surface_container, state))
             .on_click(cx.listener(move |this, _, _, cx| {
                 cx.stop_propagation();
                 this.hide(key, cx);
@@ -1046,7 +1042,7 @@ impl BannerView {
             div()
                 .flex_none()
                 .min_w_0()
-                .font_weight(FontWeight::MEDIUM)
+                .font_weight(STRONG)
                 .text_color(theme.colors.on_surface)
                 .child(one_line(item.title.clone()))
         });
@@ -1070,7 +1066,11 @@ impl BannerView {
                     .justify_center()
                     .rounded(theme.shape.full)
                     .text_color(theme.colors.primary)
-                    .bg(state_layer(&theme, theme.colors.surface_container, state))
+                    .bg(state_layer(
+                        &theme,
+                        theme.colors.surface_container_highest,
+                        state,
+                    ))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
                         this.press(key, index, cx);
@@ -1105,13 +1105,14 @@ impl BannerView {
             .justify_center()
             .overflow_hidden()
             .rounded(theme.shape.large)
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container)
             .cursor(CursorStyle::PointingHand)
             .on_click(cx.listener(move |this, _, _, cx| this.activate(key, cx)))
             .child(header)
             .children(title)
             .children(body)
-            .children(button_row);
+            .children(button_row)
+            .child(outline_ring(&theme, theme.shape.large));
         // The place includes the gap below the card, so that the cards
         // beside it move smoothly when one comes or goes.
         div()

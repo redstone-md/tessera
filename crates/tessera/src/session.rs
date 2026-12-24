@@ -61,7 +61,7 @@ use crate::platform::{FilesStart, start_detached};
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::state_layer;
+use crate::ui::{panel_title, state_layer};
 use crate::workspaces::Workspaces;
 
 /// How many starts as the shell within [`CRASH_WINDOW`] give the session
@@ -917,6 +917,7 @@ impl Render for ShellPanel {
             && shell_mode();
         let small = |text: SharedString| {
             div()
+                .px(theme.spacing.small)
                 .text_size(theme.typography.label_medium())
                 .text_color(colors.on_surface_variant)
                 .child(text)
@@ -930,15 +931,9 @@ impl Render for ShellPanel {
             .flex_col()
             .gap(theme.spacing.small)
             .child(
-                div()
-                    .h(theme.bar.pill_height)
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .text_color(colors.on_surface)
-                    .child(language.say("Shell of the session")),
+                panel_title(&theme, language.say("Shell of the session")).pb(theme.spacing.tiny),
             )
-            .child(div().text_color(colors.on_surface).child(now))
+            .child(div().px(theme.spacing.small).text_color(colors.on_surface).child(now))
             .children(self.lines(language).into_iter().map(small))
             .children(keys.then(|| small(language.say("Ctrl+Win+Alt+E starts Task Manager and hands the session to Explorer; Ctrl+Win+Alt+R starts Tessera again.").into())))
             .children(self.failure.clone().map(|failure| {

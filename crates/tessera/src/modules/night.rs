@@ -23,8 +23,8 @@ use std::time::Duration;
 
 use chrono::{DateTime, Days, Local, NaiveDate, NaiveTime, TimeZone, Utc};
 use gpui::{
-    App, AppContext, AsyncApp, Context, Entity, FontWeight, Global, IntoElement, ParentElement,
-    Render, Styled, Subscription, Window, div,
+    App, AppContext, AsyncApp, Context, Entity, Global, IntoElement, ParentElement, Render, Styled,
+    Subscription, Window, div,
 };
 use serde::Deserialize;
 
@@ -39,7 +39,7 @@ use crate::module::{Module, WidgetRegistry};
 use crate::motion::Interaction;
 use crate::platform::{COLDEST, GammaNight, WARMEST, WindowsNight, WindowsNightLight, shell_mode};
 use crate::theme::Theme;
-use crate::ui::{Slider, TileFace, icon};
+use crate::ui::{STRONG, Slider, TileFace, icon};
 
 const ICON_NIGHT: &str = "\u{e708}";
 
@@ -793,7 +793,7 @@ impl Render for NightSlider {
                     .w(slider.value_width)
                     .flex()
                     .justify_end()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(format!("{kelvins} K")),
             );
         frame

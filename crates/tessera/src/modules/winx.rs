@@ -16,7 +16,7 @@ use std::env;
 use std::path::PathBuf;
 
 use gpui::{
-    App, AppContext, AsyncApp, Context, FontWeight, InteractiveElement, IntoElement, KeyDownEvent,
+    App, AppContext, AsyncApp, Context, InteractiveElement, IntoElement, KeyDownEvent,
     ParentElement, Render, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
 };
 
@@ -28,7 +28,7 @@ use crate::platform::{Launch, PowerAction, PowerChoices, terminal, windows_termi
 use crate::popup::{PopupAnchor, Popups};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{Chooser, Pick, choice_row, icon, pill};
+use crate::ui::{Chooser, Pick, STRONG, choice_row, icon, pill};
 
 /// The name of the popup, of the action and of the button.
 const NAME: &str = "winx";
@@ -503,7 +503,7 @@ impl Render for WinxMenu {
             let letter = (!title).then_some(entry.letter);
             let element = choice_row(&theme, entry.glyph, label, letter, chosen, state);
             let element = match title {
-                true => element.font_weight(FontWeight::MEDIUM),
+                true => element.font_weight(STRONG),
                 false => element,
             };
             let element = element

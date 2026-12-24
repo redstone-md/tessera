@@ -28,10 +28,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AsyncApp, Bounds, Context, CursorStyle, Div, FocusHandle, FontWeight,
-    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ObjectFit, ParentElement, Render,
-    RenderImage, ScrollDelta, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled,
-    StyledImage, Subscription, WeakEntity, Window, WindowHandle, div, img, point, px, size,
+    AnyElement, App, AsyncApp, Bounds, Context, CursorStyle, Div, FocusHandle, InteractiveElement,
+    IntoElement, KeyDownEvent, MouseButton, ObjectFit, ParentElement, Render, RenderImage,
+    ScrollDelta, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, StyledImage,
+    Subscription, WeakEntity, Window, WindowHandle, div, img, point, px, size,
 };
 use serde::Deserialize;
 
@@ -49,7 +49,7 @@ use crate::popup::{
 use crate::rules::Rules;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{icon, one_line, release_hover};
+use crate::ui::{STRONG, icon, one_line, release_hover};
 use crate::workspaces::{Resident, Workspaces};
 
 use choice::{
@@ -1075,7 +1075,7 @@ impl Drawing {
             .flex()
             .items_center()
             .justify_center()
-            .font_weight(FontWeight::MEDIUM)
+            .font_weight(STRONG)
             .children(entry.map(|entry| div().min_w_0().child(one_line(entry.title.clone()))))
     }
 }
@@ -1419,7 +1419,7 @@ const STAGE_MARK: f32 = 3.;
 trait Weighted: Styled {
     fn when_weight(self, chosen: bool) -> Self {
         match chosen {
-            true => self.font_weight(FontWeight::MEDIUM),
+            true => self.font_weight(STRONG),
             false => self,
         }
     }

@@ -18,7 +18,7 @@ use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, Spring, staggered};
 use crate::platform::{Carrier, Connection, Shortcut, Vpn, VpnState, Wireless};
 use crate::theme::Theme;
-use crate::ui::{icon, list_row, list_title, one_line, state_layer, switch};
+use crate::ui::{STRONG, icon, list_row, list_title, one_line, state_layer, switch};
 
 /// How often what is shown is read again.
 const READ_INTERVAL: Duration = Duration::from_secs(3);
@@ -341,7 +341,7 @@ impl Render for Links {
             let ground = if lit {
                 theme.colors.secondary_container
             } else {
-                theme.colors.surface_container_highest
+                theme.colors.surface_container_high
             };
             let name = vpn.name.clone();
             let row = list_row(
@@ -489,7 +489,7 @@ impl Render for RadioSwitch {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(one_line(name)),
             )
             .child(control)
