@@ -852,6 +852,7 @@ impl Render for Devices {
         self.follow_window(window, cx);
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
+        let found = self.found_rows(&theme, window, cx);
         let count = { self.devices.as_ref() }
             .and_then(|devices| devices.as_ref().ok())
             .map_or(0, |devices| devices.len());
@@ -859,7 +860,7 @@ impl Render for Devices {
             .id("bluetooth-list")
             .w_full()
             .flex_1()
-            .min_h(list_min_height(count))
+            .min_h(list_min_height(count + found.len()))
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
@@ -881,7 +882,6 @@ impl Render for Devices {
                     .collect()
             }
         };
-        let found = self.found_rows(&theme, window, cx);
         frame
             .children(paired)
             .children(self.message.clone().map(|message| {
