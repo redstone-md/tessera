@@ -7,8 +7,8 @@
 //! leaves, and a letter takes the entry it stands for.
 
 use gpui::{
-    App, Context, Div, FocusHandle, KeyDownEvent, ParentElement, Pixels, SharedString, Stateful,
-    Styled, Window, div, px,
+    App, Context, Div, FocusHandle, Hsla, KeyDownEvent, ParentElement, Pixels, SharedString,
+    Stateful, Styled, Window, div, px,
 };
 
 use super::{STRONG, icon, one_line, state_layer, state_layer_of};
@@ -222,6 +222,17 @@ pub fn choice_row_of(
         .children(key)
 }
 
+/// The ground and the text of a [`choice_button`].
+pub fn choice_colors(theme: &Theme, prominent: bool) -> (Hsla, Hsla) {
+    match prominent {
+        true => (theme.colors.primary, theme.colors.on_primary),
+        false => (
+            theme.colors.surface_container_highest,
+            theme.colors.on_surface,
+        ),
+    }
+}
+
 /// A button under a list of choices, such as OK or Cancel; `prominent`
 /// for the one Enter presses.
 pub fn choice_button(
@@ -230,14 +241,7 @@ pub fn choice_button(
     prominent: bool,
     state: InteractionState,
 ) -> Div {
-    let (ground, text) = if prominent {
-        (theme.colors.primary, theme.colors.on_primary)
-    } else {
-        (
-            theme.colors.surface_container_highest,
-            theme.colors.on_surface,
-        )
-    };
+    let (ground, text) = choice_colors(theme, prominent);
     div()
         .flex_none()
         .h(CHOICE_HEIGHT)

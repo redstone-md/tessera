@@ -29,7 +29,7 @@ use crate::platform::{NativeSurface, Place};
 use crate::theme::Theme;
 
 pub use choice::moved;
-pub use choice::{Chooser, Pick, choice_button, choice_row, choice_row_of};
+pub use choice::{Chooser, Pick, choice_button, choice_colors, choice_row, choice_row_of};
 pub use focus::KeyboardStop;
 pub use list::{
     ROW_HEIGHT, RowMark, STRONG, list_min_height, list_row, list_title, panel_title, switch,
@@ -55,7 +55,7 @@ pub fn release_hover(window: &Window) {
 }
 
 /// How strong the line round what floats over the desktop is.
-const EDGE: f32 = 0.7;
+const OUTLINE_STRENGTH: f32 = 0.7;
 
 /// A thin line round a floating surface with corners of `radius`, to be its
 /// last child: it keeps the surface apart from a dark window under it.
@@ -67,7 +67,7 @@ pub fn outline_ring(theme: &Theme, radius: Pixels) -> Div {
         .size_full()
         .rounded(radius)
         .border_1()
-        .border_color(theme.colors.outline_variant.opacity(EDGE))
+        .border_color(theme.colors.outline_variant.opacity(OUTLINE_STRENGTH))
 }
 
 /// A floating, fully rounded container that holds a group of bar content.

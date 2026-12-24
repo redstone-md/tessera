@@ -529,9 +529,12 @@ impl Render for Calendar {
                         .children(zones)
                 }))
         });
+        // The month is never cut: what stands under it gives way.
+        let rows = WEEKS as f32 + 2.;
+        let month = theme.calendar.cell_size * rows + theme.spacing.tiny * (rows - 1.);
         div()
             .flex_1()
-            .min_h(px(0.))
+            .min_h(month)
             .flex()
             .flex_col()
             .gap(theme.spacing.tiny)

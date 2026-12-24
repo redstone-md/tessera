@@ -1196,8 +1196,8 @@ impl ColorOverrides {
         let around = [&self.surface_container, &self.surface_container_highest];
         colors.surface_container_high = match &self.surface_container_high {
             Some(text) => parse_color(text)?,
-            // A theme that gives the surfaces on both sides of it, as the
-            // ones made before there was this role do, has it between them.
+            // A theme that gives a surface beside it, as the ones made
+            // before there was this role do, has it between the two.
             None if around.iter().any(|given| given.is_some()) => mix(
                 colors.surface_container,
                 colors.surface_container_highest,

@@ -550,7 +550,7 @@ impl ExtensionWidget {
                         .flex_none()
                         .p(theme.spacing.medium)
                         .rounded(theme.shape.large)
-                        .bg(theme.colors.surface_container_highest)
+                        .bg(theme.colors.surface_container_high)
                         .into_any_element(),
                 }
             }

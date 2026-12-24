@@ -18,10 +18,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Bounds, Context, CursorStyle, Entity, Global,
-    InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ObjectFit, ParentElement, Pixels,
-    Render, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, StyledImage,
-    Subscription, WeakEntity, Window, canvas, div, img, px,
+    AnyElement, App, AppContext, AsyncApp, Bounds, Context, CursorStyle, Entity, FontWeight,
+    Global, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ObjectFit, ParentElement,
+    Pixels, Render, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled,
+    StyledImage, Subscription, WeakEntity, Window, canvas, div, img, px,
 };
 
 use crate::actions::{Action, Actions};
@@ -547,7 +547,7 @@ impl Render for Readout {
                 // The room is kept by the element around: a pill with a
                 // limit of its own does not pass it on to its text.
                 pill(&theme)
-                    .font_weight(STRONG)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(icon(&theme, glyph).flex_none().text_color(color))
                     .child(
                         div()

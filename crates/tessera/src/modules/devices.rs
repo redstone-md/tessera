@@ -39,7 +39,7 @@ use crate::platform::{
 };
 use crate::popup::Popups;
 use crate::theme::Theme;
-use crate::ui::{icon, list_min_height, list_row, list_title, pill, state_layer, wave_bar};
+use crate::ui::{icon, list_min_height, list_row, panel_title, pill, state_layer, wave_bar};
 
 /// How long after Windows told of a change the list is read, so that the
 /// changes of one device are read together and its drive has its letter.
@@ -692,7 +692,7 @@ impl Render for List {
             .flex_col()
             .gap(theme.spacing.small)
             .overflow_y_scroll()
-            .child(list_title(&theme, language.say("Safely remove")));
+            .child(panel_title(&theme, language.say("Safely remove")));
         let Some(removables) = removables else {
             let text = language.say("Looking for devices");
             return frame.child(self.message(&theme, text, arrival));

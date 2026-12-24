@@ -19,7 +19,7 @@ use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, Spring, mix, staggered};
 use crate::platform::PowerPlan;
 use crate::theme::Theme;
-use crate::ui::{icon, list_row, list_title, one_line, pill, state_layer};
+use crate::ui::{icon, list_row, one_line, panel_title, pill, state_layer};
 
 const ICON_PLAN: &str = "\u{e945}";
 
@@ -309,7 +309,7 @@ impl Render for PlanList {
             .flex_col()
             .gap(theme.spacing.small)
             .overflow_y_scroll()
-            .child(list_title(&theme, language.say("Power plan")));
+            .child(panel_title(&theme, language.say("Power plan")));
         if rows.is_empty() {
             return list.child(
                 div()

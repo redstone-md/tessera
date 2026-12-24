@@ -315,8 +315,8 @@ pub fn chip(
         .rounded(theme.shape.full)
         .bg(state_layer(theme, ground, state))
         .text_color(match chosen {
-            true => colors.primary,
-            false => colors.on_surface,
+            true => colors.on_surface,
+            false => colors.on_surface_variant,
         })
         .child(one_line(label.into()))
 }

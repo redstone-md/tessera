@@ -504,7 +504,7 @@
 # on_energy_saver = "extreme"
 
 # [system] says how many seconds pass between two readings of the meters
-# (cpu, memory, network, gpu), from 1 to 60, two by default; battery and
+# (cpu, memory, network-speed, gpu), from 1 to 60, two by default; battery and
 # disk are read no more than every 20 and 30 seconds. The option interval of
 # a meter wins over both. Meters of one kind read as often share a reading.
 # [system]
@@ -977,8 +977,8 @@ center = [{ widget = "windows", start = "launcher" }]
 #   name           what widgets refer to
 #   width, height  size in logical pixels; a popup is as high as what it
 #                  holds and no higher than this, but for one with a list
-#                  to search or a widget of an extension, which is always
-#                  this high
+#                  to search, the settings, the marketplace or a widget
+#                  of an extension, which is always this high
 #   side           widgets in a second column to the right of content; the
 #                  two columns share the width evenly
 #   place          "surface" (default): at the widget that opened it;

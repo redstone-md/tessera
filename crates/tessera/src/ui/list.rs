@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tessera contributors.
 
-//! What the lists in popups are made of: rows, the titles over groups of
+//! What popups are made of: their title, rows, the titles over groups of
 //! them, and a switch.
 
 use std::sync::Arc;

@@ -1025,7 +1025,7 @@ impl DisplaySettings {
             .flex()
             .items_center()
             .gap(theme.spacing.medium)
-            .rounded(theme.shape.medium)
+            .rounded(theme.card_radius())
             .bg(theme.colors.surface_container_high)
             .child(
                 div()

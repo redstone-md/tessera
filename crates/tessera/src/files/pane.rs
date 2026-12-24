@@ -2509,12 +2509,9 @@ impl FolderPane {
                 .gap(theme.spacing.medium)
                 .p(theme.spacing.medium)
                 .rounded(theme.shape.large)
-                .bg(theme.colors.surface_container_highest.opacity(0.7))
+                .bg(theme.colors.surface_container_high)
                 .cursor_pointer()
-                .instant_states(
-                    theme.colors.surface_container_highest.opacity(0.7),
-                    theme.colors.on_surface,
-                )
+                .instant_states(theme.colors.surface_container_high, theme.colors.on_surface)
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|this, _, window, cx| this.take_focus(window, cx)),

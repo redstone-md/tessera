@@ -32,7 +32,7 @@ use crate::popup::Popups;
 use crate::runners::{Command, History, completions, fill};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, choice_button, icon, one_line, panel_title};
+use crate::ui::{InstantStates, choice_button, choice_colors, icon, one_line, panel_title};
 
 /// The name of the popup and of the action that opens it.
 const POPUP: &str = "run";
@@ -64,7 +64,8 @@ impl Module for RunModule {
         widgets.register_panel("run", |_, cx| cx.new(RunDialog::new).into())?;
         widgets.register_popup(PopupConfig {
             name: POPUP.to_owned(),
-            place: PopupPlace::Surface,
+            // The field is to stay where it is as the list under it grows.
+            place: PopupPlace::Top,
             width: WIDTH,
             height: HEIGHT,
             content: vec![WidgetSpec {
@@ -471,7 +472,7 @@ impl RunDialog {
                 .flex_col()
                 .child(
                     div()
-                        .text_color(theme.colors.primary)
+                        .text_color(theme.colors.error)
                         .child(SharedString::new(failure.said.as_str())),
                 )
                 .child(
@@ -491,13 +492,7 @@ fn button(
     main: bool,
     theme: &Theme,
 ) -> gpui::Stateful<gpui::Div> {
-    let (ground, text) = match main {
-        true => (theme.colors.primary, theme.colors.on_primary),
-        false => (
-            theme.colors.surface_container_highest,
-            theme.colors.on_surface,
-        ),
-    };
+    let (ground, text) = choice_colors(theme, main);
     choice_button(theme, label, main, InteractionState::default())
         .id(id)
         .instant_states(ground, text)

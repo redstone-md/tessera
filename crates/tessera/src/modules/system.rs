@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tessera contributors.
 
 //! How busy the machine is and how much charge it has left.
-//! Widgets: `cpu`, `memory`, `battery`, `disk`, `network`, `gpu`.
+//! Widgets: `cpu`, `memory`, `battery`, `disk`, `network-speed`, `gpu`.
 //!
 //! Each meter is read every `[system] interval` seconds (two by default),
 //! or as often as its own option `interval` says; the battery and the
