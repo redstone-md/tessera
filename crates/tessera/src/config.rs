@@ -854,12 +854,22 @@ impl Config {
     pub fn pinned(&self) -> Option<Vec<String>> {
         let widgets = self.surfaces.iter().flat_map(SurfaceConfig::widgets);
         let dock = { widgets }.find(|spec| spec.widget == edit::WINDOWS_WIDGET)?;
-        let listed = dock.options.get("pinned").and_then(toml::Value::as_array);
-        let names = |list: &Vec<toml::Value>| {
-            let names = list.iter().filter_map(toml::Value::as_str);
-            names.map(str::to_owned).collect()
-        };
-        Some(listed.map(names).unwrap_or_default())
+        let listed = dock.options.get(edit::PINNED);
+        Some(listed.map(names_of).unwrap_or_default())
+    }
+
+    /// Makes `arrange` of the applications each `windows` widget of a
+    /// surface pins.
+    pub fn arrange_pinned(&mut self, arrange: impl Fn(&[String]) -> Vec<String>) {
+        let widgets = { self.surfaces.iter_mut() }.flat_map(|surface| {
+            let slots = [&mut surface.start, &mut surface.center, &mut surface.end];
+            slots.into_iter().flatten()
+        });
+        for dock in widgets.filter(|spec| spec.widget == edit::WINDOWS_WIDGET) {
+            if let Some(pinned) = dock.options.get_mut(edit::PINNED) {
+                *pinned = arrange(&names_of(pinned)).into();
+            }
+        }
     }
 
     /// The option `key` of the first widget `name`, on a surface or in a
@@ -878,6 +888,13 @@ impl Config {
     fn builtin() -> Self {
         toml::from_str(DEFAULT).expect("the built-in configuration is valid")
     }
+}
+
+/// The names a list of the configuration holds.
+fn names_of(list: &toml::Value) -> Vec<String> {
+    let names = list.as_array().into_iter().flatten();
+    let names = names.filter_map(toml::Value::as_str);
+    names.map(str::to_owned).collect()
 }
 
 #[cfg(test)]

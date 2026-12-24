@@ -19,7 +19,7 @@ pub(super) const WINDOWS_WIDGET: &str = "windows";
 const APPS_WIDGET: &str = "apps";
 
 /// The option of both that lists the pinned applications.
-const PINNED: &str = "pinned";
+pub(super) const PINNED: &str = "pinned";
 
 /// The arrangements that come with Tessera, by name: the surfaces and
 /// popups of a layout. The first is the built-in one.
@@ -933,6 +933,14 @@ center = ["windows"]
         let config = file.config().unwrap();
         let listed = config.surfaces[1].center[0].options["pinned"].as_array();
         assert_eq!(listed.map(Vec::len), Some(2));
+
+        // Arranged in memory, the pins are what the file then holds: the
+        // docks are not made anew for it.
+        let arranged = |pins: &[String]| pins.iter().rev().cloned().collect::<Vec<_>>();
+        let mut in_use = config;
+        in_use.arrange_pinned(arranged);
+        assert!(file.set_pinned(&arranged(&pinned)));
+        assert_eq!(in_use.surfaces, file.config().unwrap().surfaces);
 
         assert!(file.set_pinned(&[]));
         assert_eq!(file.document.to_string(), LAYOUT);

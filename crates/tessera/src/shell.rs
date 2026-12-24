@@ -575,6 +575,15 @@ impl Shell {
         &cx.global::<Self>().config
     }
 
+    /// Takes over that the docks arranged their pinned applications, so
+    /// that the surfaces are not filled anew when the file that says so
+    /// is read.
+    pub fn pins_arranged(arrange: impl Fn(&[String]) -> Vec<String>, cx: &mut App) {
+        if cx.has_global::<Self>() {
+            cx.global_mut::<Self>().config.arrange_pinned(arrange);
+        }
+    }
+
     /// Takes over the configuration file right after Tessera wrote it,
     /// without waiting to notice the change.
     pub fn config_changed(cx: &mut App) {
