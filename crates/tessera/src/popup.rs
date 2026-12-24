@@ -8,9 +8,10 @@ use std::time::{Duration, Instant};
 
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext, Bounds, Context, DisplayId, Div, Global,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement,
-    Styled, Subscription, TitlebarOptions, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowHandle, WindowKind, WindowOptions, div, point, px, size,
+    InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Render,
+    StatefulInteractiveElement, Styled, Subscription, TitlebarOptions, Window,
+    WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind, WindowOptions, div, point,
+    prelude::FluentBuilder, px, size,
 };
 
 use crate::config::{PopupConfig, PopupPlace, WidgetSpec};
@@ -19,7 +20,7 @@ use crate::motion::Spring;
 use crate::platform::{DisplayKey, NativeSurface, ScreenEdge, ScreenRect, SmallBirth, Veil};
 use crate::surface::edge_of;
 use crate::theme::Theme;
-use crate::ui::release_hover;
+use crate::ui::{outline_ring, release_hover};
 
 /// Transparent space around the panel of a floating window, which its
 /// motion moves through.
@@ -398,7 +399,7 @@ pub fn floating_panel(
         .text_size(theme.typography.label_size)
         .text_color(theme.colors.on_surface)
         .opacity(visibility.clamp(0., 1.))
-        .child(fill(panel))
+        .child(fill(panel).child(outline_ring(theme, theme.shape.large)))
 }
 
 /// The configured popups and the one that is open.
@@ -586,9 +587,11 @@ impl Popups {
             let (content, side) = (built(&config.content), built(&config.side));
             let centered = place == PopupPlace::Center;
             let centered = centered || place == PopupPlace::Top;
+            let fits = cx.global::<WidgetRegistry>().fits(config);
             let mut view = PopupView::new(config.name.clone(), edge, content, window, cx);
             (view.centered, view.veil) = (centered, veil);
             view.side = side;
+            view.fits = fits;
             view
         })
     }
@@ -607,6 +610,9 @@ pub struct PopupView {
     content: Vec<AnyView>,
     /// What stands in a second column, to the right of the content.
     side: Vec<AnyView>,
+    /// Whether the panel is as high as what it holds; its window has the
+    /// height it may grow to.
+    fits: bool,
     /// 0 while hidden, 1 when fully open.
     visibility: Spring,
     closing: bool,
@@ -640,6 +646,7 @@ impl PopupView {
             veil: None,
             content,
             side: Vec::new(),
+            fits: false,
             visibility,
             closing: false,
             was_active: false,
@@ -683,13 +690,22 @@ impl Render for PopupView {
         if let Some(veil) = &self.veil {
             veil.darken(VEIL * visibility);
         }
-        floating_panel(&theme, self.edge, visibility, |panel| {
+        let fits = self.fits;
+        let shown = floating_panel(&theme, self.edge, visibility, |panel| {
+            // Room of the window beside a lower panel is not the popup.
+            let panel = panel
+                .occlude()
+                .debug_selector(|| "popup-panel".to_owned())
+                .when(fits, |panel| panel.h_auto().max_h_full());
             let panel = if self.side.is_empty() {
                 // What does not fit under one another is scrolled to.
                 panel.child(
                     div()
                         .id("popup-content")
-                        .size_full()
+                        .map(|content| match fits {
+                            true => content.w_full().min_h_0(),
+                            false => content.size_full(),
+                        })
                         .flex()
                         .flex_col()
                         .gap(theme.spacing.medium)
@@ -699,9 +715,10 @@ impl Render for PopupView {
             } else {
                 let column = |widgets: &[AnyView]| {
                     div()
-                        .h_full()
+                        .when(!fits, |column| column.h_full())
                         .flex_1()
                         .min_w_0()
+                        .min_h_0()
                         .flex()
                         .flex_col()
                         .gap(theme.spacing.medium)
@@ -717,6 +734,22 @@ impl Render for PopupView {
                 false => panel,
             }
         })
+        .flex()
+        .flex_col();
+        // A panel lower than its window stays at the surface it came from.
+        match (self.centered, self.edge) {
+            (false, ScreenEdge::Top) => shown,
+            (false, ScreenEdge::Bottom) => shown.justify_end(),
+            (true, _) | (false, ScreenEdge::Left | ScreenEdge::Right) => shown.justify_center(),
+        }
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this, _, _, cx| this.close(cx)),
+        )
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|this, _, _, cx| this.close(cx)),
+        )
     }
 }
 
@@ -836,6 +869,43 @@ mod tests {
     fn a_slider_in_a_list_leaves_the_wheel_to_it(cx: &mut TestAppContext) {
         let (panel, cx) = panel(Slider::in_list, cx);
         assert_eq!(turned(&panel, cx, REST, 110., -30.), (0., -30., 0.5));
+    }
+
+    /// Something of a height of its own in a popup.
+    struct Block(f32);
+
+    impl Render for Block {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().h(px(self.0)).flex_none()
+        }
+    }
+
+    #[gpui::test]
+    fn a_panel_is_as_high_as_what_it_holds_and_stays_at_its_surface(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            cx.set_global(Theme::default());
+            cx.set_global(Popups::new(&[]));
+        });
+        let mut panel = |edge: ScreenEdge, held: f32| {
+            let (_, cx) = cx.add_window_view(|window, cx| {
+                let content = vec![AnyView::from(cx.new(|_| Block(held)))];
+                let mut view = PopupView::new("popup".to_owned(), edge, content, window, cx);
+                view.fits = true;
+                view.visibility = Spring::new(cx.global::<Theme>().motion.spatial, 1.);
+                view
+            });
+            cx.simulate_resize(size(px(300.), px(400.)));
+            cx.run_until_parked();
+            let panel = cx.debug_bounds("popup-panel").expect("the panel is drawn");
+            (panel.top() / px(1.), panel.bottom() / px(1.))
+        };
+        let around = Theme::default().spacing.medium / px(1.) * 2.;
+        let height = 100. + around;
+        assert_eq!(panel(ScreenEdge::Top, 100.), (MARGIN, MARGIN + height));
+        let bottom = 400. - MARGIN;
+        assert_eq!(panel(ScreenEdge::Bottom, 100.), (bottom - height, bottom));
+        // More than its window has room for is scrolled.
+        assert_eq!(panel(ScreenEdge::Top, 1000.), (MARGIN, bottom));
     }
 
     const SCREEN: ScreenRect = ScreenRect {

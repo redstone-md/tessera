@@ -12,8 +12,8 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AnyElement, AppContext, AsyncApp, Context, Entity, EventEmitter, FontWeight,
-    InteractiveElement, IntoElement, KeyDownEvent, ObjectFit, ParentElement, Render, SharedString,
+    AnyElement, AppContext, AsyncApp, Context, Entity, EventEmitter, InteractiveElement,
+    IntoElement, KeyDownEvent, ObjectFit, ParentElement, Render, SharedString,
     StatefulInteractiveElement, Styled, StyledImage, Task, WeakEntity, Window, div, img,
     prelude::FluentBuilder, px,
 };
@@ -26,7 +26,7 @@ use crate::i18n::Language;
 use crate::icons::AppIcons;
 use crate::platform::{FileProperty, Properties, PropertyEdit, PropertyValue};
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, one_line};
+use crate::ui::{InstantStates, STRONG, icon, one_line};
 
 /// How wide the pane is, in logical pixels.
 pub const DETAILS_WIDTH: f32 = 300.;
@@ -478,7 +478,7 @@ impl Render for DetailsPane {
             .child(
                 div()
                     .text_size(theme.typography.title_medium())
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(STRONG)
                     .child(one_line(entry.display.clone())),
             )
             .child(

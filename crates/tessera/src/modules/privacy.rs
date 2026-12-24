@@ -29,7 +29,7 @@ use crate::platform::{Capability, CapabilityUse, Launch, PrivacyWatch};
 use crate::popup::{PopupAnchor, Popups};
 use crate::theme::Theme;
 use crate::tip::Tips;
-use crate::ui::{LIST_MIN_HEIGHT, icon, list_row, list_title, one_line, pill, state_layer};
+use crate::ui::{icon, list_min_height, list_row, list_title, pill, state_layer};
 
 /// The popup a click on `privacy` opens when the layout names none.
 const POPUP: &str = "privacy";
@@ -325,7 +325,7 @@ impl Render for List {
             .id("privacy-list")
             .w_full()
             .flex_1()
-            .min_h(LIST_MIN_HEIGHT)
+            .min_h(list_min_height(uses.len()))
             .flex()
             .flex_col()
             .gap(theme.spacing.medium)
@@ -347,7 +347,8 @@ impl Render for List {
                     .top(gpui::px(ROW_TRAVEL * (1. - arrival)))
                     .opacity(arrival)
                     .text_color(theme.colors.on_surface_variant)
-                    .child(one_line(language.say(text))),
+                    .px(theme.spacing.small)
+                    .child(language.say(text)),
             );
         }
         let count = groups.len();

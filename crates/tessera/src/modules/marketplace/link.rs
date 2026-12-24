@@ -13,8 +13,8 @@
 use std::path::PathBuf;
 
 use gpui::{
-    App, AsyncApp, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window, div,
+    App, AsyncApp, Context, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
+    StatefulInteractiveElement, Styled, WeakEntity, Window, div,
 };
 
 use super::{Placing, asks, directory, kind_question, place_widget, placing_label, suggested};
@@ -26,7 +26,7 @@ use crate::motion::Interaction;
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{one_line, state_layer};
+use crate::ui::{STRONG, choice_button, one_line, panel_title};
 
 use super::updates::Updates;
 
@@ -369,20 +369,9 @@ impl Render for InstallPrompt {
         let states = self.buttons.each_mut().map(|button| button.state(window));
         type Press = fn(&mut InstallPrompt, &mut Context<InstallPrompt>);
         let mut button = |slot: usize, label: &'static str, prominent: bool, press: Press| {
-            let base = match prominent {
-                true => theme.colors.secondary_container,
-                false => theme.colors.surface_container_highest,
-            };
-            let button = div()
+            let button = choice_button(&theme, say(label), prominent, states[slot])
                 .id((label, slot))
-                .flex_none()
-                .px(theme.spacing.small + theme.spacing.tiny)
-                .py(theme.spacing.tiny)
-                .rounded(theme.shape.full)
-                .text_color(theme.colors.primary)
-                .bg(state_layer(&theme, base, states[slot]))
-                .on_click(cx.listener(move |this, _, _, cx| press(this, cx)))
-                .child(say(label));
+                .on_click(cx.listener(move |this, _, _, cx| press(this, cx)));
             Interaction::track(button, cx, move |this: &mut Self| {
                 Some(&mut this.buttons[slot])
             })
@@ -404,7 +393,7 @@ impl Render for InstallPrompt {
                             .into(),
                     )
                     .text_color(theme.colors.primary)
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .into_any_element(),
                 );
             }
@@ -429,7 +418,7 @@ impl Render for InstallPrompt {
                 body.insert(
                     0,
                     div()
-                        .font_weight(FontWeight::MEDIUM)
+                        .font_weight(STRONG)
                         .text_color(theme.colors.on_surface)
                         .child(one_line(title))
                         .into_any_element(),
@@ -474,21 +463,22 @@ impl Render for InstallPrompt {
         }
         div()
             .flex_1()
-            .p(theme.spacing.medium)
             .flex()
             .flex_col()
-            .gap(theme.spacing.small)
-            .text_size(theme.typography.label_size)
+            .gap(theme.spacing.medium)
+            .child(panel_title(&theme, say("Install from a link")))
             .child(
                 div()
-                    .text_color(theme.colors.on_surface_variant)
-                    .child(say("Install from a link")),
+                    .px(theme.spacing.small)
+                    .flex()
+                    .flex_col()
+                    .gap(theme.spacing.small)
+                    .children(body),
             )
-            .children(body)
-            .child(div().flex_1())
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .justify_end()
                     .gap(theme.spacing.small)
                     .children(buttons),

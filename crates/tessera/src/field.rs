@@ -30,6 +30,9 @@ const BLINK: Duration = Duration::from_millis(530);
 const CARET_WIDTH: Pixels = px(2.);
 const PLACEHOLDER_GAP: Pixels = px(6.);
 
+/// How high a field in a line of settings is.
+const COMPACT_HEIGHT: Pixels = px(28.);
+
 /// How much of the color of the caret what is selected is filled with.
 const SELECTION_SHARE: f32 = 0.35;
 
@@ -149,6 +152,8 @@ pub struct TextField {
     placeholder: SharedString,
     /// The icon the field begins with, of the Segoe Fluent Icons font.
     glyph: Option<&'static str>,
+    /// As high as a chip, for a field that stands in a line of settings.
+    compact: bool,
     /// Whether dots stand for what is typed.
     hidden: bool,
     focus: FocusHandle,
@@ -179,6 +184,7 @@ impl TextField {
             composing: String::new(),
             placeholder,
             glyph: None,
+            compact: false,
             hidden: false,
             focus: cx.focus_handle().tab_stop(true),
             focused: false,
@@ -193,6 +199,12 @@ impl TextField {
     /// The field with `glyph` at its start.
     pub fn with_glyph(mut self, glyph: &'static str) -> Self {
         self.glyph = Some(glyph);
+        self
+    }
+
+    /// The field as high as the chips and buttons of a line of settings.
+    pub fn compact(mut self) -> Self {
+        self.compact = true;
         self
     }
 
@@ -643,7 +655,10 @@ impl Render for TextField {
             .glyph
             .map(|glyph| icon(&theme, glyph).text_color(theme.colors.on_surface_variant));
         div()
-            .h(theme.launcher.field_height)
+            .h(match self.compact {
+                true => COMPACT_HEIGHT,
+                false => theme.launcher.field_height,
+            })
             .flex_1()
             .min_w_0()
             .overflow_hidden()

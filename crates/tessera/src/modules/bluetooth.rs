@@ -29,7 +29,7 @@ use crate::platform::{
 };
 use crate::theme::Theme;
 use crate::ui::{
-    LIST_MIN_HEIGHT, choice_button, icon, list_row, list_title, pill, state_layer, wave_bar,
+    choice_button, icon, list_min_height, list_row, list_title, pill, state_layer, wave_bar,
 };
 
 /// How often the machine is asked whether it has Bluetooth: an adapter may
@@ -596,6 +596,7 @@ impl Devices {
             .relative()
             .top(px(ROW_TRAVEL * (1. - arrived)))
             .opacity(arrived)
+            .px(theme.spacing.small)
             .text_color(theme.colors.on_surface_variant)
             .child(SharedString::from(text.to_owned()))
     }
@@ -629,7 +630,7 @@ impl Devices {
         } else {
             let tint = ASKED_TINT * waiting;
             mix(
-                colors.surface_container_highest,
+                colors.surface_container_high,
                 colors.secondary_container,
                 tint,
             )
@@ -717,7 +718,7 @@ impl Devices {
         let row = match self.found_rows.get_mut(index) {
             Some(interaction) if self.pairs.is_none() => row.bg(state_layer(
                 theme,
-                theme.colors.surface_container_highest,
+                theme.colors.surface_container_high,
                 interaction.state(window),
             )),
             _ => row,
@@ -851,11 +852,14 @@ impl Render for Devices {
         self.follow_window(window, cx);
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
+        let count = { self.devices.as_ref() }
+            .and_then(|devices| devices.as_ref().ok())
+            .map_or(0, |devices| devices.len());
         let frame = div()
             .id("bluetooth-list")
             .w_full()
             .flex_1()
-            .min_h(LIST_MIN_HEIGHT)
+            .min_h(list_min_height(count))
             .flex()
             .flex_col()
             .gap(theme.spacing.small)

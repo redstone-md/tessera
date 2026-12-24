@@ -253,6 +253,8 @@ impl ExtensionsModule {
         }
         for widget in &manifest.widgets {
             let id = manifest.qualified(&widget.name);
+            // What an extension draws was made for the height it asks for.
+            widgets.fill(&id);
             if let Some(popup) = &widget.popup {
                 widgets.open_with(&id, &manifest.qualified(popup));
             }

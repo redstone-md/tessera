@@ -37,7 +37,7 @@ use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::{BUILTIN_THEME, Theme, declared_settings};
 use crate::ui::focus::{KeyboardStop, Stops};
-use crate::ui::{InstantStates, Slider, icon, switch};
+use crate::ui::{InstantStates, STRONG, Slider, icon, switch};
 
 /// How long typing has to pause before what was typed is written.
 const TYPING_PAUSE: Duration = Duration::from_millis(300);
@@ -946,7 +946,7 @@ impl Settings {
         div()
             .p(theme.spacing.medium)
             .rounded(theme.card_radius())
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container_high)
             .border_2()
             .border_color(mix(transparent_black(), theme.colors.primary, light))
             .child(body)
@@ -1319,7 +1319,8 @@ fn chip(theme: &Theme, text: String, buttons: Vec<AnyElement>) -> AnyElement {
 fn caption(theme: &Theme, text: impl Into<SharedString>) -> gpui::Div {
     div()
         .text_size(theme.typography.label_medium())
-        .text_color(theme.colors.primary)
+        .font_weight(STRONG)
+        .text_color(theme.colors.on_surface_variant)
         .child(text.into())
 }
 
@@ -1342,7 +1343,7 @@ impl EventEmitter<Commit> for DeclaredField {}
 
 impl DeclaredField {
     fn new(placeholder: SharedString, cx: &mut Context<Self>) -> Self {
-        let field = cx.new(|cx| TextField::new(placeholder, cx));
+        let field = cx.new(|cx| TextField::new(placeholder, cx).compact());
         cx.observe(&field, |this: &mut Self, field, cx| {
             let text = field.read(cx).text();
             if text == this.written {
@@ -1636,7 +1637,7 @@ impl DeclaredList {
     ) -> Entity<TextField> {
         let placeholder = Language::of(cx).say(placeholder);
         let field = cx.new(|cx| {
-            let mut field = TextField::new(placeholder.into(), cx);
+            let mut field = TextField::new(placeholder.into(), cx).compact();
             field.put_text(text, cx);
             field
         });
@@ -1873,7 +1874,7 @@ impl EventEmitter<Commit> for FontPicker {}
 impl FontPicker {
     fn new(cx: &mut Context<Self>) -> Self {
         let placeholder = Language::of(cx).say("Filter");
-        let filter = cx.new(|cx| TextField::new(placeholder.into(), cx));
+        let filter = cx.new(|cx| TextField::new(placeholder.into(), cx).compact());
         cx.observe(&filter, |this: &mut Self, _, cx| this.narrow(cx))
             .detach();
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {

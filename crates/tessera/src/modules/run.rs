@@ -15,8 +15,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use gpui::{
-    App, AppContext, AsyncApp, Context, Entity, FontWeight, Global, InteractiveElement,
-    IntoElement, KeyDownEvent, ParentElement, PathPromptOptions, Pixels, Render, SharedString,
+    App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement, IntoElement,
+    KeyDownEvent, ParentElement, PathPromptOptions, Pixels, Render, SharedString,
     StatefulInteractiveElement, Styled, Task, WeakEntity, Window, div, px,
 };
 
@@ -26,21 +26,21 @@ use crate::field::TextField;
 use crate::files::Files;
 use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
+use crate::motion::InteractionState;
 use crate::platform::RunHistory;
 use crate::popup::Popups;
 use crate::runners::{Command, History, completions, fill};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, one_line};
+use crate::ui::{InstantStates, choice_button, icon, one_line, panel_title};
 
 /// The name of the popup and of the action that opens it.
 const POPUP: &str = "run";
 
 /// The size of the popup.
-const WIDTH: f32 = 480.;
+const WIDTH: f32 = 600.;
 const HEIGHT: f32 = 400.;
 
-const ICON_RUN: &str = "\u{e756}";
 const ICON_HISTORY: &str = "\u{e81c}";
 const ICON_FOLDER: &str = "\u{e8b7}";
 
@@ -491,21 +491,16 @@ fn button(
     main: bool,
     theme: &Theme,
 ) -> gpui::Stateful<gpui::Div> {
-    let background = match main {
-        true => theme.colors.secondary_container,
-        false => theme.colors.surface_container_highest,
+    let (ground, text) = match main {
+        true => (theme.colors.primary, theme.colors.on_primary),
+        false => (
+            theme.colors.surface_container_highest,
+            theme.colors.on_surface,
+        ),
     };
-    div()
+    choice_button(theme, label, main, InteractionState::default())
         .id(id)
-        .flex_none()
-        .px(theme.spacing.medium)
-        .py(theme.spacing.small)
-        .rounded(theme.shape.full)
-        .bg(background)
-        .text_color(theme.colors.on_surface)
-        .text_size(theme.typography.label_size)
-        .instant_states(background, theme.colors.on_surface)
-        .child(label)
+        .instant_states(ground, text)
 }
 
 impl Render for RunDialog {
@@ -516,17 +511,10 @@ impl Render for RunDialog {
             self.focused = true;
             self.field.read(cx).focus(window);
         }
-        let header = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.small)
-            .text_color(theme.colors.on_surface)
-            .font_weight(FontWeight::MEDIUM)
-            .child(icon(&theme, ICON_RUN).text_color(theme.colors.primary))
-            .child(language.say("Run a command"));
+        let header = panel_title(&theme, language.say("Run a command"));
         let hint = div()
             .flex_none()
+            .px(theme.spacing.small)
             .text_size(theme.typography.label_size)
             .text_color(theme.colors.on_surface_variant)
             .child(language.say(
@@ -536,6 +524,7 @@ impl Render for RunDialog {
         let buttons = div()
             .flex_none()
             .flex()
+            .flex_wrap()
             .justify_end()
             .gap(theme.spacing.small)
             .child(

@@ -112,6 +112,8 @@ impl Slider {
         div()
             .id(id)
             .flex_1()
+            // Its parts have the width it had, which is not to hold it open.
+            .min_w_0()
             .h(slider.handle_height)
             .relative()
             .flex()

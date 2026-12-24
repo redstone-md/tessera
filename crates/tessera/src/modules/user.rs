@@ -23,7 +23,7 @@ use crate::platform::{Account, Place, Shortcut};
 use crate::popup::Popups;
 use crate::theme::Theme;
 use crate::ui::place_look as look;
-use crate::ui::{icon, list_row, one_line, pill, state_layer};
+use crate::ui::{STRONG, icon, list_row, one_line, pill, state_layer};
 
 const POPUP: &str = "user";
 
@@ -172,7 +172,7 @@ impl Person {
                 let mark = match letter {
                     Some(letter) if !letter.is_empty() => div()
                         .text_size(side * 0.5)
-                        .font_weight(FontWeight::MEDIUM)
+                        .font_weight(STRONG)
                         .child(SharedString::from(letter)),
                     _ => icon(theme, ICON_PERSON),
                 };
@@ -243,7 +243,7 @@ impl Render for Person {
                         div()
                             .min_w_0()
                             .text_size(theme.typography.title_medium())
-                            .font_weight(FontWeight::MEDIUM)
+                            .font_weight(STRONG)
                             .child(one_line(account.name)),
                     )
                     .children(login),
@@ -320,7 +320,7 @@ impl Render for Places {
             let (name, glyph) = look(row.place);
             let arrived = staggered(arrival, index, count);
             let state = row.interaction.state(window);
-            let ground = theme.colors.surface_container_highest;
+            let ground = theme.colors.surface_container_high;
             let note = row.path.display().to_string();
             let element = list_row(&theme, glyph, false, language.say(name), note)
                 .id(("place", index))

@@ -16,8 +16,8 @@
 
 use async_channel::Sender;
 use gpui::{
-    App, AppContext, AsyncApp, Context, Div, Entity, FontWeight, Global, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, Stateful, StatefulInteractiveElement, Styled,
+    App, AppContext, AsyncApp, Context, Div, Entity, Global, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, Stateful, StatefulInteractiveElement, Styled,
     Subscription, WeakEntity, Window, div, px,
 };
 
@@ -33,7 +33,7 @@ use crate::platform::{ButtonAction, PowerSetting, PowerSettings, SleepBlock, Sup
 use crate::runners::fill;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{TileFace, list_title, one_line, switch};
+use crate::ui::{STRONG, TileFace, list_title, one_line, panel_title, switch};
 
 /// The name of the popup, of its widget and of the action that opens it.
 const NAME: &str = "power-settings";
@@ -472,7 +472,7 @@ impl PowerPanel {
             .items_center()
             .gap(theme.spacing.medium)
             .rounded(theme.shape.medium)
-            .bg(theme.colors.surface_container_highest)
+            .bg(theme.colors.surface_container_high)
             .child(
                 div()
                     .flex_1()
@@ -482,7 +482,7 @@ impl PowerPanel {
                     .gap(px(2.))
                     .child(
                         div()
-                            .font_weight(FontWeight::MEDIUM)
+                            .font_weight(STRONG)
                             .child(one_line(language.say("Block sleep and screen locking"))),
                     )
                     .child(
@@ -606,14 +606,7 @@ impl Render for PowerPanel {
             .flex_col()
             .gap(theme.spacing.small)
             .overflow_y_scroll()
-            .child(
-                div()
-                    .flex_none()
-                    .px(theme.spacing.small)
-                    .pb(theme.spacing.tiny)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(one_line(language.say("Power settings"))),
-            )
+            .child(panel_title(&theme, language.say("Power settings")).pb(theme.spacing.tiny))
             .child(self.inhibit_row(&theme, language, window, cx))
             .children(self.performance_rows(&theme, language, window, cx));
         match self.settings.clone() {

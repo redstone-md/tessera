@@ -148,11 +148,12 @@ impl ColorRoles {
         let grounds = [
             self.surface_container,
             self.surface_container_highest,
+            self.surface_container_high,
             self.secondary_container,
         ];
         self.on_surface = legible(self.on_surface, &grounds, TEXT);
         self.on_surface_variant = legible(self.on_surface_variant, &grounds, TEXT);
-        self.primary = legible(self.primary, &grounds[..2], TEXT);
+        self.primary = legible(self.primary, &grounds[..3], TEXT);
         self.on_primary = legible(self.on_primary, &[self.primary], TEXT);
         // Also over the track of a bar it fills.
         self.error = legible(self.error, &grounds, TEXT);

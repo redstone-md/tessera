@@ -24,7 +24,7 @@ use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
 use crate::platform::{BrightnessLevel, DisplayKey, ScreenBrightness};
 use crate::theme::Theme;
-use crate::ui::{Slider, icon, pill};
+use crate::ui::{STRONG, Slider, icon, pill};
 
 use super::sound::{Wheel, wheel_step};
 
@@ -375,6 +375,7 @@ impl Render for BrightnessSlider {
             let text = "This display does not let its brightness be set";
             return div()
                 .min_h(slider.handle_height)
+                .px(theme.spacing.small)
                 .flex()
                 .items_center()
                 .text_color(theme.colors.on_surface_variant)
@@ -412,7 +413,7 @@ impl Render for BrightnessSlider {
                     .w(slider.value_width)
                     .flex()
                     .justify_end()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(percent(share)),
             )
             .into_any_element()

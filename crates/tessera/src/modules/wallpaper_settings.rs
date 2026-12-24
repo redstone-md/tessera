@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use gpui::{
-    AppContext, AsyncApp, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    AppContext, AsyncApp, Context, Div, InteractiveElement, IntoElement, ParentElement,
     PathPromptOptions, Render, ScrollHandle, SharedString, Stateful, StatefulInteractiveElement,
     Styled, WeakEntity, Window, div, px, rgb,
 };
@@ -35,7 +35,7 @@ use crate::popup::Popups;
 use crate::runners::fill;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{Slider, icon, list_title, one_line, state_layer, switch};
+use crate::ui::{STRONG, Slider, icon, list_title, one_line, panel_title, state_layer, switch};
 use crate::wallpaper::{
     self, Blend, Edit, FASTEST, Fit, Flip, PAUSE_COVERAGE, Place, Position, SHORTEST_INTERVAL,
     SLOWEST, Shown, Source, parse_rgba,
@@ -824,7 +824,7 @@ impl WallpaperSettings {
                     .w(theme.slider.value_width + px(16.))
                     .flex()
                     .justify_end()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(knob.text(value)),
             )
     }
@@ -1110,12 +1110,7 @@ impl Render for WallpaperSettings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
-        let title = div()
-            .flex_none()
-            .px(theme.spacing.small)
-            .pb(theme.spacing.small)
-            .font_weight(FontWeight::MEDIUM)
-            .child(one_line(language.say("Wallpaper settings")));
+        let title = panel_title(&theme, language.say("Wallpaper settings")).pb(theme.spacing.small);
         let failure = self.failure.clone().map(|failure| {
             div()
                 .flex_none()
@@ -1166,25 +1161,25 @@ impl Render for WallpaperSettings {
                     .child(language.say(text))
             };
             body = body
-                .child(list_title(&theme, language.say("Source")))
+                .child(list_title(&theme, language.say("Source")).px_0())
                 .child(sources)
-                .child(list_title(&theme, language.say("Collections")))
+                .child(list_title(&theme, language.say("Collections")).px_0())
                 .child(collections)
                 .child(interval)
                 .child(shuffle)
-                .child(list_title(&theme, language.say("Fit")))
+                .child(list_title(&theme, language.say("Fit")).px_0())
                 .child(fits)
                 .child(self.labelled(
                     "Position",
                     positions.opacity(if positioned { 1. } else { 0.5 }),
                     cx,
                 ))
-                .child(list_title(&theme, language.say("Adjustments")))
+                .child(list_title(&theme, language.say("Adjustments")).px_0())
                 .children(adjustments)
                 .child(self.labelled("Flip", flips, cx))
-                .child(list_title(&theme, language.say("Overlay")))
+                .child(list_title(&theme, language.say("Overlay")).px_0())
                 .child(overlays)
-                .child(list_title(&theme, language.say("Videos")))
+                .child(list_title(&theme, language.say("Videos")).px_0())
                 .child(speed)
                 .child(sound)
                 .child(volume)
@@ -1192,7 +1187,7 @@ impl Render for WallpaperSettings {
                 .child(note(
                     "Videos are mirrored, placed and overlaid; blur, brightness, contrast and saturation are not applied to them.",
                 ))
-                .child(list_title(&theme, language.say("Displays")))
+                .child(list_title(&theme, language.say("Displays")).px_0())
                 .child(displays)
                 .child(div().h(theme.spacing.small));
         }

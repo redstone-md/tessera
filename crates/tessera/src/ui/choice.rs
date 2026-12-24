@@ -7,11 +7,11 @@
 //! leaves, and a letter takes the entry it stands for.
 
 use gpui::{
-    App, Context, Div, FocusHandle, FontWeight, KeyDownEvent, ParentElement, Pixels, SharedString,
-    Stateful, Styled, Window, div, px,
+    App, Context, Div, FocusHandle, KeyDownEvent, ParentElement, Pixels, SharedString, Stateful,
+    Styled, Window, div, px,
 };
 
-use super::{icon, one_line, state_layer, state_layer_of};
+use super::{STRONG, icon, one_line, state_layer, state_layer_of};
 use crate::motion::{Interaction, InteractionState};
 use crate::theme::Theme;
 
@@ -192,11 +192,11 @@ pub fn choice_row_of(
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.small)
-            .border_1()
-            .border_color(theme.colors.outline)
+            .rounded(theme.shape.small.min(KEY_SIDE * 0.3))
+            .bg(theme.colors.surface_container_highest)
+            .text_size(theme.typography.label_small())
             .text_color(theme.colors.on_surface_variant)
-            .font_weight(FontWeight::MEDIUM)
+            .font_weight(STRONG)
             .child(SharedString::from(letter.to_ascii_uppercase().to_string()))
     });
     div()
@@ -249,7 +249,7 @@ pub fn choice_button(
         .rounded(theme.shape.full)
         .bg(state_layer_of(ground, text, state))
         .text_color(text)
-        .font_weight(FontWeight::MEDIUM)
+        .font_weight(STRONG)
         .child(one_line(label))
 }
 

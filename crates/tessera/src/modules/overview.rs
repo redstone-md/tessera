@@ -15,8 +15,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Bounds, Context, FontWeight, InteractiveElement,
-    IntoElement, ObjectFit, ParentElement, Pixels, Render, RenderImage, SharedString,
+    AnyElement, App, AppContext, AsyncApp, Bounds, Context, InteractiveElement, IntoElement,
+    ObjectFit, ParentElement, Pixels, Render, RenderImage, SharedString,
     StatefulInteractiveElement, Styled, StyledImage, WeakEntity, Window, canvas, div, img, px,
 };
 
@@ -27,7 +27,7 @@ use crate::motion::{Interaction, Spring, mix, staggered};
 use crate::platform::{AppWindowId, DisplayKey, NativeSurface, ScreenRect, Thumbnail};
 use crate::theme::Theme;
 use crate::ui::spread::spread;
-use crate::ui::{one_line, state_layer};
+use crate::ui::{STRONG, one_line, state_layer};
 use crate::workspaces::{Resident, Workspaces as Kept};
 
 /// How often the workspaces are looked at.
@@ -398,7 +398,7 @@ impl Overview {
         let lit = self.cards[index].lit.value(window).clamp(0., 1.);
         let state = self.cards[index].interaction.state(window);
         let ground = mix(
-            colors.surface_container_highest,
+            colors.surface_container_high,
             colors.secondary_container,
             lit,
         );
@@ -412,7 +412,7 @@ impl Overview {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(one_line(label)),
             )
             .children((count > 0).then(|| div().flex_none().child(count.to_string())));

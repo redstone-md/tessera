@@ -130,6 +130,7 @@ impl Module for LauncherModule {
     }
 
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
+        widgets.fill("launcher");
         widgets.register_panel("launcher", |context, cx| {
             launcher_view(context, Form::Full, cx)
         })

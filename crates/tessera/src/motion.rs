@@ -176,7 +176,7 @@ impl Spring {
 }
 
 /// How far the pointer's hover and press have progressed, each 0 to 1.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct InteractionState {
     pub hover: f32,
     /// May briefly leave the range: a press bounces.

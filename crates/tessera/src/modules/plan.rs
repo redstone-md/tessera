@@ -290,7 +290,7 @@ impl Render for PlanList {
                 return row.into_any_element();
             }
             let state = self.rows[index].state(window);
-            let ground = theme.colors.surface_container_highest;
+            let ground = theme.colors.surface_container_high;
             let row = row.bg(state_layer(&theme, ground, state));
             Interaction::track(row, cx, move |this: &mut Self| this.rows.get_mut(index))
                 .on_click(cx.listener(move |this, _, _, cx| {

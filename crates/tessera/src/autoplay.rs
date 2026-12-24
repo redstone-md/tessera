@@ -14,8 +14,8 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    App, Context, FontWeight, Global, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    Render, StatefulInteractiveElement, Styled, Window, div, px,
+    App, Context, Global, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use serde::Deserialize;
 
@@ -26,7 +26,7 @@ use crate::platform::{AutoPlay, AutoPlayHandler, AutoPlayOffer, Chosen, Invoke, 
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{Chooser, Pick, choice_row_of, one_line};
+use crate::ui::{Chooser, Pick, choice_row_of, one_line, panel_title};
 
 /// The name of the popup and of its widget.
 pub const POPUP: &str = "autoplay";
@@ -298,16 +298,13 @@ impl Render for AutoPlayList {
             .flex()
             .flex_col()
             .gap(theme.spacing.tiny)
-            .child(
-                div()
-                    .flex_none()
-                    .px(theme.spacing.small)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(one_line(asked.as_ref().map_or_else(
-                        || language.say("AutoPlay").to_owned(),
-                        |asked| asked.title.clone(),
-                    ))),
-            )
+            .child(panel_title(
+                &theme,
+                asked.as_ref().map_or_else(
+                    || language.say("AutoPlay").to_owned(),
+                    |asked| asked.title.clone(),
+                ),
+            ))
             .child(small(match asked {
                 Some(_) => "Choose what to do with this drive.",
                 None => "No drive is waiting for a choice.",

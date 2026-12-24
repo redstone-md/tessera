@@ -975,7 +975,10 @@ center = [{ widget = "windows", start = "launcher" }]
 
 # Each [[popup]] is a floating panel that opens next to the surface.
 #   name           what widgets refer to
-#   width, height  size in logical pixels
+#   width, height  size in logical pixels; a popup is as high as what it
+#                  holds and no higher than this, but for one with a list
+#                  to search or a widget of an extension, which is always
+#                  this high
 #   side           widgets in a second column to the right of content; the
 #                  two columns share the width evenly
 #   place          "surface" (default): at the widget that opened it;
@@ -1051,7 +1054,7 @@ content = ["volume-slider", "microphone-slider", "audio-outputs", "audio-inputs"
 # popup = "quick-settings".
 [[popup]]
 name = "quick-settings"
-width = 380
+width = 412
 height = 720
 content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider"]
 

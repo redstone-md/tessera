@@ -154,7 +154,11 @@ pub(super) fn keys_field(theme: &Theme, keys: Keys, state: InteractionState) -> 
         } else {
             theme.colors.outline_variant
         })
-        .bg(state_layer(theme, theme.colors.surface_container, state));
+        .bg(state_layer(
+            theme,
+            theme.colors.surface_container_highest,
+            state,
+        ));
     match keys {
         Keys::Caps(caps) => field.children(caps.into_iter().map(|text| cap(theme, text))),
         Keys::Written(text) => field
@@ -176,7 +180,7 @@ fn cap(theme: &Theme, text: SharedString) -> Div {
         .border_1()
         .border_b_2()
         .border_color(theme.colors.outline_variant)
-        .bg(theme.colors.surface_container_highest)
+        .bg(theme.colors.surface_container)
         .text_size(theme.typography.label_small())
         .text_color(theme.colors.on_surface)
         .child(text)

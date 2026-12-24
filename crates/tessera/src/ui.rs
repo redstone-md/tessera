@@ -31,7 +31,9 @@ use crate::theme::Theme;
 pub use choice::moved;
 pub use choice::{Chooser, Pick, choice_button, choice_row, choice_row_of};
 pub use focus::KeyboardStop;
-pub use list::{LIST_MIN_HEIGHT, ROW_HEIGHT, RowMark, list_row, list_title, switch};
+pub use list::{
+    ROW_HEIGHT, RowMark, STRONG, list_min_height, list_row, list_title, panel_title, switch,
+};
 pub use segment::{segment, segmented_width};
 pub use slider::Slider;
 pub use tile::{TileFace, tile, tile_more};
@@ -50,6 +52,22 @@ pub fn release_hover(window: &Window) {
     {
         native.forget_pointer();
     }
+}
+
+/// How strong the line round what floats over the desktop is.
+const EDGE: f32 = 0.7;
+
+/// A thin line round a floating surface with corners of `radius`, to be its
+/// last child: it keeps the surface apart from a dark window under it.
+pub fn outline_ring(theme: &Theme, radius: Pixels) -> Div {
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .rounded(radius)
+        .border_1()
+        .border_color(theme.colors.outline_variant.opacity(EDGE))
 }
 
 /// A floating, fully rounded container that holds a group of bar content.

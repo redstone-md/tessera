@@ -13,10 +13,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    AppContext, Context, DragMoveEvent, Entity, EntityId, FontWeight, Hsla, InteractiveElement,
-    IntoElement, KeyDownEvent, MouseButton, ParentElement, Render, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, Window, WindowControlArea, div,
-    prelude::FluentBuilder, px, relative,
+    AppContext, Context, DragMoveEvent, Entity, EntityId, Hsla, InteractiveElement, IntoElement,
+    KeyDownEvent, MouseButton, ParentElement, Render, SharedString, StatefulInteractiveElement,
+    Styled, Subscription, Window, WindowControlArea, div, prelude::FluentBuilder, px, relative,
 };
 use gpui::{AsyncApp, Bounds, Pixels, WeakEntity, canvas};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -37,7 +36,7 @@ use crate::platform::QuickAccess;
 use crate::platform::{DropEvent, DropTarget, DropZone, DropZones};
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
-use crate::ui::{DISABLED_OPACITY, InstantStates, icon, logo, one_line, tooltip};
+use crate::ui::{DISABLED_OPACITY, InstantStates, STRONG, icon, logo, one_line, tooltip};
 
 /// Measures of the window, in logical pixels.
 const TOP_HEIGHT: f32 = 60.;
@@ -1092,7 +1091,7 @@ impl FilesView {
                     .flex_1()
                     .min_w_0()
                     .text_size(theme.typography.label_size)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(STRONG)
                     .child(one_line(Language::of(cx).say("Files"))),
             )
             .child(self.sidebar_button(theme, cx));
@@ -1449,6 +1448,13 @@ mod tests {
         cx.simulate_click(rename.center(), Modifiers::default());
         let front = view.read_with(cx, |view, _| view.tabs.active().active_index());
         assert_eq!(front, 1);
+    }
+
+    #[gpui::test]
+    fn a_row_is_as_wide_as_the_pane_whatever_its_name(cx: &mut TestAppContext) {
+        let (_folder, _view, cx) = window("wide", cx);
+        let row = cx.debug_bounds("files-item-0").expect("a file is drawn");
+        assert!(row.size.width > px(1080. - SIDEBAR_WIDTH - 60.), "{row:?}");
     }
 
     #[gpui::test]

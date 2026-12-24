@@ -6,11 +6,11 @@
 //! and the narrow button beside one that unfolds what it has more to say.
 
 use gpui::{
-    Div, ElementId, FontWeight, InteractiveElement, ParentElement, Pixels, SharedString, Stateful,
-    Styled, div, px,
+    Div, ElementId, InteractiveElement, ParentElement, Pixels, SharedString, Stateful, Styled, div,
+    px,
 };
 
-use super::{DISABLED_OPACITY, icon, one_line, state_layer, state_layer_of};
+use super::{DISABLED_OPACITY, STRONG, icon, one_line, state_layer, state_layer_of};
 use crate::motion::{InteractionState, mix};
 use crate::theme::Theme;
 
@@ -62,7 +62,7 @@ pub fn tile(
         .h(TILE_HEIGHT)
         .w_full()
         .min_w_0()
-        .px(theme.spacing.medium)
+        .px(theme.spacing.small + theme.spacing.tiny)
         .flex()
         .items_center()
         .gap(theme.spacing.small)
@@ -81,13 +81,13 @@ pub fn tile(
                 .child(
                     div()
                         .min_w_0()
-                        .font_weight(FontWeight::MEDIUM)
+                        .font_weight(STRONG)
                         .child(one_line(face.title.clone())),
                 )
                 .child(
                     div()
                         .min_w_0()
-                        .text_size(theme.typography.label_small())
+                        .text_size(theme.typography.label_medium())
                         .text_color(note_ink)
                         .child(one_line(face.note.clone())),
                 ),

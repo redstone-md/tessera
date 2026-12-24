@@ -9,7 +9,7 @@
 //! `arg` switches to it at once.
 
 use gpui::{
-    App, AppContext, AsyncApp, Context, FontWeight, InteractiveElement, IntoElement, KeyDownEvent,
+    App, AppContext, AsyncApp, Context, InteractiveElement, IntoElement, KeyDownEvent,
     ParentElement, Render, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
 };
 
@@ -21,7 +21,7 @@ use crate::platform::{DisplayMode, Launch};
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{Chooser, Pick, choice_row, icon, one_line};
+use crate::ui::{Chooser, Pick, choice_row, icon, one_line, panel_title};
 
 /// The name of the popup, of its widget and of the action.
 const NAME: &str = "display-mode";
@@ -253,14 +253,7 @@ impl Render for DisplayModes {
             .flex()
             .flex_col()
             .gap(theme.spacing.tiny)
-            .child(
-                div()
-                    .flex_none()
-                    .px(theme.spacing.small)
-                    .pb(theme.spacing.tiny)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(one_line(language.say("Project"))),
-            )
+            .child(panel_title(&theme, language.say("Project")).pb(theme.spacing.tiny))
             .children(rows)
             .children(alone.then(|| {
                 div()

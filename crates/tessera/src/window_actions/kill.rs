@@ -8,9 +8,9 @@
 //! window menu asks the same of the window it is for.
 
 use gpui::{
-    App, AsyncApp, Bounds, Context, CursorStyle, FocusHandle, FontWeight, InteractiveElement,
-    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels,
-    Point, Render, StatefulInteractiveElement, Styled, Window, WindowHandle, div, point, px, size,
+    App, AsyncApp, Bounds, Context, CursorStyle, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, Point,
+    Render, StatefulInteractiveElement, Styled, Window, WindowHandle, div, point, px, size,
 };
 
 use crate::i18n::Language;
@@ -21,7 +21,7 @@ use crate::platform::{
 use crate::popup::{open_floating, retire_floating};
 use crate::snap::anchor_at;
 use crate::theme::Theme;
-use crate::ui::{choice_button, icon, one_line, pill, release_hover};
+use crate::ui::{STRONG, choice_button, icon, one_line, pill, release_hover};
 
 const ICON_KILL: &str = "\u{e7ba}";
 
@@ -434,11 +434,7 @@ impl KillView {
             .child(
                 pill(theme)
                     .child(icon(theme, ICON_KILL))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(language.say("Kill window")),
-                    )
+                    .child(div().font_weight(STRONG).child(language.say("Kill window")))
                     .child(
                         div()
                             .text_color(theme.colors.on_surface_variant)
@@ -488,7 +484,7 @@ impl KillView {
                     .flex()
                     .items_center()
                     .gap(theme.spacing.small)
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_weight(STRONG)
                     .child(icon(theme, ICON_KILL))
                     .child(one_line(language.say("Kill process"))),
             )

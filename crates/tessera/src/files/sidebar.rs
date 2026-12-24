@@ -634,6 +634,8 @@ impl Sidebar {
                 }
                 Row::Node { address, depth } => self.render_node(index, address, depth, cx),
             })
+            // A row laid out by itself is as wide as what it holds.
+            .map(|row| div().w_full().child(row).into_any_element())
             .collect()
     }
 

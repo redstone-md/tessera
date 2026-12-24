@@ -18,10 +18,10 @@ use std::time::{Duration, Instant, SystemTime};
 use chrono::{DateTime, Local};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Context, Entity, EventEmitter,
-    FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment,
-    ListOffset, ListState, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels,
-    Point, Render, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, Task,
-    WeakEntity, Window, canvas, div, img, list, prelude::FluentBuilder, px,
+    FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment, ListOffset,
+    ListState, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, Point, Render,
+    ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, Task, WeakEntity, Window,
+    canvas, div, img, list, prelude::FluentBuilder, px,
 };
 use gpui::{NavigationDirection, ObjectFit, RenderImage, StyledImage, Subscription};
 
@@ -51,7 +51,7 @@ use crate::platform::{
 use crate::platform::{FileProperty, Overlays, PropertyValue, RecycleBin};
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, one_line, tooltip};
+use crate::ui::{InstantStates, STRONG, icon, one_line, tooltip};
 
 use super::sidebar::ICON_HOME;
 use choice::ChoiceBar;
@@ -2585,7 +2585,7 @@ impl FolderPane {
             .gap(theme.spacing.small)
             .pb(theme.spacing.small)
             .text_size(theme.typography.label_size)
-            .child(div().font_weight(FontWeight::SEMIBOLD).child(label))
+            .child(div().font_weight(STRONG).child(label))
             .child(
                 div()
                     .text_size(theme.typography.label_medium())
@@ -2916,7 +2916,7 @@ impl FolderPane {
                 div()
                     .min_w_0()
                     .text_size(theme.typography.headline_small())
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(STRONG)
                     .text_color(color)
                     .child(one_line(self.title(cx))),
             )
@@ -3006,9 +3006,12 @@ impl FolderPane {
         let this = cx.entity();
         let first_in_sight = self.list.logical_scroll_top().item_ix;
         let lines = list(self.list.clone(), move |index, window, cx| {
-            this.update(cx, |this, cx| {
+            let line = this.update(cx, |this, cx| {
                 this.render_line(index, first_in_sight, window, cx)
-            })
+            });
+            // A line laid out by itself is as wide as what it holds, and
+            // its columns would not stand under their headings.
+            div().w_full().child(line).into_any_element()
         })
         .flex_1()
         .pt(theme.spacing.tiny)
