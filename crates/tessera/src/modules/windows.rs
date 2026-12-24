@@ -509,6 +509,8 @@ enum Deed {
 #[derive(Default)]
 pub struct Docks {
     lists: Vec<WeakEntity<WindowList>>,
+    /// Whether an order of the pinned applications is being written.
+    saving: bool,
 }
 
 impl Global for Docks {}
@@ -1041,6 +1043,10 @@ impl WindowList {
             self.menu(at, window, cx);
             return;
         }
+        if held.control && matches!(key, "left" | "up" | "right" | "down") {
+            self.step(at, matches!(key, "right" | "down"), cx);
+            return;
+        }
         match pick {
             Some(Pick::Take) => {
                 self.press(at, cx);
@@ -1443,8 +1449,9 @@ impl WindowList {
                 let list = cx.weak_entity();
                 let icon = icon.clone();
                 let inset = look.labelled.map(|_| theme.spacing.small);
-                button.on_drag(DockDrag, move |_, _, _, cx| {
-                    list.update(cx, |list, cx| list.lift(key, cx)).ok();
+                button.on_drag(DockDrag, move |_, _, window, cx| {
+                    let point = window.mouse_position();
+                    list.update(cx, |list, cx| list.lift(key, point, cx)).ok();
                     let icon = icon.clone();
                     cx.new(|_| Ghost {
                         icon,

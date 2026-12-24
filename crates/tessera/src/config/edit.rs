@@ -515,29 +515,6 @@ impl ConfigFile {
     /// Sets the option `key` of every widget `name` on a surface; `None`
     /// takes it away. Whether there is such a widget is returned.
     fn on_surfaces(&mut self, name: &str, key: &str, value: Option<&Value>) -> bool {
-        self.each_on_surfaces(|widget| Self::option(widget, name, key, value))
-    }
-
-    /// Makes `arrange` of the applications each `windows` widget of a
-    /// surface pins, each of its own.
-    pub fn arrange_pinned(&mut self, arrange: impl Fn(&[String]) -> Vec<String>) {
-        self.each_on_surfaces(|widget| {
-            let pinned = { widget.as_inline_table() }
-                .and_then(|table| table.get(PINNED))
-                .and_then(Value::as_array);
-            let Some(pinned) = pinned else {
-                return false;
-            };
-            let names = pinned.iter().filter_map(Value::as_str);
-            let names: Vec<String> = names.map(str::to_owned).collect();
-            let arranged = list(&arrange(&names));
-            Self::option(widget, WINDOWS_WIDGET, PINNED, arranged.as_ref())
-        });
-    }
-
-    /// Makes `change` of every widget on a surface, and says whether it
-    /// was true of any.
-    fn each_on_surfaces(&mut self, mut change: impl FnMut(&mut Value) -> bool) -> bool {
         let surfaces = self
             .document
             .get("surface")
@@ -555,12 +532,70 @@ impl ConfigFile {
                     continue;
                 };
                 for widget in widgets.iter_mut() {
-                    found |= change(widget);
+                    found |= Self::option(widget, name, key, value);
                 }
                 widgets.fmt();
             }
         }
         found
+    }
+
+    /// Makes `arrange` of the applications each `windows` widget pins, each
+    /// of its own, wherever it is placed.
+    pub fn arrange_pinned(&mut self, arrange: impl Fn(&[String]) -> Vec<String>) {
+        for widgets in self.widget_lists() {
+            let mut changed = false;
+            for widget in widgets.iter_mut() {
+                let pinned = { widget.as_inline_table() }
+                    .and_then(|table| table.get(PINNED))
+                    .and_then(Value::as_array);
+                let Some(pinned) = pinned else {
+                    continue;
+                };
+                let names = pinned.iter().filter_map(Value::as_str);
+                let names: Vec<String> = names.map(str::to_owned).collect();
+                let arranged = arrange(&names);
+                if arranged != names {
+                    let pinned = list(&arranged);
+                    changed |= Self::option(widget, WINDOWS_WIDGET, PINNED, pinned.as_ref());
+                }
+            }
+            if changed {
+                widgets.fmt();
+            }
+        }
+    }
+
+    /// Every list of widgets the file has: the slots of the surfaces, those
+    /// they have instead on some displays, the popups and the cards.
+    fn widget_lists(&mut self) -> Vec<&mut Array> {
+        let mut lists = Vec::new();
+        for (block, tables) in self.document.iter_mut() {
+            let holds = |key: &str| match block.get() {
+                "surface" => Slot::ALL.iter().any(|slot| slot.key() == key),
+                "popup" => matches!(key, "content" | "side"),
+                "card" => key == "content",
+                _ => false,
+            };
+            let Some(tables) = tables.as_array_of_tables_mut() else {
+                continue;
+            };
+            for (key, item) in tables.iter_mut().flat_map(|table| table.iter_mut()) {
+                if holds(key.get()) {
+                    lists.extend(item.as_array_mut());
+                } else if key.get() == "per_display" {
+                    let changes = { item.as_table_like_mut() }.into_iter();
+                    let changes = { changes.flat_map(|changes| changes.iter_mut()) }
+                        .filter_map(|(_, change)| change.as_table_like_mut());
+                    for (key, item) in changes.flat_map(|change| change.iter_mut()) {
+                        if holds(key.get()) {
+                            lists.extend(item.as_array_mut());
+                        }
+                    }
+                }
+            }
+        }
+        lists
     }
 
     /// Makes `pinned` the applications of the Start menu: the `pinned`
@@ -986,6 +1021,45 @@ center = [{ widget = "windows", pinned = ["X", "Y", "Z"] }]
         assert_eq!(file.document.to_string(), turned);
         // The same in memory, no dock is made anew when the file is read.
         assert_eq!(in_use.surfaces, file.config().unwrap().surfaces);
+    }
+
+    #[test]
+    fn docks_of_some_displays_popups_and_cards_are_arranged_too() {
+        const DOCKS: &str = r#"[[surface]]
+edge = "bottom"
+thickness = 64
+center = [{ widget = "windows", pinned = ["A", "B"] }]
+[surface.per_display.2]
+center = ["clock", { widget = "windows", pinned = ["C", "B"] }]
+
+[[popup]]
+name = "apps"
+width = 400
+height = 500
+content = [{ widget = "windows", pinned = [] }]
+side = [{ widget = "windows", pinned = ["D", "E"] }]
+
+[[card]]
+corner = "top-left"
+width = 300
+height = 200
+content = [{ widget = "windows", pinned = "F" }, { widget = "windows", pinned = ["G", "H"] }]
+"#;
+        let mut file = ConfigFile::parse(DOCKS).unwrap();
+        let mut in_use = file.config().unwrap();
+        let arrange = |pins: &[String]| pins.iter().rev().cloned().collect::<Vec<_>>();
+        file.arrange_pinned(arrange);
+        in_use.arrange_pinned(arrange);
+        let mut turned = DOCKS.to_owned();
+        for (from, to) in [("A", "B"), ("C", "B"), ("D", "E"), ("G", "H")] {
+            let pins = |one, other| format!(r#"["{one}", "{other}"]"#);
+            turned = turned.replace(&pins(from, to), &pins(to, from));
+        }
+        assert_eq!(file.document.to_string(), turned);
+        let read = file.config().unwrap();
+        assert_eq!(in_use.surfaces, read.surfaces);
+        assert_eq!(in_use.popups, read.popups);
+        assert_eq!(in_use.cards, read.cards);
     }
 
     #[test]

@@ -602,9 +602,14 @@ impl SurfaceConfig {
         slots.into_iter().flatten()
     }
 
+    /// The widgets of the surface, and those it has instead on some
+    /// displays.
     fn widgets_mut(&mut self) -> impl Iterator<Item = &mut WidgetSpec> {
         let slots = [&mut self.start, &mut self.center, &mut self.end];
-        slots.into_iter().flatten()
+        let instead = { self.per_display.values_mut() }
+            .flat_map(|change| [&mut change.start, &mut change.center, &mut change.end])
+            .flatten();
+        slots.into_iter().chain(instead).flatten()
     }
 
     /// The surface as it is on `display`, with what the overrides that
@@ -863,13 +868,22 @@ impl Config {
         Some(listed.map(names_of).unwrap_or_default())
     }
 
-    /// Makes `arrange` of the applications each `windows` widget of a
-    /// surface pins.
+    /// Makes `arrange` of the applications each `windows` widget pins, as
+    /// [`edit::ConfigFile::arrange_pinned`] does in the file.
     pub fn arrange_pinned(&mut self, arrange: impl Fn(&[String]) -> Vec<String>) {
-        let widgets = { self.surfaces.iter_mut() }.flat_map(SurfaceConfig::widgets_mut);
+        let placed = { self.surfaces.iter_mut() }.flat_map(SurfaceConfig::widgets_mut);
+        let shown = { self.popups.iter_mut() }
+            .flat_map(|popup| popup.content.iter_mut().chain(&mut popup.side));
+        let lying = { self.cards.iter_mut() }.flat_map(|card| &mut card.content);
+        let widgets = placed.chain(shown).chain(lying);
         for dock in widgets.filter(|spec| spec.widget == edit::WINDOWS_WIDGET) {
-            if let Some(pinned) = dock.options.get_mut(edit::PINNED) {
-                *pinned = arrange(&names_of(pinned)).into();
+            let Some(pinned) = dock.options.get_mut(edit::PINNED) else {
+                continue;
+            };
+            let names = names_of(pinned);
+            let arranged = arrange(&names);
+            if arranged != names {
+                *pinned = arranged.into();
             }
         }
     }

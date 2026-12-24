@@ -68,16 +68,20 @@ impl Render for Ghost {
 /// A pin `order` does not name, as one of an application that is not
 /// installed, keeps its place.
 pub(super) fn arranged(pins: &[String], order: &[String]) -> Vec<String> {
-    let same = |one: &String, other: &String| one.eq_ignore_ascii_case(other);
-    let mut placed = { order.iter() }
-        .filter_map(|name| pins.iter().find(|pin| same(pin, name)))
-        .cloned();
-    { pins.iter() }
-        .map(|pin| match order.iter().any(|name| same(pin, name)) {
-            true => placed.next().unwrap_or_else(|| pin.clone()),
-            false => pin.clone(),
-        })
-        .collect()
+    // Each pin takes one name, so that one that is there twice is not lost.
+    let mut named = Vec::new();
+    for name in order {
+        let place = { pins.iter().enumerate() }
+            .find(|(at, pin)| !named.contains(at) && pin.eq_ignore_ascii_case(name));
+        named.extend(place.map(|(at, _)| at));
+    }
+    let mut places = named.clone();
+    places.sort_unstable();
+    let mut arranged = pins.to_vec();
+    for (place, from) in places.into_iter().zip(named) {
+        arranged[place].clone_from(&pins[from]);
+    }
+    arranged
 }
 
 /// How far along a dock laid out as `layout` the point is.
@@ -107,8 +111,13 @@ impl WindowList {
             .collect()
     }
 
-    /// The pointer takes the button `key`.
-    pub(super) fn lift(&mut self, key: usize, cx: &mut Context<Self>) {
+    /// The pointer takes the button `key` and is at `point` by now. Not
+    /// while an order is being written: the older one would come back over
+    /// the newer in the file or, where it cannot be written, in the dock.
+    pub(super) fn lift(&mut self, key: usize, point: Point<Pixels>, cx: &mut Context<Self>) {
+        if cx.default_global::<Docks>().saving {
+            return;
+        }
         Previews::close(cx);
         Menus::close(cx);
         let peers = self.peers(key);
@@ -118,27 +127,35 @@ impl WindowList {
             from,
             strayed: false,
         });
+        self.bring_to(point, cx);
         cx.notify();
     }
 
-    /// The pointer moved with the button it took: the button goes after
-    /// those whose middle the pointer has passed.
+    /// The pointer moved with the button it took.
     pub(super) fn drag_to(
         &mut self,
         event: &MouseMoveEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(key) = self.dragged.as_ref().map(|dragged| dragged.key) else {
+        if self.dragged.is_none() {
             return;
-        };
+        }
         if event.pressed_button != Some(MouseButton::Left) {
             // Let go where the window did not hear of it, as while the
             // session was locked.
             cx.stop_active_drag(window);
             return self.end_lost_drag(cx);
         }
-        let point = event.position;
+        self.bring_to(event.position, cx);
+    }
+
+    /// Has the button that is dragged go after those whose middle the
+    /// pointer, at `point`, has passed.
+    fn bring_to(&mut self, point: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some(key) = self.dragged.as_ref().map(|dragged| dragged.key) else {
+            return;
+        };
         let on_button = { self.item(key) }
             .and_then(|item| item.bounds.get())
             .is_some_and(|bounds| bounds.contains(&point));
@@ -164,9 +181,32 @@ impl WindowList {
         if !dragged.strayed {
             return self.clicked(dragged.key, cx);
         }
-        let peers = self.peers(dragged.key);
-        let at = { peers.iter() }.position(|&index| self.items[index].key == dragged.key);
-        if at.is_none_or(|at| at == dragged.from) {
+        self.keep(dragged.key, dragged.from, cx);
+    }
+
+    /// Moves the button `key` one place on among its peers, or one back.
+    pub(super) fn step(&mut self, key: usize, forward: bool, cx: &mut Context<Self>) {
+        if !self.can_arrange() || cx.default_global::<Docks>().saving {
+            return;
+        }
+        let peers = self.peers(key);
+        let Some(from) = peers.iter().position(|&index| self.items[index].key == key) else {
+            return;
+        };
+        let to = match forward {
+            true => from + 1,
+            false => from.saturating_sub(1),
+        };
+        self.rearrange(key, to, cx);
+        self.keep(key, from, cx);
+    }
+
+    /// Has the file keep the place the button `key` has now, if it is
+    /// another than `from` and among the pinned ones.
+    fn keep(&self, key: usize, from: usize, cx: &mut Context<Self>) {
+        let peers = self.peers(key);
+        let at = { peers.iter() }.position(|&index| self.items[index].key == key);
+        if at.is_none_or(|at| at == from) {
             return;
         }
         let order: Vec<String> = { peers.iter() }
@@ -176,15 +216,16 @@ impl WindowList {
         if order.is_empty() {
             return;
         }
-        Self::save(order, dragged, cx);
+        Self::save(order, key, from, cx);
     }
 
     /// Writes `order` as the order of the pinned applications, on a thread
     /// of the background. The other docks and the configuration in use
     /// take it over before the file is read again, so that no dock is made
     /// anew for what it shows already. Where it cannot be written,
-    /// `dragged` goes back.
-    fn save(order: Vec<String>, dragged: Dragged, cx: &mut Context<Self>) {
+    /// the button `key` goes back to `from`.
+    fn save(order: Vec<String>, key: usize, from: usize, cx: &mut Context<Self>) {
+        cx.default_global::<Docks>().saving = true;
         let written = cx.background_executor().spawn({
             let order = order.clone();
             async move {
@@ -195,9 +236,12 @@ impl WindowList {
             }
         });
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            if let Err(error) = written.await {
+            let written = written.await;
+            cx.update(|cx| cx.default_global::<Docks>().saving = false)
+                .ok();
+            if let Err(error) = written {
                 report!("{error}");
-                this.update(cx, |this, cx| this.rearrange(dragged.key, dragged.from, cx))
+                this.update(cx, |this, cx| this.rearrange(key, from, cx))
                     .ok();
                 return;
             }
@@ -318,6 +362,14 @@ mod tests {
             names(&["Notes", "Gone", "Mail", "Paint"])
         );
         assert_eq!(arranged(&pins, &[]), pins);
+        // A name one of the lists has twice takes no other pin away.
+        let once = names(&["A", "B", "C"]);
+        let twice = names(&["A", "A", "C", "B"]);
+        assert_eq!(arranged(&once, &twice), names(&["A", "C", "B"]));
+        assert_eq!(
+            arranged(&twice, &names(&["B", "A", "C"])),
+            names(&["B", "A", "A", "C"])
+        );
     }
 
     fn dock(cx: &mut TestAppContext) -> (Entity<WindowList>, &mut VisualTestContext) {
@@ -388,6 +440,34 @@ mod tests {
         assert_eq!(shown(&list, cx), ["Two", "Three", "One"]);
         // The button came up unheard, as the next move tells.
         cx.simulate_mouse_move(last, None, none);
+        assert_eq!(shown(&list, cx), ["One", "Two", "Three"]);
+    }
+
+    #[gpui::test]
+    fn one_quick_move_over_another_button_is_no_click(cx: &mut TestAppContext) {
+        let (list, cx) = dock(cx);
+        let (first, last) = (middle(&list, 0, cx), middle(&list, 2, cx));
+        let none = Modifiers::default();
+        cx.simulate_mouse_down(first, MouseButton::Left, none);
+        cx.simulate_mouse_move(last + point(px(4.), px(0.)), MouseButton::Left, none);
+        let strayed = |list: &WindowList| list.dragged.as_ref().map(|dragged| dragged.strayed);
+        assert_eq!(list.read_with(cx, |list, _| strayed(list)), Some(true));
+        assert_eq!(shown(&list, cx), ["Two", "Three", "One"]);
+    }
+
+    #[gpui::test]
+    fn nothing_is_moved_while_an_order_is_written(cx: &mut TestAppContext) {
+        let (list, cx) = dock(cx);
+        let saving = |saving: bool, cx: &mut VisualTestContext| {
+            cx.update(|_, cx| cx.default_global::<Docks>().saving = saving);
+        };
+        saving(true, cx);
+        list.update(cx, |list, cx| {
+            let first = list.items[0].key;
+            list.lift(first, Point::default(), cx);
+            assert!(list.dragged.is_none());
+            list.step(first, true, cx);
+        });
         assert_eq!(shown(&list, cx), ["One", "Two", "Three"]);
     }
 

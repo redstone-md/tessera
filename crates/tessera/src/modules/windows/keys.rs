@@ -11,9 +11,9 @@
 //!   button;
 //! - `dock-menu` (Win+Alt+number) opens the menu of that button;
 //! - `dock-focus` (Win+T) puts the keyboard on the dock: the arrows go
-//!   from button to button, Enter does what a click does, the Menu key
-//!   or Shift+F10 opens the menu of the button, and Escape gives the
-//!   keyboard back.
+//!   from button to button and move the button with Ctrl held, Enter does
+//!   what a click does, the Menu key or Shift+F10 opens the menu of the
+//!   button, and Escape gives the keyboard back.
 //!
 //! Win+number itself is the action `dock` of the keys of Windows.
 

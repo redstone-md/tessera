@@ -853,7 +853,7 @@ The keys of the dock are bound where `windows_keys` is on, as the taskbar binds 
 | `dock-new` (arg `1` to `9`) | Win+Shift+1 to Win+Shift+9 | Starts another window of that button's application. |
 | `dock-cycle` (arg `1` to `9`) | Win+Ctrl+1 to Win+Ctrl+9 | Brings the next window of that button forward. |
 | `dock-menu` (arg `1` to `9`) | Win+Alt+1 to Win+Alt+9 | Opens the menu of that button. |
-| `dock-focus` | Win+T | Puts the keyboard on the dock: the arrows go from button to button, Enter does what a click does, a digit presses that button, the Menu key or Shift+F10 opens the menu, Esc gives the keyboard back. |
+| `dock-focus` | Win+T | Puts the keyboard on the dock: the arrows go from button to button, with Ctrl held they move the button to another place as dragging it does, Enter does what a click does, a digit presses that button, the Menu key or Shift+F10 opens the menu, Esc gives the keyboard back. |
 
 The numbers count the buttons of the dock on the display the pointer is on, or else of the first dock.
 ## The notification area

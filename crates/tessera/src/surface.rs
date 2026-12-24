@@ -223,6 +223,7 @@ impl EdgeSurface {
                     away: None,
                     called: None,
                     concealed: false,
+                    dragged_from: false,
                     placed_on: native.and_then(|native| native.display_frame().ok()),
                     placed_for: EdgeReservation::generation(),
                     _released: released,
@@ -400,6 +401,9 @@ pub struct EdgeSurfaceView<V> {
     called: Option<Instant>,
     /// Whether the window is hidden, after the surface slid away.
     concealed: bool,
+    /// Whether the pointer was on the surface when it was last without a
+    /// drag: what is dragged now comes from here.
+    dragged_from: bool,
     /// The bounds of the display the surface was last placed on.
     placed_on: Option<ScreenRect>,
     /// What [`EdgeReservation::generation`] said when it was placed.
@@ -490,9 +494,14 @@ impl<V: Render> EdgeSurfaceView<V> {
                 }
             }
         } else {
+            let here = native.pointer_in_band(band);
+            let dragging = cx.has_active_drag();
+            if !dragging {
+                self.dragged_from = here;
+            }
             // Hidden while something is dragged from it, the window would
             // lose the pointer and never hear of the end of the drag.
-            native.pointer_in_band(band) || pointer_on_own_window() || cx.has_active_drag()
+            here || pointer_on_own_window() || (dragging && self.dragged_from)
         };
         // A surface that goes only under windows stays while none lies in
         // its place.
