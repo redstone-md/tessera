@@ -321,7 +321,7 @@ content = ["apps", { widget = "launcher", view = "list", recent = true, engine =
 
 In an address of `web`, `{}` stands for what is searched and `{lang}` for the two letters of the language of Tessera; a keyword of `web` replaces a built-in one of the same name. The exchange rates are the daily reference rates of the European Central Bank, kept in `%LOCALAPPDATA%\tessera\rates.xml` and fetched again from `www.ecb.europa.eu` when a conversion between currencies is asked and they are older than 12 hours; a fetch that failed is not tried again for ten minutes. What is chosen is remembered in `launcher-history.toml` in the configuration directory, 300 entries at the most; deleting the file forgets it.
 
-The popups `runner` and `run` come with Tessera and can be replaced by a `[[popup]]` of the same name. `place = "top"` puts any popup near the top of the display, in the middle of its width, without a veil. The `height` of a popup is the most it grows to: it is as high as what it holds, but for one with the launcher, the runner, the clipboard, the settings, the marketplace or a widget of an extension, which always has the whole of it:
+The popups `runner` and `run` come with Tessera and can be replaced by a `[[popup]]` of the same name. `place = "top"` puts any popup near the top of the display, in the middle of its width, without a veil. The `height` of a popup is the most it grows to: it is as high as what it holds, but for one with the launcher, the runner, the clipboard, the settings, the marketplace or a widget of an extension, which always has the whole of it. One with `media-controls` may grow to 240 even where `height` is less, so that the controls are not cut while several players are open:
 
 ```toml
 [[popup]]

@@ -571,10 +571,11 @@ impl Popups {
         anchor: &PopupAnchor,
         cx: &mut App,
     ) -> anyhow::Result<WindowHandle<PopupView>> {
+        let (width, height) = (config.width, cx.global::<WidgetRegistry>().height(config));
         let frame = match config.place {
-            PopupPlace::Surface => anchor.frame(config.width, config.height),
-            PopupPlace::Center => anchor.middle(config.width, config.height),
-            PopupPlace::Top => anchor.near_top(config.width, config.height),
+            PopupPlace::Surface => anchor.frame(width, height),
+            PopupPlace::Center => anchor.middle(width, height),
+            PopupPlace::Top => anchor.near_top(width, height),
         };
         let (place, screen) = (config.place, anchor.screen);
         let rough = Bounds {
@@ -582,7 +583,7 @@ impl Popups {
                 px(frame.left as f32 / anchor.scale),
                 px(frame.top as f32 / anchor.scale),
             ),
-            size: size(px(config.width), px(config.height)),
+            size: size(px(width), px(height)),
         };
         let (edge, display) = (anchor.edge, anchor.display);
         let share_above = anchor.share_above(place, frame);

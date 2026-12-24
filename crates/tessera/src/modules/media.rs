@@ -70,6 +70,11 @@ const ICON_REPEAT_ONE: &str = "\u{e8ed}";
 const CHIP_HEIGHT: Pixels = px(28.);
 const CHIP_WIDTH: Pixels = px(120.);
 
+/// How high a popup with the controls may grow: with the chips of several
+/// players over them they are higher than the popup of an older
+/// configuration.
+const CONTROLS_ROOM: f32 = 240.;
+
 pub struct MediaModule;
 
 impl Module for MediaModule {
@@ -90,7 +95,9 @@ impl Module for MediaModule {
         widgets.register_panel("media-controls", |_, cx| {
             let player = Player::shared(cx);
             cx.new(|cx| Controls::new(player, cx)).into()
-        })
+        })?;
+        widgets.give_room("media-controls", CONTROLS_ROOM);
+        Ok(())
     }
 
     fn actions(&self, actions: &mut Actions) -> anyhow::Result<()> {
@@ -1009,6 +1016,58 @@ mod tests {
             repeat: None,
             can_repeat: false,
         }
+    }
+
+    /// The controls as a popup has them, as high as they are.
+    struct Held(Entity<Controls>);
+
+    impl Render for Held {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let held = div().debug_selector(|| "held".to_owned());
+            div().flex().flex_col().child(held.child(self.0.clone()))
+        }
+    }
+
+    #[gpui::test]
+    fn the_controls_of_several_players_have_room_in_their_popup(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| cx.set_global(Theme::default()));
+        let session = |app: &str| SessionInfo {
+            key: SessionKey {
+                app: app.to_owned(),
+                occurrence: 0,
+            },
+            title: "Song".to_owned(),
+            artist: String::new(),
+            playing: true,
+            current: false,
+        };
+        let now = NowPlaying {
+            position: Some(Position {
+                elapsed: 50,
+                length: 221,
+            }),
+            ..playing("Song", "Band")
+        };
+        let (_, cx) = cx.add_window_view(|_, cx| {
+            let player = cx.new(|_| Player {
+                now: Some(now),
+                sessions: vec![session("One.exe"), session("Two.exe")],
+                chosen: None,
+                viewers: Rc::default(),
+                cover: None,
+                error: None,
+            });
+            Held(cx.new(|cx| Controls::new(player, cx)))
+        });
+        cx.simulate_resize(gpui::size(px(288.), px(600.)));
+        cx.run_until_parked();
+        let held = cx.debug_bounds("held").expect("the controls are drawn");
+        let height = held.size.height + Theme::default().spacing.medium * 2.;
+        assert!(
+            height > px(164.),
+            "one popup was too low for it: {height:?}"
+        );
+        assert!(height <= px(CONTROLS_ROOM), "{height:?}");
     }
 
     #[test]

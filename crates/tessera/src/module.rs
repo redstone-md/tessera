@@ -108,6 +108,9 @@ pub struct WidgetRegistry {
     /// The widgets that take all the room their popup has, such as a list
     /// with a search over it, which is not to jump as it is typed in.
     filling: HashSet<String>,
+    /// How high a popup with the widget may grow at the least, whatever it
+    /// is configured with.
+    room: HashMap<String, f32>,
     /// What the widgets of extensions are called, where they say.
     labels: HashMap<String, Label>,
 }
@@ -179,6 +182,24 @@ impl WidgetRegistry {
     /// configured with.
     pub fn fits(&self, popup: &PopupConfig) -> bool {
         !{ popup.widgets() }.any(|spec| self.filling.contains(&spec.widget))
+    }
+
+    /// Lets a popup that holds the widget `id` grow to `height`, though it
+    /// is configured lower: for one that cannot do with less, but shows
+    /// all of it only at times.
+    pub fn give_room(&mut self, id: &str, height: f32) {
+        self.room.insert(id.to_owned(), height);
+    }
+
+    /// The most `popup` grows to, or its height where it does not fit what
+    /// it holds.
+    pub fn height(&self, popup: &PopupConfig) -> f32 {
+        if !self.fits(popup) {
+            return popup.height;
+        }
+        { popup.widgets() }
+            .filter_map(|spec| self.room.get(&spec.widget).copied())
+            .fold(popup.height, f32::max)
     }
 
     /// Makes a click on the widget `widget` open `popup` wherever the
@@ -283,5 +304,22 @@ mod tests {
         assert!(registry.fits(&popup(&["calendar"], &["notifications"])));
         assert!(!registry.fits(&popup(&["calendar", "clipboard"], &[])));
         assert!(!registry.fits(&popup(&["calendar"], &["clipboard"])));
+    }
+
+    #[test]
+    fn a_widget_has_a_popup_grow_past_its_height_unless_another_fills_it() {
+        let mut registry = WidgetRegistry::default();
+        registry.fill("clipboard");
+        registry.give_room("media-controls", 240.);
+        let popup = |height: f32, content: &[&str]| PopupConfig {
+            height,
+            content: content.iter().map(|id| spec(id, None)).collect(),
+            ..toml::from_str("name = \"popup\"\nwidth = 1\nheight = 1").unwrap()
+        };
+        let height = |popup| registry.height(&popup);
+        assert_eq!(height(popup(164., &["media-controls"])), 240.);
+        assert_eq!(height(popup(500., &["media-controls"])), 500.);
+        assert_eq!(height(popup(164., &["calendar"])), 164.);
+        assert_eq!(height(popup(164., &["media-controls", "clipboard"])), 164.);
     }
 }

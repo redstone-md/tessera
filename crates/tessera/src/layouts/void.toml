@@ -42,7 +42,7 @@ content = ["settings"]
 [[popup]]
 name = "media"
 width = 320
-height = 164
+height = 240
 content = ["media-controls"]
 
 [[popup]]
