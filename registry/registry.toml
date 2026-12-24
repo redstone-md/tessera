@@ -67,11 +67,11 @@ preview_sha256 = "7220453563aeec202bc9ff592d497dfbd7a098d6467bb1f4c8731b557ffad5
 id = "crypto"
 name = "Crypto prices"
 description = "Prices of coins and their change over a day, from CoinGecko."
-version = "0.2.2"
+version = "0.2.3"
 manifest = "crypto/extension.toml"
 manifest_sha256 = "b810bd552d06c901441fe5f5cbb52a6b9cab57fb56e674925eabc92ba7a847a8"
 wasm = "crypto/extension.wasm"
-wasm_sha256 = "b094336a2ee5c68fff340017bdd1a9e2b23872abb5d9c5a570d37ac6f9c12347"
+wasm_sha256 = "7014b261255d4e03b56baa7f5279e9c79a50ee58acd0e1b3451b7747c5cd37db"
 preview = "crypto/icon.png"
 preview_sha256 = "d62f2d1c3afb1b911e9da2723e2372241516531c0520edf13e796b0827c2fc10"
 
