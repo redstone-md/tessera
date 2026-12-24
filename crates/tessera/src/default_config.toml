@@ -739,7 +739,9 @@
 #               true: the number of windows instead of the dots. Option
 #               show, "display", "all", "workspace" or "minimized": which
 #               windows get buttons. Option sort, "pinned", "opened" or
-#               "name". Option middle, "new" or "close": what the middle
+#               "name"; with "pinned", the default, buttons are dragged to
+#               another place, and pinned is rewritten in the new order.
+#               Option middle, "new" or "close": what the middle
 #               button does. Option wheel, true: the wheel over a button
 #               goes through its windows. Option reveal_on_attention,
 #               "while_flashing", "until_activated" or "never": when a

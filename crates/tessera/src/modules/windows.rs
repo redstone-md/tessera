@@ -8,9 +8,11 @@
 //! overlay icon and the buttons under its picture that its application
 //! gives the taskbar (as the shell of the session), marks a window that
 //! asks for attention, and has Windows fly a window that is minimized to
-//! it. A dock taller than wide lays its buttons out in a column.
+//! it. A dock taller than wide lays its buttons out in a column. A button
+//! is dragged to another place among the pinned ones or the others.
 //! Widget: `windows`.
 
+mod arrange;
 mod entries;
 mod keys;
 mod marks;
@@ -23,12 +25,13 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Bounds, Context, Entity, FocusHandle,
-    Global, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement, Pixels,
-    Render, ScrollDelta, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, WeakEntity, Window, canvas, div, img, px,
+    AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Bounds, Context, DragMoveEvent, Entity,
+    FocusHandle, Global, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement,
+    Pixels, Render, ScrollDelta, ScrollWheelEvent, SharedString, StatefulInteractiveElement,
+    Styled, Subscription, WeakEntity, Window, canvas, div, img, px, size,
 };
 
+use self::arrange::{DRAGGED_OPACITY, DockDrag, Dragged, Ghost};
 use self::entries::{StartAnother, is_files};
 use self::marks::Edge;
 use self::options::{Candidate, DockOptions, Grouping, Layout, Middle, Reveal, Side, SortKey};
@@ -332,11 +335,15 @@ struct DockItem {
     more: Spring,
     /// 0 while absent, 1 when fully shown.
     presence: Spring,
+    /// How many places the button is from its own, while it makes way for
+    /// one that is dragged.
+    slide: Spring,
     /// 1 while the window is the foreground window.
     active: Spring,
     interaction: Interaction,
     /// Where the button is in its surface, once it has been drawn: where
-    /// its preview opens and where its windows minimize to.
+    /// its preview opens and where its windows minimize to. One that
+    /// slides counts as in its place already.
     bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// The window is gone and its button is shrinking away.
     leaving: bool,
@@ -502,6 +509,8 @@ enum Deed {
 #[derive(Default)]
 pub struct Docks {
     lists: Vec<WeakEntity<WindowList>>,
+    /// Whether an order of the pinned applications is being written.
+    saving: bool,
 }
 
 impl Global for Docks {}
@@ -607,6 +616,8 @@ struct Look {
     counter: bool,
     middle: Middle,
     wheel: bool,
+    /// Whether the buttons can be dragged to another place.
+    arranges: bool,
     /// How far the segments of progress and the pulses of attention are.
     travel: f32,
     pulse: f32,
@@ -647,6 +658,8 @@ struct WindowList {
     /// Whether the list has the surfaces that hide on its display shown,
     /// for a window that asks for attention.
     revealing: bool,
+    /// The button that is dragged.
+    dragged: Option<Dragged>,
 }
 
 impl WindowList {
@@ -738,6 +751,7 @@ impl WindowList {
             blur: None,
             born: Instant::now(),
             revealing: false,
+            dragged: None,
         };
         for (index, pin) in pins.into_iter().enumerate() {
             list.add(Some(pin), Some(index), None, Vec::new(), cx);
@@ -837,6 +851,14 @@ impl WindowList {
         }
     }
 
+    /// The button `key` was clicked.
+    fn clicked(&mut self, key: usize, cx: &mut Context<Self>) {
+        Previews::close(cx);
+        Menus::close(cx);
+        self.press(key, cx);
+        self.keyboard = None;
+    }
+
     /// Starts another window of the application of the button `key`.
     fn start_another(&self, key: usize, cx: &mut App) {
         if let Some(item) = self.item(key) {
@@ -900,6 +922,7 @@ impl WindowList {
             running: Spring::new(motion.spatial, 0.),
             more: Spring::new(motion.spatial, 0.),
             presence,
+            slide: Spring::new(motion.spatial, 0.),
             active: Spring::new(motion.spatial, 0.),
             interaction: Interaction::new(&motion),
             bounds: Rc::default(),
@@ -1018,6 +1041,10 @@ impl WindowList {
         };
         if menu {
             self.menu(at, window, cx);
+            return;
+        }
+        if held.control && matches!(key, "left" | "up" | "right" | "down") {
+            self.step(at, matches!(key, "right" | "down"), cx);
             return;
         }
         match pick {
@@ -1339,6 +1366,7 @@ impl WindowList {
         icon: Icon,
         look: Look,
         focused: bool,
+        dragged: bool,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -1353,8 +1381,6 @@ impl WindowList {
         let waiting = item.waiting;
         let state = item.interaction.state(window);
         let key = item.key;
-        let ids = item.ids();
-        let shortcut = item.pin.as_ref().map(|pin| pin.shortcut.clone());
         // What the middle button starts: the pinned application, or the
         // program of the window in front, as `New window` of the menu does.
         let another = StartAnother::of(item);
@@ -1372,7 +1398,11 @@ impl WindowList {
             Layout::Row => width,
             Layout::Column { .. } => theme.dock.item_size,
         };
-        let closing = ids.clone();
+        // The slot includes the spacing between buttons, so that a button
+        // that comes or goes moves its neighbors smoothly.
+        let slot = length + theme.spacing.tiny;
+        let slid = arrange::offset(look.layout, item.slide.value(window), slot);
+        let closing = item.ids();
         let button = div()
             .id(("dock-item", key))
             .relative()
@@ -1400,19 +1430,11 @@ impl WindowList {
                     }
                 }
             })
-            .on_click(cx.listener(move |this, _, _, cx| {
-                Previews::close(cx);
-                Menus::close(cx);
-                match &shortcut {
-                    Some(shortcut) if ids.is_empty() => shortcut.launch(),
-                    _ => switch_to(&ids, cx),
-                }
-                this.keyboard = None;
-            }))
+            .on_click(cx.listener(move |this, _, _, cx| this.clicked(key, cx)))
             .child({
                 let bounds = item.bounds.clone();
                 let measure = move |seen: Bounds<Pixels>, _: &mut Window, _: &mut App| {
-                    bounds.set(Some(seen));
+                    bounds.set(Some(seen - slid));
                 };
                 canvas(measure, |_, (), _, _| {}).absolute().size_full()
             });
@@ -1420,6 +1442,25 @@ impl WindowList {
             true => button.on_scroll_wheel(cx.listener(move |this, event, _, _| {
                 this.wheel(key, event);
             })),
+            false => button,
+        };
+        let button = match look.arranges {
+            true => {
+                let list = cx.weak_entity();
+                let icon = icon.clone();
+                let inset = look.labelled.map(|_| theme.spacing.small);
+                button.on_drag(DockDrag, move |_, _, window, cx| {
+                    let point = window.mouse_position();
+                    list.update(cx, |list, cx| list.lift(key, point, cx)).ok();
+                    let icon = icon.clone();
+                    cx.new(|_| Ghost {
+                        icon,
+                        icon_size: theme.dock.icon_size,
+                        button: size(width, theme.dock.item_size),
+                        inset,
+                    })
+                })
+            }
             false => button,
         };
         let shown_icon = match icon {
@@ -1490,15 +1531,15 @@ impl WindowList {
             move |this, hovered, window, cx| this.preview(key, hovered, window, cx),
         );
 
-        // The slot includes the spacing between buttons, so that a button
-        // that comes or goes moves its neighbors smoothly.
-        let slot = length + theme.spacing.tiny;
         let slot_div = div()
+            .relative()
+            .left(slid.x)
+            .top(slid.y)
             .flex()
             .items_center()
             .justify_center()
             .overflow_hidden()
-            .opacity(presence.clamp(0., 1.));
+            .opacity(presence.clamp(0., 1.) * if dragged { DRAGGED_OPACITY } else { 1. });
         match look.layout {
             Layout::Row => slot_div.w(slot * presence.max(0.)).h(theme.dock.item_size),
             Layout::Column { .. } => slot_div.h(slot * presence.max(0.)).w(width),
@@ -1675,6 +1716,7 @@ impl FocusRing for gpui::Stateful<gpui::Div> {
 impl Render for WindowList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
+        self.end_lost_drag(cx);
         self.surface = Some(window.window_handle());
         self.layout = Self::layout_of(window, cx);
         let since = self.born.elapsed();
@@ -1705,6 +1747,7 @@ impl Render for WindowList {
             counter: self.options.counter,
             middle: self.options.middle,
             wheel: self.options.wheel,
+            arranges: self.can_arrange(),
             travel: marks::phase(since, marks::TRAVEL),
             pulse: marks::pulse(marks::phase(since, marks::PULSE)),
         };
@@ -1714,6 +1757,7 @@ impl Render for WindowList {
             self.tell_minimize_targets(frame, window.scale_factor());
         }
         let keyboard = self.keyboard;
+        let dragged = self.dragged.as_ref().map(|dragged| dragged.key);
         let items = &mut self.items;
         let elements: Vec<AnyElement> = items
             .iter_mut()
@@ -1728,7 +1772,8 @@ impl Render for WindowList {
                     (None, None) => None,
                 };
                 let focused = keyboard == Some(item.key);
-                Self::render_item(item, icon, look, focused, window, cx)
+                let dragged = dragged == Some(item.key);
+                Self::render_item(item, icon, look, focused, dragged, window, cx)
             })
             .collect();
         // A button that has finished leaving was just drawn at no width;
@@ -1752,6 +1797,16 @@ impl Render for WindowList {
             .id("dock")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event, window, cx| this.key_down(event, window, cx)))
+            .on_drag_move(
+                cx.listener(|this, event: &DragMoveEvent<DockDrag>, window, cx| {
+                    this.drag_to(&event.event, window, cx);
+                }),
+            )
+            .on_drop(cx.listener(|this, _: &DockDrag, _, cx| this.let_go(cx)))
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.let_go(cx)),
+            )
             .flex()
             .items_center()
             .rounded(theme.shape.large)

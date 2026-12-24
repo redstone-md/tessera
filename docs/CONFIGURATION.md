@@ -834,7 +834,7 @@ center = [{ widget = "windows", start = "launcher", group = "never", labels = tr
 | `labels` | `false` (default), `true` | Each button shows the title of its window beside the icon, four buttons wide. In a column the titles show only where the dock is at least two and a half buttons wide. |
 | `counter` | `false` (default), `true` | The number of windows beside the dot instead of up to two more dots. |
 | `show` | `display` (default), `all`, `workspace`, `minimized` | Which windows get buttons: those of the dock's display, those of every display (as `all_displays = true`), those of the workspace shown, or only the minimized ones of the dock's display. Windows of other workspaces are hidden or cloaked and never listed; `workspace` reads Tessera's own workspaces and lists every display's windows where Windows' virtual desktops are in use. |
-| `sort` | `pinned` (default), `opened`, `name` | The order of the buttons: the pinned applications first and then the others as they opened, every application as it opened its first window (pinned ones that do not run after them), or by the name of the application. |
+| `sort` | `pinned` (default), `opened`, `name` | The order of the buttons: the pinned applications first and then the others as they opened, every application as it opened its first window (pinned ones that do not run after them), or by the name of the application. Buttons can be dragged to another place with `pinned` only: the pinned ones among themselves, which rewrites `pinned`, and the others among themselves until the dock is built anew. |
 | `middle` | `new` (default), `close` | What a click with the middle button does: start another window, or close the windows of the button. |
 | `wheel` | `false` (default), `true` | The wheel over a button goes through its windows, bringing each forward. |
 | `reveal_on_attention` | `while_flashing` (default), `until_activated`, `never` | When a dock that hides is shown because a window of its display asks for attention: while the window flashes, until it is activated, or never. The other surfaces that hide on that display are shown with it. |
@@ -853,7 +853,7 @@ The keys of the dock are bound where `windows_keys` is on, as the taskbar binds 
 | `dock-new` (arg `1` to `9`) | Win+Shift+1 to Win+Shift+9 | Starts another window of that button's application. |
 | `dock-cycle` (arg `1` to `9`) | Win+Ctrl+1 to Win+Ctrl+9 | Brings the next window of that button forward. |
 | `dock-menu` (arg `1` to `9`) | Win+Alt+1 to Win+Alt+9 | Opens the menu of that button. |
-| `dock-focus` | Win+T | Puts the keyboard on the dock: the arrows go from button to button, Enter does what a click does, a digit presses that button, the Menu key or Shift+F10 opens the menu, Esc gives the keyboard back. |
+| `dock-focus` | Win+T | Puts the keyboard on the dock: the arrows go from button to button, with Ctrl held they move the button to another place as dragging it does, Enter does what a click does, a digit presses that button, the Menu key or Shift+F10 opens the menu, Esc gives the keyboard back. |
 
 The numbers count the buttons of the dock on the display the pointer is on, or else of the first dock.
 ## The notification area
