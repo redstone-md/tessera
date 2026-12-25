@@ -1048,12 +1048,16 @@ mod tests {
             }),
             ..playing("Song", "Band")
         };
+        // Viewed already, the player does not ask Windows for its sessions,
+        // which would take the place of these.
+        let viewers = Rc::new(());
+        let _viewing = viewers.clone();
         let (_, cx) = cx.add_window_view(|_, cx| {
             let player = cx.new(|_| Player {
                 now: Some(now),
                 sessions: vec![session("One.exe"), session("Two.exe")],
                 chosen: None,
-                viewers: Rc::default(),
+                viewers,
                 cover: None,
                 error: None,
             });
