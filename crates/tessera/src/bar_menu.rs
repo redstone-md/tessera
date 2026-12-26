@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Tessera contributors.
 
 //! The menu a click with the right button opens on a bar, as the panels of
-//! KDE Plasma and the toolbar of Seelen UI have one: on a widget it moves
-//! the widget to another slot, takes it out, or adds another; on the bar
+//! KDE Plasma and the toolbar of Seelen UI have one: on a widget it gives
+//! the choices the settings have for it, moves the widget to another slot,
+//! takes it out, or adds another; on the bar
 //! itself it changes the edge, the thickness, the hiding, the length and
 //! the displays of the bar, adds a bar at a free edge or removes this one.
 //! Every change is written to the configuration file, which the shell then
@@ -17,7 +18,7 @@ use crate::config::{Config, SurfaceConfig};
 use crate::i18n::Language;
 use crate::menu::{MenuEntry, Menus};
 use crate::module::WidgetRegistry;
-use crate::modules::Settings;
+use crate::modules::{Settings, widget_choices};
 use crate::panel::{Arranging, rewrite};
 use crate::popup::PopupAnchor;
 use crate::shell::{KnownDisplays, Shell};
@@ -64,8 +65,10 @@ impl BarMenu {
                 name,
                 editable,
             } => {
+                let choices = Self::choices(&name, &config, language);
                 entries.push(MenuEntry::heading(name));
                 if editable {
+                    entries.extend(choices);
                     entries.extend(Self::moves(place, language));
                     entries.push(MenuEntry::new(
                         ICON_REMOVE,
@@ -108,6 +111,28 @@ impl BarMenu {
                     let widget = widget.clone();
                     later(cx, move |file| file.add(surface, slot, &widget));
                 })
+            })
+            .collect()
+    }
+
+    /// The choices the settings have for the widgets `name`, each a list
+    /// of its answers. As in the settings, an answer goes to every widget
+    /// of that name.
+    fn choices(name: &SharedString, config: &Config, language: Language) -> Vec<MenuEntry> {
+        { widget_choices(name, config, language).into_iter() }
+            .map(|choice| {
+                let key = choice.key;
+                let answers = { choice.answers.into_iter() }
+                    .map(|answer| {
+                        let (name, value) = (name.clone(), answer.value);
+                        MenuEntry::new(ICON_NONE, answer.label, move |cx| {
+                            let (name, value) = (name.clone(), value.clone());
+                            later(cx, move |file| file.set_option(&name, key, value));
+                        })
+                        .checked(answer.chosen)
+                    })
+                    .collect();
+                MenuEntry::submenu(ICON_SETTINGS, language.say(choice.title), answers)
             })
             .collect()
     }
