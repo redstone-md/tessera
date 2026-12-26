@@ -34,8 +34,17 @@ use crate::surface::bar_theme;
 use crate::theme::{Ground, Theme};
 use crate::ui::{centered_row, icon, layer_share};
 
-/// How much the width of a slot changes before the row is laid out anew.
-const FIT_SLACK: Pixels = px(0.5);
+/// How many physical pixels shorter than it was a widget is drawn before
+/// it counts as shorter. GPUI rounds both ends of an element to whole
+/// pixels, so the same widget is a pixel longer or shorter by where it
+/// stands; were the row laid out by that, it would move, be rounded
+/// otherwise and move back, without end.
+const ROUNDING: f32 = 1.5;
+
+/// The room a widget set aside is laid out in, past the start of the
+/// surface: more than any widget takes, so that it is as long there as it
+/// would be in its slot.
+const ASIDE_ROOM: Pixels = px(10_000.);
 
 const ICON_ADD: &str = "\u{e710}";
 const ICON_DONE: &str = "\u{e73e}";
@@ -54,6 +63,35 @@ fn lead_of(wide: [Pixels; 3], room: Pixels, gap: Pixels) -> Option<Pixels> {
     let middle = (room - center) / 2. - gap;
     let before_end = room - end - center - gap * 2.;
     Some(middle.min(before_end).max(start))
+}
+
+/// The length a widget counts with that counted with `before` and is now
+/// drawn `seen` long, where a physical pixel is `pixel` long: the longer
+/// one while the two differ by no more than rounding.
+fn steady(before: Option<Pixels>, seen: Pixels, pixel: Pixels) -> Pixels {
+    match before {
+        Some(before) if seen <= before && before - seen <= pixel * ROUNDING => before,
+        _ => seen,
+    }
+}
+
+/// Which of the widgets as long as `long` says, the one nearest to the
+/// edge of the display first, stand in `room` with `gap` between them, and
+/// how long they are together. One that does not fit is passed over, and
+/// a shorter one after it may still stand.
+fn fitting(long: impl Iterator<Item = Pixels>, room: Pixels, gap: Pixels) -> (Vec<bool>, Pixels) {
+    let mut taken: Option<Pixels> = None;
+    let stands = long
+        .map(|long| {
+            let with = taken.map_or(long, |taken| taken + gap + long);
+            let fits = with <= room;
+            if fits {
+                taken = Some(with);
+            }
+            fits
+        })
+        .collect();
+    (stands, taken.unwrap_or_default())
 }
 
 /// The smallest a widget is while the widgets are arranged, so that one
@@ -153,6 +191,11 @@ struct Placed {
     interaction: Interaction,
     /// Where the widget is in its surface, once it has been drawn.
     bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// How long it is along the surface, as [`steady`] counts it, once it
+    /// has been drawn.
+    length: Rc<Cell<Option<Pixels>>>,
+    /// Whether the surface has no room for it now, so that it is not seen.
+    aside: bool,
     /// How far the field has come in that a widget of a flat bar gets
     /// where the desktop under it leaves its text unread.
     field: Spring,
@@ -300,6 +343,8 @@ impl Panel {
                         flexible: is_flexible(spec),
                         interaction: Interaction::new(&motion),
                         bounds: Rc::default(),
+                        length: Rc::default(),
+                        aside: false,
                         field: Spring::new(motion.effects, 0.),
                     })
                 })
@@ -452,11 +497,11 @@ impl Panel {
     }
 
     /// The middle of the first widget that opens the popup `name`, if
-    /// there is one and it has been drawn.
+    /// there is one, it has been drawn and the surface has room for it.
     pub fn popup_center(&self, name: &str) -> Option<Point<Pixels>> {
         let mut placed = self.slots.iter().flatten();
         let bounds = placed
-            .find(|placed| placed.popup.as_deref() == Some(name))?
+            .find(|placed| !placed.aside && placed.popup.as_deref() == Some(name))?
             .bounds
             .get()?;
         Some(bounds.center())
@@ -473,7 +518,8 @@ impl Panel {
 
     /// The widget at `index` of `slot`. One that opens a popup is wrapped in
     /// a button with a state layer over it; on a flat bar that is kept
-    /// readable each has its field under it.
+    /// readable each has its field under it. One the surface has no room
+    /// for is laid out out of sight.
     fn widget(
         &mut self,
         slot: usize,
@@ -483,21 +529,48 @@ impl Panel {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let vertical = self.vertical();
+        let edge = self.edge;
         let placed = &mut self.slots[slot][index];
         let plain = PLAIN.contains(&placed.name.as_ref());
-        let seen = placed.bounds.clone();
-        let measure = move |bounds: Bounds<Pixels>, _: &mut Window, _: &mut App| {
+        let (seen, length) = (placed.bounds.clone(), placed.length.clone());
+        // How long the widgets are decides how the row is laid out, so a
+        // length that changed has the row drawn again.
+        let measure = move |bounds: Bounds<Pixels>, window: &mut Window, _: &mut App| {
             seen.set(Some(bounds));
+            let long = edge.along_of(bounds.size.width, bounds.size.height);
+            let before = length.get();
+            let now = steady(before, long, px(1. / window.scale_factor()));
+            if before != Some(now) {
+                length.set(Some(now));
+                window.request_animation_frame();
+            }
         };
-        if plain && placed.popup.is_none() {
-            return Self::plain(placed, measure, vertical);
-        }
-        let field = Self::field(placed, self.ground.as_ref(), theme, window);
-        let element = Self::button(placed, field, measure, slot, index, theme, window, cx);
-        match vertical && !plain {
-            true => Self::cell(element, placed.bounds.get(), theme, window),
+        let element = if plain && placed.popup.is_none() {
+            Self::plain(placed, measure, vertical)
+        } else {
+            let field = Self::field(placed, self.ground.as_ref(), theme, window);
+            let element = Self::button(placed, field, measure, slot, index, theme, window, cx);
+            match vertical && !plain {
+                true => Self::cell(element, placed.bounds.get(), theme, window),
+                false => element,
+            }
+        };
+        match placed.aside {
+            true => Self::out_of_sight(element, vertical),
             false => element,
         }
+    }
+
+    /// `element`, a widget the surface has no room for: it takes none in
+    /// its slot and is not painted, but is still laid out, past the start
+    /// of the surface, so that its length is known when there is room.
+    fn out_of_sight(element: AnyElement, vertical: bool) -> AnyElement {
+        let room = div().absolute().invisible().flex().items_center();
+        let room = match vertical {
+            true => room.flex_col().top(-ASIDE_ROOM).h(ASIDE_ROOM).w_full(),
+            false => room.left(-ASIDE_ROOM).w(ASIDE_ROOM).h_full(),
+        };
+        room.child(element).into_any_element()
     }
 
     /// The plain widget `placed`, with no field nor button: in a box that
@@ -1020,19 +1093,9 @@ impl Panel {
         let widgets: Vec<AnyElement> = (0..self.slots[slot].len())
             .map(|index| self.widget(slot, index, theme, window, cx))
             .collect();
-        // How long the slot is decides how the row is laid out, so a
-        // length that changed has the row drawn again.
         let seen = self.places[slot].clone();
-        let edge = self.edge;
-        let measure = move |bounds: Bounds<Pixels>, window: &mut Window, _: &mut App| {
-            let before = seen.replace(Some(bounds));
-            let long =
-                |bounds: Bounds<Pixels>| edge.along_of(bounds.size.width, bounds.size.height);
-            let changed =
-                before.is_none_or(|before| (long(before) - long(bounds)).abs() > FIT_SLACK);
-            if changed {
-                window.request_animation_frame();
-            }
+        let measure = move |bounds: Bounds<Pixels>, _: &mut Window, _: &mut App| {
+            seen.set(Some(bounds));
         };
         self.line_of(slot, theme)
             .children(widgets)
@@ -1059,23 +1122,32 @@ impl Panel {
         }
     }
 
-    /// The length the first slot is given where the slots have no room to
-    /// keep the middle one in the middle of a surface `length` long; `None`
-    /// where they have.
-    fn lead(&self, theme: &Theme, length: Pixels) -> Option<Pixels> {
+    /// Fits the widgets into a surface `length` long: sets aside those of
+    /// the first and the last slot it has no room for, the first slot
+    /// being served before the last and each from the edge of the display
+    /// inwards. Returns the length the first slot is given where the slots
+    /// have no room to keep the middle one in the middle; `None` where
+    /// they have.
+    fn fit(&mut self, theme: &Theme, length: Pixels) -> Option<Pixels> {
         if self.flexible[0] || self.flexible[2] {
             // A side that takes its free room fills it; the middle stays.
             return None;
         }
-        let edge = self.edge;
-        let long = |slot: usize| {
-            let place: Option<Bounds<Pixels>> = self.places[slot].get();
-            place.map_or(px(0.), |place| {
-                edge.along_of(place.size.width, place.size.height)
-            })
-        };
-        let room = length - theme.spacing.small * 2.;
-        lead_of([long(0), long(1), long(2)], room, theme.spacing.small)
+        let gap = theme.spacing.small;
+        let room = length - gap * 2.;
+        let long = |placed: &Placed| placed.length.get().unwrap_or_default();
+        let [first, middle, last] = &mut self.slots;
+        let (_, center) = fitting(middle.iter().map(long), Pixels::MAX, gap);
+        let sides = room - center - gap * 2.;
+        let (stands, start) = fitting(first.iter().map(long), sides, gap);
+        for (placed, stands) in first.iter_mut().zip(stands) {
+            placed.aside = !stands;
+        }
+        let (stands, end) = fitting(last.iter().rev().map(long), sides - start, gap);
+        for (placed, stands) in last.iter_mut().rev().zip(stands) {
+            placed.aside = !stands;
+        }
+        lead_of([start, center, end], room, gap)
     }
 
     /// The three slots laid out along the surface, the middle one in the
@@ -1245,8 +1317,8 @@ impl Render for Panel {
             self.aim = None;
             (self.frame, self.visited, self.visitor) = (None, None, None);
             self.watch_ground(&theme, window, cx);
+            let lead = self.fit(&theme, length);
             let slots = [0, 1, 2].map(|slot| self.slot(slot, &theme, window, cx));
-            let lead = self.lead(&theme, length);
             return root.child(self.arranged_line(&theme, slots, lead));
         }
         // A drag that ended anywhere but over this surface is over too.
@@ -1328,5 +1400,32 @@ mod tests {
         // A wide first slot moves the middle one on by what it needs.
         let lead = lead_of([px(450.), px(200.), px(100.)], px(1000.), gap);
         assert_eq!(lead, Some(px(450.)));
+    }
+
+    #[test]
+    fn a_length_that_only_rounding_changes_stays() {
+        // At 125% a physical pixel is 0.8 long.
+        let pixel = px(0.8);
+        let mut length = None;
+        for seen in [px(100.), px(100.8), px(100.), px(100.8)] {
+            length = Some(steady(length, seen, pixel));
+        }
+        assert_eq!(length, Some(px(100.8)));
+        assert_eq!(steady(length, px(100.), pixel), px(100.8));
+        // More than rounding takes away is a shorter widget.
+        assert_eq!(steady(length, px(98.), pixel), px(98.));
+        assert_eq!(steady(length, px(0.), pixel), px(0.));
+    }
+
+    #[test]
+    fn a_widget_without_room_is_passed_over_whole() {
+        let gap = px(8.);
+        let long = [px(100.), px(260.), px(60.)];
+        let fit = |room| fitting(long.into_iter(), room, gap);
+        assert_eq!(fit(px(436.)), (vec![true, true, true], px(436.)));
+        // The long one goes; the short one after it still stands.
+        assert_eq!(fit(px(435.)), (vec![true, false, true], px(168.)));
+        assert_eq!(fit(px(100.)), (vec![true, false, false], px(100.)));
+        assert_eq!(fit(px(-5.)), (vec![false, false, false], px(0.)));
     }
 }
