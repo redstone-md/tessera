@@ -1137,8 +1137,15 @@ impl Panel {
         let room = length - gap * 2.;
         let long = |placed: &Placed| placed.length.get().unwrap_or_default();
         let [first, middle, last] = &mut self.slots;
-        let (_, center) = fitting(middle.iter().map(long), Pixels::MAX, gap);
-        let sides = room - center - gap * 2.;
+        let whole = |slot: &[Placed]| fitting(slot.iter().map(long), Pixels::MAX, gap).1;
+        let center = whole(middle);
+        // With the middle slot in the middle the slots need no gap between
+        // them, and every widget stands.
+        let crowded = lead_of([whole(first), center, whole(last)], room, gap).is_some();
+        let sides = match crowded {
+            true => room - center - gap * 2.,
+            false => Pixels::MAX,
+        };
         let (stands, start) = fitting(first.iter().map(long), sides, gap);
         for (placed, stands) in first.iter_mut().zip(stands) {
             placed.aside = !stands;
