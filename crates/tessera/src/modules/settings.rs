@@ -332,6 +332,54 @@ struct Setting {
     kind: Kind,
 }
 
+/// A choice the settings offer for a widget, for the menu of the widget
+/// on its bar to offer as well.
+pub struct WidgetChoice {
+    /// What is chosen, to be said in the language of the shell.
+    pub title: &'static str,
+    /// The option of the widget it is written to.
+    pub key: &'static str,
+    pub answers: Vec<WidgetAnswer>,
+}
+
+/// One answer of a [`WidgetChoice`].
+pub struct WidgetAnswer {
+    pub label: SharedString,
+    /// What is written; `None` takes the option out of the file.
+    pub value: Option<toml_edit::Value>,
+    pub chosen: bool,
+}
+
+/// The choices the settings offer for the widget `name`, with what
+/// `config` holds marked as chosen, said in `language`.
+pub fn widget_choices(name: &str, config: &Config, language: Language) -> Vec<WidgetChoice> {
+    { SETTINGS.iter() }
+        .filter(|setting| setting.shown.now(config))
+        .filter_map(|setting| {
+            let Target::Widget(widget, key) = setting.target else {
+                return None;
+            };
+            let offered = setting.kind.offered(language);
+            if widget != name || offered.is_empty() {
+                return None;
+            }
+            let current = config.option(widget, key);
+            let answers = { offered.into_iter() }
+                .map(|(label, answer)| WidgetAnswer {
+                    label,
+                    value: answer.value(),
+                    chosen: answer.is(current),
+                })
+                .collect();
+            Some(WidgetChoice {
+                title: setting.title,
+                key,
+                answers,
+            })
+        })
+        .collect()
+}
+
 /// What the settings of tiling depend on: tiling from the start.
 const TILING: Shown = Shown::While(|config| config.tiling.enabled);
 
@@ -2972,6 +3020,32 @@ mod tests {
         assert!(!Kind::is_on(tiled, left_alone, None));
         assert!(!Kind::is_on(tiled, left_alone, Some(&false.into())));
         assert!(Kind::is_on(tiled, left_alone, Some(&true.into())));
+    }
+
+    #[test]
+    fn a_widget_is_offered_the_choices_of_its_settings() {
+        let chosen = |text: &str| {
+            let config: Config = toml::from_str(text).unwrap();
+            let choices = widget_choices("network", &config, Language::English);
+            let [choice] = choices.as_slice() else {
+                panic!("the network has {} choices", choices.len());
+            };
+            assert_eq!(choice.key, "show");
+            { choice.answers.iter() }
+                .map(|answer| (answer.label.to_string(), answer.chosen))
+                .collect::<Vec<_>>()
+        };
+        let bar =
+            |widget: &str| format!("[[surface]]\nedge = \"top\"\nthickness = 48\nend = [{widget}]");
+        let answers = |name, icon| vec![("Name".to_owned(), name), ("Icon".to_owned(), icon)];
+        assert_eq!(chosen(&bar("\"network\"")), answers(true, false));
+        assert_eq!(
+            chosen(&bar("{ widget = \"network\", show = \"icon\" }")),
+            answers(false, true)
+        );
+        // A number is stepped in the settings alone.
+        let config: Config = toml::from_str(&bar("\"tray\"")).unwrap();
+        assert!(widget_choices("tray", &config, Language::English).is_empty());
     }
 
     #[test]
