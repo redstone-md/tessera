@@ -1423,8 +1423,9 @@ mod tests {
         let long = [px(100.), px(260.), px(60.)];
         let fit = |room| fitting(long.into_iter(), room, gap);
         assert_eq!(fit(px(436.)), (vec![true, true, true], px(436.)));
+        assert_eq!(fit(px(435.)), (vec![true, true, false], px(368.)));
         // The long one goes; the short one after it still stands.
-        assert_eq!(fit(px(435.)), (vec![true, false, true], px(168.)));
+        assert_eq!(fit(px(367.)), (vec![true, false, true], px(168.)));
         assert_eq!(fit(px(100.)), (vec![true, false, false], px(100.)));
         assert_eq!(fit(px(-5.)), (vec![false, false, false], px(0.)));
     }
