@@ -50,15 +50,16 @@ Tessera takes [Seelen UI](https://github.com/eythaann/Seelen-UI) as its function
 | Area | What you get |
 | --- | --- |
 | **Top bar & dock** | Floating pills or flat bars at the top or bottom of every display, auto-hide, game-aware hiding, drag-and-drop widget arrangement, pinned apps with notification badges and jump lists, window previews. |
-| **Launcher & Start** | Apps from the Start menu and the Store as tiles, files through the Windows Search index, settings pages; pinned apps and power actions. |
+| **Launcher & Start** | Six Start menus to choose from: pinned apps, two columns, categories, full screen or search only. Apps from the Start menu and the Store, files through the Windows Search index, settings pages, calculations and commands. |
 | **File manager** | A replacement for Explorer windows: details and tiles views, the Shell's own copy/move/delete, the shared clipboard of files, rename in place, properties, terminal here. [More below.](#file-manager) |
 | **Window management** | Floating by default; optional tiling (`master`, `columns`, `rows`, `grid`, `monocle`) with gaps and animated moves; focus and swap by direction; own workspaces or Windows virtual desktops with an overview. |
 | **Switcher** | Alt+Tab replacement with live window thumbnails. |
 | **Quick settings** | Wi‑Fi (join, password), VPN, Bluetooth, volume per app and device, microphone, brightness over DDC/CI, HDR, power plan, light/dark mode. |
 | **Status** | Clock and calendar, notification centre and banners, media controls with artwork, tray icons, CPU, memory, battery, disk and network meters, keyboard layout, Recycle Bin, updates. |
-| **Desktop** | Wallpapers (pictures, slideshows, video), desktop cards of widgets, volume flyout. |
+| **Desktop** | Six ready desktops that set bars, Start menu, widgets and theme in one click; cards with large and analog clocks, a greeting, a calendar and system rings; wallpapers (pictures, slideshows, video). |
 | **Customisation** | 31 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
+| **Updates** | Checks for releases, verifies the checksum, puts the new version in place and offers a restart; every step can be switched off. |
 | **Marketplace** | 16 plugins and 31 themes to install from registries, with pictures, checksums and a permission prompt. |
 
 ## File manager
@@ -67,7 +68,7 @@ Tessera takes [Seelen UI](https://github.com/eythaann/Seelen-UI) as its function
 
 Tessera has its own file manager, built to take over from Explorer windows entirely.
 
-- **Open it** with `Win+E` (bind `files = "~"` to any key), the `files` widget, `tessera files [folder]`, or any folder in the user menu and launcher.
+- **Open it** as the app **Tessera Files** from the Start menu, the search or the dock, with `Win+E` (one switch in **Settings → Files**), the `files` widget or `tessera files [folder]`; it can also take the folders other programs open.
 - **Navigate** with back and forward, clickable path steps or a typed path (`Ctrl+L`), a live filter (`Ctrl+F`), and places and drives at the side, each drive with a usage bar.
 - **Work with files** as in Explorer: open, cut/copy/paste (interoperates with Explorer's clipboard both ways), Recycle Bin or permanent delete, rename in place (`F2`), new folder (`Ctrl+Shift+N`), properties (`Alt+Enter`), open in terminal, show hidden files (`Ctrl+H`), several windows (`Ctrl+N`).
 - **Fast** on large folders: folders are read off the UI thread, only visible rows are drawn, icons are cached per file type and loaded a dozen per frame, and a folder is re-read only when Windows says it changed.
@@ -178,11 +179,13 @@ Write your own in any language that compiles to a WebAssembly component; [`exten
 
 ## Install
 
-1. Download `tessera-win64.zip` from the [latest release](https://github.com/redstone-md/tessera/releases) and unpack it anywhere.
-2. Run `tessera.exe`. The Windows taskbar hides while Tessera runs and comes back when it exits.
-3. Open the gear in the bar for **Settings**: pick an arrangement (`Tessera`, `Windows`, `macOS`, `Void`, `Side dock`, `Island`, `Focus`), a theme and a language.
+1. Run `tessera-setup.exe` from the [latest release](https://github.com/redstone-md/tessera/releases). It installs for your account, without administrator rights, and can start Tessera with Windows. It is not signed, so SmartScreen may ask first. Releases up to 0.6.2 have only the archive.
+2. The Windows taskbar hides while Tessera runs and comes back when it exits.
+3. Open the gear in the bar for **Settings**: pick a ready desktop under **Desktop**, or a bar arrangement, a Start menu, a theme and a language each on its own.
 
-To leave, use **Quit** at the bottom of the settings or run `tessera quit`. Requires Windows 11.
+Prefer no installer? Unpack `tessera-win64.zip` anywhere and run `tessera.exe`.
+
+Tessera looks for a newer release once a day and installs it for the next start; **Settings → General → Updates** changes that. To leave, use **Quit** at the bottom of the settings or run `tessera quit`; uninstall from the Windows settings. Requires Windows 11.
 
 ## Configure
 
@@ -225,7 +228,7 @@ rustup target add wasm32-unknown-unknown
 sh registry/update.sh
 ```
 
-Releases are built and published by CI only when a tag such as `v0.3.0` is pushed; the workflow checks formatting, lints, runs the tests and builds every plugin first.
+The installer is made by [Inno Setup 6](https://jrsoftware.org/isinfo.php) from [`packaging/tessera.iss`](packaging/tessera.iss), whose head says how. Releases are built and published by CI only when a tag such as `v0.3.0` is pushed; the workflow checks formatting, lints, runs the tests and builds every plugin first.
 
 ## Documentation
 

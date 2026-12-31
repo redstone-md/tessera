@@ -1,6 +1,6 @@
 # Configuration
 
-Everything a surface shows is a widget provided by a module. The compiled-in modules provide the widgets `clock`, `calendar`, `label`, `launcher`, `apps`, `power`, `notifications`, `settings`, `media`, `media-controls`, `network`, `connections`, `radio-switch`, `wifi`, `bluetooth`, `bluetooth-button`, `volume`, `volume-slider`, `microphone-slider`, `volume-mixer`, `audio-outputs`, `brightness`, `brightness-slider`, `cpu`, `memory`, `battery`, `disk`, `network-speed`, `files`, `command`, `tray`, `problems`, `problem-list`, `tiling`, `quit`, `user`, `profile`, `places`, `workspaces`, `overview`, `focused`, `keyboard`, `appearance`, `desktop`, `plan`, `hdr`, `trash`, `update`, `marketplace` and `windows`; extensions add more.
+Everything a surface shows is a widget provided by a module. The compiled-in modules provide the widgets `clock`, `calendar`, `label`, `launcher`, `apps`, `power`, `notifications`, `settings`, `media`, `media-controls`, `network`, `connections`, `radio-switch`, `wifi`, `bluetooth`, `bluetooth-button`, `volume`, `volume-slider`, `microphone-slider`, `volume-mixer`, `audio-outputs`, `brightness`, `brightness-slider`, `cpu`, `memory`, `battery`, `disk`, `network-speed`, `files`, `command`, `tray`, `problems`, `problem-list`, `tiling`, `quit`, `user`, `profile`, `places`, `workspaces`, `overview`, `focused`, `keyboard`, `appearance`, `desktop`, `plan`, `hdr`, `trash`, `update`, `large-clock`, `analog-clock`, `greeting`, `rings`, `marketplace` and `windows`; extensions add more.
 
 The layout is read from `%APPDATA%\tessera\config.toml`. It lists the surfaces — screen edge, thickness, all displays or only the primary one, and whether the surface slides away while the pointer is elsewhere (`hide = true`, or `hide = "overlap"` to do so only while a window lies in its place; it then reserves no screen space and comes back when the pointer reaches that edge of the display) — and the widgets in the start, center and end of each. A widget is written as its name, or as a table that adds options the widget understands (the clock takes a `format`, the calendar a `week_start`, a label an `icon` and a `text`, the tray a `limit` and whether it shows `tips`) and a `popup` to open when the widget is clicked. Popups are declared in the same file as a name, a size and a list of widgets, so any widget, including one from an extension, can open a popup or be placed in one. One popup is open at a time, and popups cannot be resized. Without that file the [built-in layout](../crates/tessera/src/default_config.toml) is used; it documents the format. A file that fails to parse is ignored as a whole, and an unknown widget name is skipped; both are reported on standard error, which only a debug build started from a terminal shows.
 
@@ -20,7 +20,7 @@ Whatever the theme, the colors that are read (text and icons, the accent, outlin
 
 `theme = "name"` in that file applies `%APPDATA%\tessera\themes\name.toml` over the built-in theme; the settings show it by the `name` the file gives, or else by the name of the file. Besides `seed` and `scheme`, a theme can replace single colors, as `#rrggbb` under `[colors]`, using the role names `surface_container` (panels), `surface_container_high` (the cards and rows on them; halfway between its neighbours where a theme gives one of those and not it), `surface_container_highest` (controls), `on_surface`, `on_surface_variant`, `outline`, `outline_variant`, `primary`, `on_primary`, `secondary_container`, `tertiary` and `error`. A role the theme does not set is derived from the seed; the tertiary palette lies a sixth of a turn round the hue circle from the seed and is less colorful; where no theme sets a seed, a light scheme is derived from the built-in seed and a dark one keeps the built-in colors. The error color is red for any seed. It can also replace lengths, in pixels: the corner radii under `[shape]` (`small`, `medium`, `large`, `full`), the distances under `[spacing]` (`tiny`, `small`, `medium`), and the measurements of the parts under `[bar]`, `[dock]`, `[calendar]`, `[slider]`, `[meter]` and `[launcher]`; the text under `[typography]` (`family`, the name of an installed font, `label_size` and `icon_size`; titles, captions and the smallest text are sized in proportion to `label_size`, none of them under 10 pixels); and the three springs every animation uses, `[motion.spatial]`, `[motion.spatial_fast]` and `[motion.effects]`, each with a `stiffness` from 20 to 5000 and a `damping_ratio` from 0.2 to 2, where 1 settles without overshoot and less bounces. A value outside what is usable is reported and left as built in; a key the theme format does not know makes the whole file unusable, which is reported too. The font of the icons cannot be replaced. `flat = true` under `[bar]` leaves out the fields behind the widgets of a bar, so that they stand on the wallpaper; what marks a state, such as the shown workspace, stays. [`themes/`](../themes) holds three themes to copy and start from, `expressive`, `compact` and `void`, whose comments name the keys; the registry of this repository offers them too. `void` is flat and goes with the arrangement `Void`: a thin top bar and a small dock, after the desktops of tiling window managers. Its bar starts with the `focused` widget, the name of the program whose window is in front (or the title of that window, with `show = "title"`). There is no widget for the weather, and nothing is drawn on the desktop. It was tried on a running shell on one display. `expressive` and `compact` were tried on a running shell, where the colors, corners, sizes and font changed as the files say; how their springs move was not compared by eye, and the reports about unusable values were tried only in tests.
 
-`language = "de"` in that file, or the choice under **General** in the settings, takes the texts from `%APPDATA%\tessera\languages\de.toml`, or, where that is absent, from `languages\de.toml` beside `tessera.exe`, where the download keeps them; any name of letters, digits, `-` and `_` other than the built-in `en` and `ru` names such a file. The file gives `name`, what the language calls itself, and under `[texts]` the English texts of Tessera with what they are in the language; a text it leaves out stays English. `months`, `months-of` (the months as they follow a day, where they differ), `short-months`, `weekdays` and `short-weekdays` (Monday first) are optional lists for the calendar and the clock. A file with an unknown key or a list of the wrong length is refused with a line in the log and Tessera speaks English. The files are looked for when the settings open and a changed file is read again when the layout is. [`languages/`](../languages) holds German (`de`), Spanish (`es`), French (`fr`) and Ukrainian (`uk`), each a template for others: a test keeps them in step with the texts Tessera has, but the wording was written by a machine and no native speaker has reviewed it. Tried once on a running shell with the files beside the program and none in the configuration directory: with `language = "uk"` the clock of the bar showed the date in Ukrainian; the other texts of those files were not looked at on screen. As with the built-in languages, what the widgets of the bars say stays English.
+`language = "de"` in that file, or the choice under **General** in the settings, takes the texts from `%APPDATA%\tessera\languages\de.toml`, or, where that is absent, from the languages compiled into `tessera.exe` (`de`, `es`, `fr` and `uk`), so that an updated program has the texts it was built with, and last from `languages\de.toml` beside `tessera.exe`; any name of letters, digits, `-` and `_` other than the built-in `en` and `ru` names such a file. The file gives `name`, what the language calls itself, and under `[texts]` the English texts of Tessera with what they are in the language; a text it leaves out stays English. `months`, `months-of` (the months as they follow a day, where they differ), `short-months`, `weekdays` and `short-weekdays` (Monday first) are optional lists for the calendar and the clock. A file with an unknown key or a list of the wrong length is refused with a line in the log and Tessera speaks English. The files are looked for when the settings open and a changed file is read again when the layout is. [`languages/`](../languages) holds German (`de`), Spanish (`es`), French (`fr`) and Ukrainian (`uk`), each a template for others: a test keeps them in step with the texts Tessera has, but the wording was written by a machine and no native speaker has reviewed it. Tried once on a running shell with the files beside the program and none in the configuration directory: with `language = "uk"` the clock of the bar showed the date in Ukrainian; the other texts of those files were not looked at on screen. As with the built-in languages, what the widgets of the bars say stays English.
 
 `theme_layers = ["dense", "round"]` stacks theme files over the base theme, in order, each applied over the result of those before it; `[theme_options.<theme name>]` holds the values of the settings a theme declares, `[theme_options.builtin]` those of the built-in theme, which declares an accent color, the scheme, corner roundness, density, font, the height of the bar fields and the dock size. The exact rule by which layers, overlays and values are applied, and the settings of each bundled theme, are in [THEMES.md](THEMES.md). The settings change all of it under **Themes**. An extension that declares its settings with `[[setting]]` entries in its manifest shows them under **Extensions**, where they are written to `[extension.<id>]` as by hand; a declared value that does not fit is reported and replaced by the declared default ([DECLARED-SETTINGS.md](DECLARED-SETTINGS.md)). When only settings of extensions change, the open popups, the extensions and their widgets stay as they are; a running extension is told of the new values at once and its widgets are drawn again.
 
@@ -242,7 +242,24 @@ media_keys = true        # the keys of the volume and of media work as with Expl
 
 As the shell, `[workspaces]` without `own` keeps four workspaces of Tessera's own, as the virtual desktops of Windows are part of Explorer.
 
+## Updates
+
+`[update]` says how Tessera looks for its own releases; what it then does is told in [FEATURES.md](FEATURES.md):
+
+```toml
+[update]
+check = true      # false: only when asked in the settings
+install = true    # false: only tell of a newer release
+previews = false  # true: releases that are previews count too
+hours = 24        # between two looks, at least 1
+# repository = "https://github.com/redstone-md/tessera"
+```
+
+A changed `[update]` counts at once. The options `repository`, `hours`, `previews` and `install` the widget `update` had before do nothing any more and are reported.
+
 ## Startup programs
+
+**Start Tessera with Windows** at the top of **Startup apps** in the settings writes the value `Tessera` of the user's `Run`, as the installer does; where Task Manager has switched it off, the switch is off, and turning it on turns it on there as well.
 
 When Tessera is the shell of the session, it starts what Explorer would start at sign-in, once per session, a moment after the bars are up; beside Explorer it starts nothing, as Explorer does it. `[startup]` changes that:
 
@@ -257,6 +274,43 @@ packaged = true       # false: the startup tasks of Store apps do not start
 What starts, in this order: the components of Active Setup that the machine has in a newer version than the user (each waited for, a minute at most); `RunOnce` of the machine, 64-bit and then 32-bit, each waited for, only where Tessera may delete its values (it usually may not, and it then reports how many it left); `Policies\Explorer\Run` and `Run` of the machine, its 32-bit `Run`, then those of the user; the Startup folders of all users and of the user; `RunOnce` of the user; the startup tasks of Store apps. A value of `RunOnce` is deleted before its program runs, or after it when its name starts with `!`; in Safe Mode only those whose name starts with `*` run. A session counts as started once a volatile key named by the session and the logon is made under `HKCU\Software\Tessera\Startup`, so a Tessera that restarts in the same session starts nothing again; Windows deletes that key at sign-out. A Tessera run as administrator, with the full token of an administrator who also has a filtered one, starts nothing and makes no such key, so that the programs of the session never get that token. `[startup]` changed while Tessera runs counts at once: `run = true` then starts the programs if they did not start yet in this session, and `run = false` before the delay is over keeps them from starting.
 
 The widget `startup`, made for a popup or a card, lists the programs that start with every sign-in (not those of Active Setup and `RunOnce`) by name, as Task Manager does: each with the icon and the description of the file that starts, or else the name of its entry, the publisher its file or package names (a shortcut of a Startup folder has none), and a switch; where it is written down and its command are told when the pointer rests on it, or when Tab puts the keyboard on its switch. The settings show the same list in a part of its own, **Startup apps**. A switch writes what Task Manager writes, in `Explorer\StartupApproved` (`Run`, `Run32`, `StartupFolder`) of the program's own hive, which Explorer and Tessera both honour. For a program of all users, Windows lets only an administrator write the machine's choice; where it refuses, switching the program off marks it off for this user alone in `HKCU\Software\Tessera\StartupApproved`, which Tessera alone reads (Explorer, as the shell, still starts it), and switching it back on removes that mark, or says it needs an administrator where the machine's choice is off. A program a policy starts has no switch. The switch of a Store app writes the state Windows keeps for its startup task.
+
+## The Start menu
+
+The Start menu is the popup `launcher`. **General** in the settings replaces it with one of six; by hand, these options of its widget `launcher` make most of the difference:
+
+```toml
+[[popup]]
+name = "launcher"
+width = 660
+height = 700
+content = [
+    { widget = "launcher", view = "home", pinned = ["Tessera Files"] },
+    { widget = "power", account = true },   # the account beside the power buttons
+]
+```
+
+`view` is `"all"`, `"list"`, `"favorites"`, `"categories"` or `"home"`; `tiles = "large"` draws larger tiles; `pinned` holds the pinned applications where the popup has no widget `apps`. The files of the six are in [`layouts/start`](../crates/tessera/src/layouts/start).
+
+## Cards and ready desktops
+
+```toml
+[[card]]
+corner = "center"
+y = -160
+width = 520
+height = 190
+panel = false      # no panel: the widgets stand on the wallpaper
+content = [{ widget = "large-clock", size = 96, on_wallpaper = true }]
+
+[[card]]
+corner = "top-right"
+width = 440
+height = 150
+content = [{ widget = "rings", show = ["cpu", "memory", "disk"] }]
+```
+
+The [default configuration](../crates/tessera/src/default_config.toml) lists the options of the widgets for cards. A ready desktop, chosen under **Desktop** in the settings, writes the surfaces, the popup `launcher`, the cards and `theme` of this file; the sets of cards are in [`layouts/desk`](../crates/tessera/src/layouts/desk).
 
 ## The launcher and its runners
 
