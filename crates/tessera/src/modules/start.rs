@@ -28,7 +28,7 @@ use crate::platform::{PowerAction, PowerChoices, Shortcut};
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{icon, state_layer, state_layer_of};
+use crate::ui::{absent, icon, state_layer, state_layer_of};
 
 pub use menu::{AppMenu, ItemKind, MenuSlot, Remover};
 
@@ -305,7 +305,7 @@ impl Render for Apps {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let names = self.pins.read(cx).names.clone();
         if names.is_empty() {
-            return div().flex_none();
+            return absent();
         }
         let mut tiles = Vec::new();
         for (index, name) in names.iter().enumerate() {

@@ -57,6 +57,12 @@ pub fn release_hover(window: &Window) {
 /// How strong the line round what floats over the desktop is.
 const OUTLINE_STRENGTH: f32 = 0.7;
 
+/// What a widget of a popup is while it has nothing to show: it takes no
+/// room and, being out of the flow, no gap between its neighbors either.
+pub fn absent() -> Div {
+    div().absolute()
+}
+
 /// A thin line round a floating surface with corners of `radius`, to be its
 /// last child: it keeps the surface apart from a dark window under it.
 pub fn outline_ring(theme: &Theme, radius: Pixels) -> Div {

@@ -43,6 +43,9 @@ const ICON_BACK: &str = "\u{e72b}";
 const ICON_CHECKED: &str = "\u{e73e}";
 
 /// How large the picture of an entry is, in parts of the size of its text.
+///
+/// It is the room every line has for its picture or glyph as well, so that
+/// the labels stand under one another, whatever is before them.
 const PICTURE_SIZE: f32 = 1.25;
 
 /// What an entry does when it is chosen.
@@ -257,17 +260,14 @@ fn width_of<'a>(lines: impl IntoIterator<Item = Option<&'a MenuEntry>>, cx: &App
         |glyph: &str| advance_width(glyph, typography.icon_family, FontWeight::NORMAL, size, cx);
     let gap = theme.spacing.medium;
     let line = |entry: Option<&MenuEntry>| {
-        let (lead, text) = face(entry, language);
+        let (_, text) = face(entry, language);
+        let lead = size * PICTURE_SIZE;
         let Some(entry) = entry else {
-            return glyph(lead) + gap + label(&text, FontWeight::NORMAL);
+            return lead + gap + label(&text, FontWeight::NORMAL);
         };
         if let Deed::Name = entry.deed {
             return label(&text, STRONG);
         }
-        let lead = match entry.picture {
-            Some(_) => size * PICTURE_SIZE,
-            None => glyph(lead),
-        };
         let ends = { entry.trailing() }
             .into_iter()
             .chain(entry.aside.as_ref().map(|(glyph, _)| *glyph));
@@ -438,10 +438,7 @@ impl MenuView {
             None => row.on_click(cx.listener(|this, _, window, cx| this.go(None, window, cx))),
         };
         let lead = match entry.and_then(|entry| entry.picture.clone()) {
-            Some(picture) => img(picture)
-                .size(theme.typography.label_size * PICTURE_SIZE)
-                .flex_none()
-                .into_any_element(),
+            Some(picture) => img(picture).size_full().into_any_element(),
             None => icon(theme, glyph)
                 .text_size(theme.typography.label_size)
                 .text_color(theme.colors.on_surface_variant)
@@ -463,6 +460,13 @@ impl MenuView {
                         .text_color(theme.colors.on_surface_variant),
                 )
         });
+        let lead = div()
+            .size(theme.typography.label_size * PICTURE_SIZE)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(lead);
         let row = row
             .child(lead)
             .child(div().flex_1().min_w_0().child(one_line(label)))

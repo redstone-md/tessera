@@ -33,8 +33,8 @@ use crate::motion::{Interaction, Spring, staggered};
 use crate::platform::{AppSound, AudioDevice, AudioOutput, Shortcut, spatial_sound, wheel_lines};
 use crate::theme::Theme;
 use crate::ui::{
-    ROW_HEIGHT, STRONG, Slider, icon, list_min_height, list_row, list_title, one_line, pill,
-    state_layer,
+    ROW_HEIGHT, STRONG, Slider, absent, icon, list_min_height, list_row, list_title, one_line,
+    pill, state_layer,
 };
 
 /// How often changes made outside Tessera are picked up.
@@ -787,7 +787,9 @@ impl Render for LevelControl {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
         let Some(level) = self.level(cx) else {
+            // In line with the titles of the lists under it.
             return div()
+                .px(theme.spacing.small)
                 .text_color(theme.colors.on_surface_variant)
                 .children(self.channel.absence().map(|text| language.say(text)))
                 .into_any_element();
@@ -1190,7 +1192,7 @@ impl Render for SpatialSound {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let Some(on) = self.on else {
-            return div().into_any_element();
+            return absent().into_any_element();
         };
         let language = Language::of(cx);
         let note = language.say(if on { "On" } else { "Off" });

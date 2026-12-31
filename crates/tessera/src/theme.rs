@@ -430,9 +430,12 @@ impl Global for Theme {}
 
 impl Theme {
     /// The corners of a card laid on a floating panel, at the panel's
-    /// padding from its edge, as the cards of the settings are.
+    /// padding from its edge, as the cards of the settings are. Where the
+    /// padding is about as deep as the curve of the panel the card is as
+    /// round as small things are, but never rounder than the panel.
     pub fn card_radius(&self) -> Pixels {
-        Shape::within(self.shape.large, self.spacing.medium)
+        let panel = self.shape.large;
+        Shape::within(panel, self.spacing.medium).max(self.shape.small.min(panel))
     }
 
     /// The corners of a surface laid inside a card, at the card's padding
@@ -1237,13 +1240,15 @@ mod tests {
     }
 
     #[test]
-    fn a_surface_in_a_card_is_square_only_where_the_card_is() {
+    fn cards_are_square_only_where_small_things_or_the_panel_are() {
         let mut theme = Theme::default();
         assert_eq!(theme.card_radius(), px(12.));
         assert_eq!(theme.in_card_radius(), theme.shape.small);
-        theme.shape.large = px(20.);
-        assert_eq!(theme.in_card_radius(), px(4.));
-        theme.shape.large = px(10.);
+        theme.shape.large = px(16.);
+        assert_eq!(theme.card_radius(), theme.shape.small);
+        theme.shape.large = px(4.);
+        assert_eq!(theme.card_radius(), px(4.));
+        theme.shape.small = px(0.);
         assert_eq!(theme.in_card_radius(), px(0.));
     }
 
