@@ -461,7 +461,7 @@ impl WindowsWindow {
         register_drag_drop(&this)?;
         configure_dwm_dark_mode(hwnd, appearance);
         this.state.borrow_mut().border_offset.update(hwnd)?;
-        let placement = retrieve_window_placement(
+        let mut placement = retrieve_window_placement(
             hwnd,
             display,
             params.bounds,
@@ -469,6 +469,11 @@ impl WindowsWindow {
             this.state.borrow().border_offset,
         )?;
         if params.show {
+            // Shown as it is, the window would take the keyboard from the
+            // one in use, whatever the options of the window say.
+            if !params.focus {
+                placement.showCmd = SW_SHOWNOACTIVATE.0 as u32;
+            }
             unsafe { SetWindowPlacement(hwnd, &placement)? };
         } else {
             this.state.borrow_mut().initial_placement = Some(WindowOpenStatus {
