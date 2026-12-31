@@ -1,0 +1,98 @@
+/* The colors of the page are those of the chosen theme, set on the root by
+   shared/theme-context.tsx. Registered as colors, they can fade. */
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #121a14; }
+@property --raised { syntax: "<color>"; inherits: true; initial-value: #18221a; }
+@property --high { syntax: "<color>"; inherits: true; initial-value: #1d2a20; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #e2efe3; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #a3b8a5; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #2b3a2d; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #8fd18b; }
+@property --accent-ink { syntax: "<color>"; inherits: true; initial-value: #8fd18b; }
+
+:root {
+  --spring: cubic-bezier(0.3, 1.25, 0.4, 1);
+  --page: min(1280px, 100vw - 48px);
+  overflow-x: clip;
+  background: var(--surface);
+  color: var(--ink);
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  transition: --surface 0.9s, --raised 0.9s, --high 0.9s, --ink 0.9s, --muted 0.9s, --line 0.9s,
+    --accent 0.9s, --accent-ink 0.9s;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  overflow-x: clip;
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+ol,
+ul {
+  list-style: none;
+}
+a {
+  color: inherit;
+}
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+h1,
+h2,
+h3 {
+  font-weight: 640;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(34px, 4.6vw, 64px);
+}
+h3 {
+  font-size: clamp(26px, 2.6vw, 38px);
+  letter-spacing: -0.025em;
+}
+p {
+  text-wrap: pretty;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --page: calc(100vw - 32px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  :root {
+    scroll-behavior: auto;
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,267 @@
+/* A drawn desktop of 1280 by 800 pixels. Everything is sized in --u, one
+   pixel of that screen, so the drawing scales with its container. */
+
+.surface,
+.card {
+  position: absolute;
+  color: var(--ink);
+  font-size: calc(14 * var(--u));
+  line-height: 1.25;
+}
+
+.surface {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 calc(12 * var(--u));
+  transition: left 0.7s var(--spring), top 0.7s var(--spring), width 0.7s var(--spring),
+    height 0.7s var(--spring), background-color 0.4s;
+}
+.surface[data-flat] {
+  border-radius: calc(16 * var(--u));
+  background: var(--surface);
+}
+.surface[data-flat][data-edge="top"] {
+  border-radius: 0;
+}
+.surface[data-edge="left"],
+.surface[data-edge="right"] {
+  grid-template: 1fr auto 1fr / 1fr;
+  justify-items: center;
+  padding: calc(52 * var(--u)) 0 calc(12 * var(--u));
+}
+.surface[data-hides] {
+  opacity: 0.55;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  height: calc(34 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(17 * var(--u));
+  background: var(--surface);
+  white-space: pre;
+}
+.slot:empty {
+  visibility: hidden;
+}
+.slot[data-at="start"] {
+  justify-self: start;
+}
+.slot[data-at="end"] {
+  justify-self: end;
+}
+.surface[data-flat] .slot {
+  padding: 0;
+  background: none;
+}
+.slot[data-dock] {
+  height: calc(62 * var(--u));
+  border-radius: calc(20 * var(--u));
+}
+.surface[data-edge="left"] .slot {
+  flex-direction: column;
+  justify-self: center;
+  align-self: center;
+  width: calc(52 * var(--u));
+  height: auto;
+  padding: calc(12 * var(--u)) 0;
+}
+.surface[data-edge="left"] .slot[data-at="start"] {
+  align-self: start;
+}
+.surface[data-edge="left"] .slot[data-at="end"] {
+  align-self: end;
+}
+
+.workspaces {
+  display: flex;
+  gap: calc(6 * var(--u));
+}
+.workspaces i {
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: var(--line);
+}
+.workspaces i[data-on] {
+  width: calc(28 * var(--u));
+  background: var(--accent);
+}
+.surface[data-edge="left"] .workspaces {
+  flex-direction: column;
+}
+.surface[data-edge="left"] .workspaces i[data-on] {
+  width: calc(12 * var(--u));
+  height: calc(28 * var(--u));
+}
+
+.meter {
+  width: calc(44 * var(--u));
+  height: calc(5 * var(--u));
+  overflow: hidden;
+  border-radius: calc(3 * var(--u));
+  background: var(--line);
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.glyph {
+  display: grid;
+  font-size: calc(18 * var(--u));
+}
+
+.apps {
+  display: flex;
+  gap: calc(8 * var(--u));
+}
+.surface[data-edge="left"] .apps {
+  flex-direction: column;
+}
+.app {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(42 * var(--u));
+  height: calc(42 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: var(--high);
+  color: var(--accent-ink);
+  font-size: calc(22 * var(--u));
+}
+img.app {
+  background: none;
+}
+.surface[data-flat] .app {
+  background: none;
+}
+.app[data-open]::after {
+  content: "";
+  position: absolute;
+  bottom: calc(-6 * var(--u));
+  width: calc(14 * var(--u));
+  height: calc(3 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background: var(--accent);
+}
+
+.card {
+  display: grid;
+  overflow: hidden;
+  border-radius: calc(var(--radius) * var(--u));
+  background: var(--surface);
+  transition: left 0.7s var(--spring), top 0.7s var(--spring), width 0.7s var(--spring),
+    height 0.7s var(--spring);
+}
+.card[data-bare] {
+  overflow: visible;
+  background: none;
+  color: #fff;
+  text-shadow: 0 calc(2 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / 45%);
+}
+.large {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+.large b {
+  font-size: var(--digits);
+  font-weight: 650;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.large span {
+  margin-top: calc(8 * var(--u));
+  font-size: max(calc(13 * var(--u)), calc(var(--digits) * 0.17));
+  font-weight: 550;
+}
+.greeting {
+  display: grid;
+  align-content: center;
+  padding: 0 calc(22 * var(--u));
+}
+.greeting b {
+  font-size: calc(22 * var(--u));
+}
+.greeting span {
+  color: var(--muted);
+}
+.calendar {
+  padding: calc(22 * var(--u));
+}
+.calendar b {
+  font-size: calc(17 * var(--u));
+}
+.calendar ol {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: calc(8 * var(--u)) 0;
+  margin-top: calc(14 * var(--u));
+  color: var(--muted);
+}
+.calendar li {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: 50%;
+}
+.calendar li[data-today] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.analog {
+  width: 88%;
+  margin: auto;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.analog circle {
+  fill: var(--high);
+  stroke: none;
+}
+.analog .hour {
+  stroke-width: 6;
+}
+.analog .minute {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.rings {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.rings span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: calc(5 * var(--u));
+}
+.rings svg {
+  width: calc(82 * var(--u));
+  transform: rotate(-90deg);
+}
+.rings circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.rings .track {
+  stroke: var(--high);
+}
+.rings b {
+  position: absolute;
+  top: calc(32 * var(--u));
+}
+.rings small {
+  color: var(--muted);
+  font-size: calc(13 * var(--u));
+}

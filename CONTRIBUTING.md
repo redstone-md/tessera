@@ -7,7 +7,7 @@ Thanks for your interest. Tessera is in an early rewrite, so expect the structur
 - English is the language for code, comments, commits, issues and documentation.
 - Contributions are accepted under `GPL-3.0-only`. Only submit code and assets you have the right to contribute, and preserve third-party notices.
 - Do not copy source or artwork from Seelen UI or other reference projects. They inform behavior; implementations are independent.
-- No WebView, Electron or HTML/CSS/JavaScript UI stack.
+- No WebView, Electron or HTML/CSS/JavaScript UI stack in the shell. The website in `site/` is a project of its own and ships with nothing.
 - User-facing text and documentation must be truthful. A control that cannot perform its action is disabled or reports that it is unavailable.
 - Keep personal data out of the repository: no user names, machine paths, window captions or screenshots of private desktops.
 

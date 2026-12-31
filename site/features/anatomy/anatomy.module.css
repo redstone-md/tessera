@@ -1,0 +1,145 @@
+.anatomy {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  width: var(--page);
+  margin: 0 auto;
+  padding-top: clamp(40px, 6vw, 96px);
+}
+.chapters {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+}
+.chapter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 92vh;
+}
+.chapter > p {
+  margin-top: 18px;
+  color: var(--muted);
+}
+.chapter dl {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+}
+.chapter dl div {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.chapter dt {
+  color: var(--accent-ink);
+}
+
+.sheet {
+  grid-area: 1 / 2;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  align-items: center;
+  margin-right: calc((var(--page) - 100vw) / 2);
+}
+.stage {
+  container-type: inline-size;
+  perspective: 2600px;
+}
+.camera {
+  width: 74%;
+  margin: 0 auto;
+  transform: translate(var(--x), var(--y)) scale(var(--scale));
+  transform-style: preserve-3d;
+  transition: transform 1.1s cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+.desk {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  transform: rotateX(52deg) rotateZ(-34deg) translateZ(0);
+  transform-style: preserve-3d;
+}
+.layer {
+  /* One pixel of the drawn screen, which is 74 of 100 wide. */
+  --u: calc(74cqw / 1280);
+  --gap: 0.8;
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: calc(18 * var(--u));
+  transform: translateZ(calc(var(--level) * var(--gap) * 1cqw));
+  transform-style: preserve-3d;
+  transition: transform 1.1s cubic-bezier(0.3, 0.9, 0.25, 1), opacity 0.6s, border-color 0.6s;
+}
+.layer img[width="1536"] {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  box-shadow: 0 0 calc(80 * var(--u)) rgb(0 0 0 / 35%);
+}
+.stage[data-apart] .layer {
+  --gap: 9;
+  border-color: var(--line);
+}
+.stage[data-apart] .desk {
+  translate: 0 14%;
+}
+.desk {
+  transition: translate 1.1s cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+.stage[data-apart] .layer:not([data-dim]) {
+  border-color: var(--accent);
+}
+.layer[data-dim] {
+  opacity: 0.2;
+}
+.layer[data-dim][data-layer="wallpaper"] {
+  opacity: 0.55;
+}
+.tag {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  padding: calc(8 * var(--u)) 0;
+  color: var(--ink);
+  font-size: calc(26 * var(--u));
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.stage[data-apart] .layer:not([data-dim]) .tag {
+  opacity: 1;
+}
+
+@media (max-width: 960px) {
+  .anatomy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sheet {
+    z-index: 2;
+    grid-area: auto;
+    top: 68px;
+    height: 44vh;
+    margin: 0 calc((var(--page) - 100vw) / 2);
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .chapters {
+    grid-area: auto;
+  }
+  .chapter {
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 40px 0 88px;
+  }
+}
+@media (max-width: 480px) {
+  .chapter dl div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
