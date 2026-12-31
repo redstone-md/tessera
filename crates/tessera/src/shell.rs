@@ -474,7 +474,11 @@ impl Shell {
         };
         crate::session::adjust(&mut config);
         crate::session::reconfigure(&config.shell, cx);
-        cx.set_global(Theme::from_config(&config));
+        let themed = Theme::from_config(&config);
+        let sizes = |theme: &Theme| (theme.dock.container_height, theme.bar.pill_height);
+        // The surfaces are as deep as the theme has their widgets.
+        let resized = sizes(&themed) != sizes(cx.global::<Theme>());
+        cx.set_global(themed);
         cx.set_global(config.language);
         Tiler::configure(&config.tiling, cx);
         Workspaces::configure(&config.workspaces, cx);
@@ -507,7 +511,7 @@ impl Shell {
         let (reloaded, extensions) = Self::extensions_reloaded(&config, cx);
         let old = &cx.global::<Self>().config;
         let icons = old.icons != config.icons || old.icon_packs != config.icon_packs;
-        let surfaces = old.surfaces != config.surfaces;
+        let surfaces = resized || old.surfaces != config.surfaces;
         let cards = old.cards != config.cards;
         // An open popup stays while it is still what the configuration
         // describes, so that the settings do not close at every change.
@@ -687,6 +691,7 @@ impl Shell {
     fn open_surfaces(config: &Config, open: &mut Vec<Surface>, cx: &mut App) -> Vec<Surface> {
         let strays: Vec<Surface> = { open.extract_if(.., |open| open.has_strayed(cx)) }.collect();
         let mut surfaces = Vec::new();
+        let theme = *cx.global::<Theme>();
         for display in cx.displays() {
             let (name, device) = KnownDisplays::name_of(display.id(), cx);
             let is_primary = KnownDisplays::is_primary(name.as_ref(), display.id(), cx);
@@ -702,16 +707,17 @@ impl Shell {
             let mut insets = EdgeInsets::default();
             for (_, (placed, _)) in &layouts {
                 if !placed.hide.hides() {
-                    insets.take(placed.edge, placed.thickness);
+                    insets.take(placed.edge, EdgeSurface::depth(placed, &theme));
                 }
             }
             for (index, (placed, replaced)) in layouts {
                 let edge = placed.edge;
+                let depth = EdgeSurface::depth(&placed, &theme);
                 let inset = match placed.hide.hides() {
-                    true => insets.take(edge, placed.thickness),
+                    true => insets.take(edge, depth),
                     false => 0.,
                 };
-                let surface = EdgeSurface::of(&placed, px(inset));
+                let surface = EdgeSurface::of(&placed, px(inset), px(depth));
                 let placed = &placed;
                 let here = |open: &Surface| {
                     open.is_on(display.id(), device.as_deref()) && open.edge == edge
