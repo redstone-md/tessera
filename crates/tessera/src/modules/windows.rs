@@ -43,8 +43,9 @@ use crate::menu::Menus;
 use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, Spring, mix};
 use crate::platform::{
-    AppWindow, AppWindowId, DisplayKey, NativeSurface, Progress, ScreenEdge, ScreenRect,
-    ShellEvent, ShellHost, Shortcut, TaskbarList, WindowEvents, app_id_in, app_path, shell_mode,
+    AppWindow, AppWindowId, DisplayKey, FILES_NAME, NativeSurface, Progress, ScreenEdge,
+    ScreenRect, ShellEvent, ShellHost, Shortcut, TaskbarList, WindowEvents, app_id_in, app_path,
+    shell_mode,
 };
 use crate::popup::{PopupAnchor, Popups};
 use crate::preview::{PreviewOwner, Previews};
@@ -109,9 +110,6 @@ const LABELLED_COLUMN: f32 = 2.5;
 /// How far the wheel turns, in pixels, before it brings the next window.
 const WHEEL_STEP: f32 = 40.;
 
-/// The application the windows of the file manager of Tessera belong to.
-pub const FILES_APP: &str = "Tessera.Files";
-
 pub struct WindowsModule;
 
 impl Module for WindowsModule {
@@ -159,7 +157,9 @@ impl Pin {
             let path = Path::new(name);
             path.is_absolute() || app_id_in(path).is_some()
         };
-        let by_name = names.iter().any(|name| !is_path(name));
+        // The file manager is known without reading the Start menu.
+        let is_files = |name: &str| name.eq_ignore_ascii_case(FILES_NAME);
+        let by_name = { names.iter() }.any(|name| !is_path(name) && !is_files(name));
         let start_menu = if by_name {
             Shortcut::start_menu()
         } else {
@@ -167,7 +167,9 @@ impl Pin {
         };
         let pins = names.iter().filter_map(|name| {
             let path = Path::new(name);
-            let shortcut = if let Some(app) = app_id_in(path) {
+            let shortcut = if is_files(name) {
+                Some(Shortcut::files())
+            } else if let Some(app) = app_id_in(path) {
                 Some(Shortcut {
                     name: name.clone(),
                     path: app_path(app),
@@ -415,7 +417,8 @@ impl DockItem {
 
     /// Whether the button stands for the file manager of Tessera.
     fn is_files(&self) -> bool {
-        self.front().is_some_and(is_files)
+        let pinned = self.pin.as_ref().is_some_and(|pin| pin.shortcut.is_files());
+        pinned || self.front().is_some_and(is_files)
     }
 
     /// What the button is ordered by.
@@ -845,7 +848,6 @@ impl WindowList {
         };
         let ids = item.ids();
         match &item.pin {
-            Some(pin) if ids.is_empty() => pin.shortcut.launch(),
             _ if ids.is_empty() => StartAnother::of(item).start(cx),
             _ => switch_to(&ids, cx),
         }

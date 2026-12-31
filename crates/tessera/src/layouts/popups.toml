@@ -8,12 +8,6 @@
 #   content        widgets, stacked from the top
 
 [[popup]]
-name = "launcher"
-width = 640
-height = 720
-content = ["apps", "launcher", "power"]
-
-[[popup]]
 name = "calendar"
 width = 620
 height = 400

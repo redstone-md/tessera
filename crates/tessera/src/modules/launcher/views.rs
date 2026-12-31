@@ -17,7 +17,7 @@ use gpui::{
 };
 
 use crate::i18n::Language;
-use crate::platform::{Shortcut, app_id_in};
+use crate::platform::{FILES_APP, Shortcut, app_id_in};
 use crate::theme::Theme;
 use crate::ui::{InstantStates, one_line};
 
@@ -29,27 +29,39 @@ const RAIL_ROW: Pixels = px(32.);
 /// What the launcher shows while nothing is typed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum View {
+    /// What is pinned and what is recommended, each a widget of its own.
+    Home,
     All,
     Favorites,
     Categories,
 }
 
 impl View {
-    pub const ALL: [Self; 3] = [Self::Favorites, Self::All, Self::Categories];
+    /// The views the tabs switch, where a launcher begins with `first`:
+    /// Home shows the favorites itself.
+    fn beside(first: Self) -> [Self; 3] {
+        let pinned = match first {
+            Self::Home => Self::Home,
+            _ => Self::Favorites,
+        };
+        [pinned, Self::All, Self::Categories]
+    }
 
     /// The view the option `view` names and whether its applications
     /// stand as tiles: `all` (or `tiles`, or nothing) as tiles, `list` all
     /// of them one under another, `favorites` as tiles, `categories` as a
-    /// list beside the rail. Another name is reported.
+    /// list beside the rail, `home` what is pinned and recommended.
+    /// Another name is reported.
     pub fn named(name: Option<&str>) -> (Self, bool) {
         match name {
             None | Some("all" | "tiles") => (Self::All, true),
             Some("list") => (Self::All, false),
+            Some("home") => (Self::Home, true),
             Some("favorites") => (Self::Favorites, true),
             Some("categories") => (Self::Categories, false),
             Some(other) => {
                 report!(
-                    "the launcher has no view `{other}`; there are `all`, `list`, `favorites` and `categories`"
+                    "the launcher has no view `{other}`; there are `all`, `list`, `home`, `favorites` and `categories`"
                 );
                 (Self::All, true)
             }
@@ -58,6 +70,7 @@ impl View {
 
     fn label(self) -> &'static str {
         match self {
+            Self::Home => "Main page",
             Self::All => "All apps",
             Self::Favorites => "Favorites",
             Self::Categories => "Categories",
@@ -90,8 +103,11 @@ impl Group {
 /// The category of the application at `path`: the first folder below
 /// `Start Menu\Programs` it lies in, of the user's or of the machine's.
 pub fn group_of(path: &Path) -> Group {
-    if app_id_in(path).is_some() {
-        return Group::Packaged;
+    match app_id_in(path) {
+        // A part of Tessera, not a package.
+        Some(FILES_APP) => return Group::Loose,
+        Some(_) => return Group::Packaged,
+        None => {}
     }
     // Either kind of slash parts a path, as Windows takes both.
     let path = path.to_string_lossy();
@@ -164,16 +180,17 @@ pub fn favorites(apps: &[Shortcut], pinned: &[String]) -> Vec<usize> {
         .collect()
 }
 
-/// The row of tabs that switches the views, with `shown` lit; a click on
-/// one has `choose` take it.
+/// The row of tabs that switches the views of a launcher that begins with
+/// `first`, with `shown` lit; a click on one has `choose` take it.
 pub fn render_tabs<V: 'static>(
+    first: View,
     shown: View,
     theme: &Theme,
     cx: &mut Context<V>,
     choose: fn(&mut V, View, &mut Context<V>),
 ) -> AnyElement {
     let language = Language::of(cx);
-    let tabs: Vec<AnyElement> = { View::ALL.into_iter().enumerate() }
+    let tabs: Vec<AnyElement> = { View::beside(first).into_iter().enumerate() }
         .map(|(index, view)| {
             let lit = view == shown;
             let (ground, text) = match lit {

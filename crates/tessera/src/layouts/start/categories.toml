@@ -1,0 +1,7 @@
+# The folders of the Start menu beside their applications.
+[[popup]]
+name = "launcher"
+width = 640
+height = 640
+content = [{ widget = "launcher", view = "categories", pinned = ["Tessera Files"] }, { widget = "power", account = true }]
+

@@ -10,11 +10,14 @@
 mod bars;
 mod choose;
 mod controls;
+mod desk_picture;
+mod file_manager;
 mod gallery;
+mod handlers;
 mod key_list;
-mod links;
 mod page;
 mod pictures;
+mod start_picture;
 mod theme_files;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -29,11 +32,12 @@ use gpui::{
 };
 
 use crate::bar_options::{BarChange, BarSetting};
-use crate::config::arrangements::LAYOUTS;
+use crate::config::arrangements::{DESKS, LAYOUTS, STARTS};
 use crate::config::edit::{CardLength, ConfigFile, DEEDS, Place, Slot};
 use crate::config::{Config, Displays, SurfaceConfig, WidgetSpec};
 use crate::desk::{CardConfig, Corner};
 use crate::extension::registry::Kind as OfferKind;
+use crate::files::Files;
 use crate::flyout::FlyoutPlace;
 use crate::i18n::Language;
 use crate::icons::{AppIcons, Icon};
@@ -43,7 +47,7 @@ use crate::modules::marketplace::{Changed, Marketplace};
 use crate::motion::{Interaction, Spring, mix};
 use crate::options::{Label, OptionDecl};
 use crate::panel::Arranging;
-use crate::platform::{AppWindow, ScreenEdge, program_name};
+use crate::platform::{AppWindow, FILES_NAME, ScreenEdge, Shortcut, program_name};
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
@@ -51,8 +55,9 @@ use crate::ui::focus::{self, KeyboardStop, Stops};
 use crate::ui::{Pick, choice_row, icon, segment, state_layer, switch, text_width};
 use choose::Offer;
 use controls::{DeclaredState, Deed, Owner, RowKey};
+use gallery::Offered;
+use handlers::{Handled, Handlers};
 use key_list::{Keys, Recording, deed_of};
-use links::Links;
 use page::{card, ground, heading, line, line_of, note, ruled, title, wrap};
 use theme_files::ThemeFiles;
 
@@ -83,7 +88,7 @@ const LIFTED: f32 = 0.35;
 
 /// The width of the rail of parts, and the height of a part in it.
 const RAIL_WIDTH: Pixels = px(196.);
-const RAIL_ITEM: Pixels = px(40.);
+const RAIL_ITEM: Pixels = px(36.);
 const RAIL_GAP: Pixels = px(4.);
 
 /// The width kept for the number between the buttons that change it.
@@ -118,6 +123,7 @@ enum Section {
     Widgets,
     Dock,
     Tray,
+    Files,
     Windows,
     Keys,
     Themes,
@@ -125,7 +131,7 @@ enum Section {
 }
 
 impl Section {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::General,
         Self::Startup,
         Self::Bars,
@@ -133,6 +139,7 @@ impl Section {
         Self::Widgets,
         Self::Dock,
         Self::Tray,
+        Self::Files,
         Self::Windows,
         Self::Keys,
         Self::Themes,
@@ -148,6 +155,7 @@ impl Section {
             Self::Widgets => "Widgets",
             Self::Dock => "Dock",
             Self::Tray => "Tray",
+            Self::Files => "Files",
             Self::Windows => "Windows",
             Self::Keys => "Keys",
             Self::Themes => "Themes",
@@ -164,6 +172,7 @@ impl Section {
             Self::Widgets => "\u{e71d}",
             Self::Dock => "\u{e7c4}",
             Self::Tray => "\u{e712}",
+            Self::Files => "\u{e8b7}",
             Self::Windows => "\u{e8a7}",
             Self::Keys => "\u{e765}",
             Self::Themes => "\u{e790}",
@@ -477,8 +486,8 @@ const SETTINGS: &[Setting] = &[
         kind: Kind::Grid(&FLYOUT_PLACES),
     },
     Setting {
-        section: Section::General,
-        card: "File manager",
+        section: Section::Files,
+        card: "Folders",
         title: "Open folders in Tessera",
         target: Target::Table("files", "own"),
         shown: Shown::Always,
@@ -488,10 +497,68 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
-        card: "File manager",
+        section: Section::Files,
+        card: "Folders",
+        title: "View",
+        target: Target::Table("files", "view"),
+        shown: Shown::Always,
+        kind: Kind::Choice(&[
+            ("Details", Answer::Unset),
+            ("List", Answer::Text("list")),
+            ("Tiles", Answer::Text("tiles")),
+            ("Large icons", Answer::Text("icons")),
+        ]),
+    },
+    Setting {
+        section: Section::Files,
+        card: "Folders",
+        title: "Group by",
+        target: Target::Table("files", "group"),
+        shown: Shown::Always,
+        kind: Kind::Choice(&[
+            ("None", Answer::Unset),
+            ("Type", Answer::Text("type")),
+            ("Date", Answer::Text("date")),
+        ]),
+    },
+    Setting {
+        section: Section::Files,
+        card: "Folders",
+        title: "Folders first",
+        target: Target::Table("files", "folders_first"),
+        shown: Shown::Always,
+        kind: Kind::Switch {
+            on: Answer::Unset,
+            off: Answer::Flag(false),
+        },
+    },
+    Setting {
+        section: Section::Files,
+        card: "Folders",
         title: "Show hidden files",
         target: Target::Table("files", "hidden"),
+        shown: Shown::Always,
+        kind: Kind::Switch {
+            on: Answer::Flag(true),
+            off: Answer::Unset,
+        },
+    },
+    Setting {
+        section: Section::Files,
+        card: "Folders",
+        title: "Remember the view of each folder",
+        target: Target::Table("files", "per_folder"),
+        shown: Shown::Always,
+        kind: Kind::Switch {
+            on: Answer::Flag(true),
+            off: Answer::Unset,
+        },
+    },
+    Setting {
+        section: Section::Files,
+        card: "Folders",
+        title: "Reopen the last tabs",
+        target: Target::Table("files", "restore"),
         shown: Shown::Always,
         kind: Kind::Switch {
             on: Answer::Flag(true),
@@ -766,6 +833,12 @@ enum Control {
     Restart,
     /// Counts the arrangements Tessera comes with.
     Layout(usize),
+    /// Counts the Start menus Tessera comes with.
+    Start(usize),
+    /// Counts the sets of cards it comes with.
+    Desk(usize),
+    /// Counts the whole desktops it comes with.
+    Scene(usize),
     /// Starts arranging the widgets on the bars themselves.
     Arrange,
     Language(Language),
@@ -800,6 +873,8 @@ enum Control {
     CardCorner(usize, usize),
     /// Shows a card on the primary display only, or on all of them.
     CardDisplays(usize, bool),
+    /// Has the card at this place stand on a panel, or on the wallpaper.
+    CardPanel(usize),
     /// Takes a length of a card a step up, or down.
     CardStep(usize, CardLength, bool),
     /// Moves the widget at this place of a card down, or up.
@@ -836,8 +911,14 @@ enum Control {
     ShiftLayer(Stack, usize, bool),
     /// Shows the marketplace at what it offers of this kind.
     Market(OfferKind),
-    /// Hands `tessera://` links to this Tessera, or takes them back.
-    Links,
+    /// Hands this to Tessera, or gives it back.
+    Handle(Handled),
+    /// Opens a window of the file manager.
+    OpenFiles,
+    /// Pins the file manager to the dock, or unpins it.
+    PinFiles,
+    /// Gives Win+E to the file manager, or back to Windows.
+    FilesKey,
 }
 
 impl Control {
@@ -851,6 +932,9 @@ impl Control {
                 | Self::Quit
                 | Self::Restart
                 | Self::Layout(_)
+                | Self::Start(_)
+                | Self::Desk(_)
+                | Self::Scene(_)
                 | Self::Language(_)
                 | Self::Set(..)
                 | Self::Menu(Menu::Setting(_) | Menu::Layers)
@@ -860,7 +944,10 @@ impl Control {
                 | Self::Declared(..)
                 | Self::ResetAll(_)
                 | Self::Market(_)
-                | Self::Links
+                | Self::Handle(_)
+                | Self::OpenFiles
+                | Self::PinFiles
+                | Self::FilesKey
         )
     }
 }
@@ -985,6 +1072,7 @@ enum Face {
 /// What the widgets of Tessera are called, by the names a layout has for
 /// them.
 const WIDGET_LABELS: &[(&str, &str)] = &[
+    ("analog-clock", "Clock with hands"),
     ("appearance", "Appearance"),
     ("battery", "Battery"),
     ("bluetooth-button", "Bluetooth"),
@@ -998,9 +1086,11 @@ const WIDGET_LABELS: &[(&str, &str)] = &[
     ("files", "File manager"),
     ("focused", "Window title"),
     ("gpu", "Graphics"),
+    ("greeting", "Greeting"),
     ("hdr", "HDR"),
     ("keyboard", "Keyboard layout"),
     ("label", "Label"),
+    ("large-clock", "Large clock"),
     ("media", "Now playing"),
     ("memory", "Memory"),
     ("network", "Network"),
@@ -1010,6 +1100,7 @@ const WIDGET_LABELS: &[(&str, &str)] = &[
     ("privacy", "Privacy"),
     ("problems", "Problems"),
     ("quit", "Quit"),
+    ("rings", "Meters as rings"),
     ("settings", "Settings"),
     ("startup", "Startup apps"),
     ("tiling", "Tiling"),
@@ -1167,10 +1258,10 @@ pub struct Settings {
     arrival: Spring,
     /// 1 for each switch that is on, by the control that flips it.
     switches: HashMap<Control, Spring>,
-    /// Whether `tessera://` links are handed to this Tessera.
-    links: Links,
-    /// The bars of the arrangements Tessera comes with.
-    layouts: Vec<Vec<SurfaceConfig>>,
+    /// What Windows hands to this Tessera.
+    handlers: Handlers,
+    /// What Tessera comes with to choose from.
+    offered: Offered,
     /// The marketplaces of the parts that have one, made when first shown.
     markets: HashMap<Section, AnyView>,
     /// Why the last change was not made, or the file not read.
@@ -1232,10 +1323,6 @@ pub struct Settings {
 impl Settings {
     fn new(cx: &mut Context<Self>) -> Self {
         let motion = cx.global::<Theme>().motion;
-        let layouts = LAYOUTS.iter().map(|(_, layout)| {
-            let layout = toml::from_str::<Config>(layout);
-            layout.map(|layout| layout.surfaces).unwrap_or_default()
-        });
         let mut arrival = Spring::new(motion.effects, 0.);
         arrival.animate_to(1.);
         let mut this = Self {
@@ -1245,8 +1332,8 @@ impl Settings {
             mark: Spring::new(motion.spatial_fast, 0.),
             arrival,
             switches: HashMap::new(),
-            links: Links::default(),
-            layouts: layouts.collect(),
+            handlers: Handlers::default(),
+            offered: Offered::read(),
             markets: HashMap::new(),
             failure: None,
             available: Vec::new(),
@@ -1279,7 +1366,9 @@ impl Settings {
         }
         this.look_around(cx);
         this.read_declared(cx);
-        this.ask_about_links(cx);
+        for what in Handled::ALL {
+            this.ask_about(what, cx);
+        }
         this.arrive(cx);
         this
     }
@@ -1491,7 +1580,13 @@ impl Settings {
         match *control {
             Control::Section(section) => self.show(section, cx),
             Control::Market(kind) => self.show_market(kind, cx),
-            Control::Links => self.toggle_links(cx),
+            Control::Handle(what) => self.toggle_handled(what, cx),
+            Control::OpenFiles => {
+                cx.defer(Popups::close);
+                cx.defer(|cx| Files::open_named("", cx));
+            }
+            Control::PinFiles => self.toggle_files_pin(cx),
+            Control::FilesKey => self.toggle_files_key(cx),
             Control::Quit => cx.quit(),
             Control::Restart => crate::shell::restart(cx),
             Control::Layout(index) => {
@@ -1499,6 +1594,18 @@ impl Settings {
                     self.change(cx, |file| file.set_layout(layout));
                 }
             }
+            Control::Start(index) => {
+                if let Some((_, start)) = STARTS.get(index) {
+                    self.change(cx, |file| file.set_start(start));
+                }
+            }
+            Control::Desk(index) => {
+                if let Some((_, desk)) = DESKS.get(index) {
+                    self.adding = None;
+                    self.change(cx, |file| file.set_cards(desk));
+                }
+            }
+            Control::Scene(index) => self.show_scene(index, cx),
             Control::Arrange => {
                 Arranging::set(true, cx);
                 // The settings give way to the bars; this window cannot
@@ -1592,6 +1699,13 @@ impl Settings {
             Control::CardDisplays(card, primary) => {
                 let displays = primary.then(|| "primary".into());
                 self.change(cx, |file| file.set_card(card, "displays", displays));
+            }
+            Control::CardPanel(card) => {
+                let cards = self.config.as_ref().map(|config| &config.cards);
+                let on = cards.and_then(|cards| Some(cards.get(card)?.panel)) == Some(true);
+                self.change(cx, |file| {
+                    file.set_card(card, "panel", on.then(|| false.into()))
+                });
             }
             Control::CardStep(card, length, up) => {
                 self.change(cx, |file| file.step_card(card, length, up));
@@ -2109,6 +2223,9 @@ impl Settings {
         let displays = self.one_of(menu, offers.into(), room, window, cx);
         section = section.child(line("Displays", displays));
 
+        let panel = self.switch_of(Control::CardPanel(index), config.panel, window, cx);
+        section = section.child(line("On a panel", panel));
+
         for length in CardLength::ALL {
             let now = match length {
                 CardLength::Width => config.width,
@@ -2173,7 +2290,10 @@ impl Settings {
         let mut pinned = Vec::new();
         for (index, pin) in pins.iter().enumerate() {
             let remove = self.control(Control::Unpin(index), Face::Glyph(ICON_REMOVE), window, cx);
-            let image = cx.global::<AppIcons>().of_executable(Path::new(pin));
+            let image = match pin.eq_ignore_ascii_case(FILES_NAME) {
+                true => cx.global::<AppIcons>().of_shortcut(&Shortcut::files()),
+                false => cx.global::<AppIcons>().of_executable(Path::new(pin)),
+            };
             let title = pin_title(pin, &self.program_names);
             pinned.push(
                 div()
@@ -2196,6 +2316,13 @@ impl Settings {
             );
         }
         let mut offers = Vec::new();
+        if !file_manager::is_pinned(pins) {
+            let face = Face::Program {
+                name: FILES_NAME.into(),
+                image: cx.global::<AppIcons>().of_shortcut(&Shortcut::files()),
+            };
+            offers.push(self.control(Control::PinFiles, face, window, cx));
+        }
         for index in 0..self.running.len() {
             let program = &self.running[index];
             let face = Face::Program {
@@ -2210,10 +2337,7 @@ impl Settings {
             } else {
                 wrap(&theme).children(pinned).into_any_element()
             })
-            .children(
-                (!offers.is_empty())
-                    .then(|| note(&theme, language.say("Running now, click to pin:"))),
-            )
+            .children((!offers.is_empty()).then(|| note(&theme, language.say("Click to pin:"))))
             .children((!offers.is_empty()).then(|| wrap(&theme).children(offers)))
             .into_any_element()
     }
@@ -2502,12 +2626,17 @@ impl Settings {
         let mut cards = Vec::new();
         match section {
             Section::General => {
-                cards.push(self.arrangements(config, window, cx));
+                cards.push(self.start_menus(config, window, cx));
                 cards.push(self.languages(window, cx));
             }
             Section::Startup => cards.push(self.startup(&theme, cx)),
-            Section::Bars => cards.extend(self.bar_cards(config, window, cx)),
+            Section::Bars => {
+                cards.push(self.arrangements(config, window, cx));
+                cards.extend(self.bar_cards(config, window, cx));
+            }
             Section::Desktop => {
+                cards.push(self.scenes(config, window, cx));
+                cards.push(self.desks(config, window, cx));
                 cards.push(self.desk(window, cx));
                 for (index, card) in config.cards.iter().enumerate() {
                     cards.push(self.desk_card(index, card, window, cx));
@@ -2515,6 +2644,7 @@ impl Settings {
             }
             // Applications are pinned to the `windows` widget.
             Section::Dock => cards.extend(config.pinned().map(|pins| self.pins(&pins, window, cx))),
+            Section::Files => cards.push(self.file_manager(config, window, cx)),
             Section::Keys => cards.push(self.keys(&config.keys, window, cx)),
             Section::Themes => {
                 cards.push(self.themes(config.theme.as_deref(), window, cx));

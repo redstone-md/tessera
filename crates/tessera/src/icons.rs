@@ -14,7 +14,7 @@ use image::imageops::FilterType;
 
 use crate::config::{Config, config_dir};
 use crate::icon_packs::{self, IconPacks, PackIcon};
-use crate::platform::{IconPixels, Shortcut, app_id_in};
+use crate::platform::{FILES_APP, IconPixels, Shortcut, app_id_in};
 
 /// Pixel size icons are prepared at; large enough for 200% scaling.
 const SOURCE_SIZE: u32 = 64;
@@ -108,9 +108,11 @@ impl AppIcons {
     pub fn of_executable_as(&self, executable: &Path, active: bool) -> Icon {
         self.cached(executable, active, || {
             if let Some(app) = app_id_in(executable) {
-                return self
-                    .pack_app(&[app])
-                    .unwrap_or_else(|| Found::Image(of_app(app)));
+                let own = |app| match app == FILES_APP {
+                    true => self.file_manager(),
+                    false => Found::Image(of_app(app)),
+                };
+                return self.pack_app(&[app]).unwrap_or_else(|| own(app));
             }
             if let Some(icon) = self.replacement(executable) {
                 return Found::Image(Some(icon));
@@ -157,6 +159,16 @@ impl AppIcons {
                 .and_then(|(file, index)| embedded(&file, index))
                 .or_else(|| target.and_then(|target| embedded(target, 0)));
             Found::Image(icon)
+        })
+    }
+
+    /// The icon of the file manager of Tessera: that of a folder of the
+    /// first pack with one, or else the one of this program, which its
+    /// windows have.
+    fn file_manager(&self) -> Found {
+        self.pack_file(icon_packs::FOLDER).unwrap_or_else(|| {
+            let program = std::env::current_exe().ok();
+            Found::Image(program.and_then(|program| embedded(&program, 0)))
         })
     }
 

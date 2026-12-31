@@ -1,0 +1,29 @@
+# Everything at a glance: the time on the wallpaper, and two columns.
+[[card]]
+corner = "center"
+x = -200
+y = -200
+width = 480
+height = 180
+panel = false
+content = [{ widget = "large-clock", size = 104, on_wallpaper = true }]
+
+[[card]]
+corner = "top-right"
+width = 340
+height = 92
+content = ["greeting"]
+
+[[card]]
+corner = "top-right"
+y = 140
+width = 340
+height = 344
+content = ["calendar"]
+
+[[card]]
+corner = "bottom-right"
+x = 388
+width = 440
+height = 150
+content = [{ widget = "rings", show = ["cpu", "memory", "gpu", "disk"] }]

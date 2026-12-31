@@ -15,20 +15,24 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement,
+    AnyElement, AnyView, App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement,
     IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Render, SharedString,
     StatefulInteractiveElement, Styled, WeakEntity, Window, div, img, px, relative,
 };
 
 use crate::config::edit::ConfigFile;
+use crate::files::Files;
+use crate::i18n::Language;
 use crate::icons::AppIcons;
-use crate::module::{Module, WidgetRegistry};
+use crate::module::{Module, WidgetContext, WidgetRegistry};
+use crate::modules::user::account_pill;
 use crate::motion::{Interaction, Spring};
 use crate::platform::{PowerAction, PowerChoices, Shortcut};
 use crate::popup::Popups;
+use crate::runners::{History, app_key};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{absent, icon, state_layer, state_layer_of};
+use crate::ui::{STRONG, absent, icon, state_layer, state_layer_of};
 
 pub use menu::{AppMenu, ItemKind, MenuSlot, Remover};
 
@@ -36,6 +40,11 @@ pub use menu::{AppMenu, ItemKind, MenuSlot, Remover};
 const DEFAULT_COLUMNS: usize = 5;
 
 /// The side of the icon of a pinned application.
+/// How many tiles stand in a row of Home of the launcher, and how many
+/// rows of applications started often.
+const HOME_COLUMNS: usize = 6;
+const HOME_ROWS: usize = 2;
+
 const TILE_ICON: Pixels = px(36.);
 
 /// How far below its place a tile starts when it appears.
@@ -61,12 +70,10 @@ impl Module for StartModule {
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
         widgets.register_panel("apps", |context, cx| {
             let pinned = context.texts("pinned").unwrap_or_default();
-            let columns = context
-                .number("columns")
-                .map_or(DEFAULT_COLUMNS, |columns| (columns as usize).clamp(1, 12));
+            let columns = columns_of(context, DEFAULT_COLUMNS);
             let pins = Pins::shared(cx);
             pins.update(cx, |pins, cx| pins.show(pinned, cx));
-            cx.new(|cx| Apps::new(pins, columns, cx)).into()
+            cx.new(|cx| Apps::new(pins, columns, None, cx)).into()
         })?;
         widgets.register_panel("recommended", |context, cx| {
             recommended::Recommended::view(context, cx).into()
@@ -86,9 +93,28 @@ impl Module for StartModule {
             if context.flag("updates").unwrap_or(true) {
                 actions = with_updates(&actions);
             }
-            cx.new(|cx| Power::new(actions, cx)).into()
+            let account = (context.flag("account") == Some(true)).then(|| account_pill(cx));
+            cx.new(|cx| Power::new(actions, account, cx)).into()
         })
     }
+}
+
+/// How many tiles the layout has in a row, or else `default`.
+fn columns_of(context: &WidgetContext, default: usize) -> usize {
+    { context.number("columns") }.map_or(default, |columns| (columns as usize).clamp(1, 12))
+}
+
+/// What Home of the launcher holds: what is pinned with what is started
+/// often under it, and what is recommended.
+pub fn home(context: &WidgetContext, cx: &mut App) -> Vec<AnyView> {
+    let columns = columns_of(context, HOME_COLUMNS);
+    let pins = Pins::shared(cx);
+    let apps = cx.new(|cx| Apps::new(pins, columns, Some(HOME_ROWS * columns), cx));
+    // The columns the layout names are those of the tiles.
+    let mut entries = context.clone();
+    entries.options.remove("columns");
+    let recommended = recommended::Recommended::view(&entries, cx);
+    vec![apps.into(), recommended.into()]
 }
 
 /// `pinned` with `name` taken out if it is there, whatever its case, and
@@ -146,6 +172,19 @@ impl Pins {
         self.names.iter().any(|pin| pin.to_lowercase() == name)
     }
 
+    /// Takes over what a launcher says is pinned, `pinned`. One with
+    /// `tabs` shows the pins itself, so they can be changed there even
+    /// where none is named.
+    pub fn of_launcher(pinned: Option<Vec<String>>, tabs: bool, cx: &mut App) {
+        if pinned.is_none() && !tabs {
+            return;
+        }
+        Self::shared(cx).update(cx, |pins, cx| match pinned {
+            Some(pinned) => pins.show(pinned, cx),
+            None => pins.shown = true,
+        });
+    }
+
     /// Takes over what the layout pins.
     fn show(&mut self, names: Vec<String>, cx: &mut Context<Self>) {
         self.names = names;
@@ -159,7 +198,7 @@ impl Pins {
         let names = toggled(&self.names, name);
         let written = ConfigFile::change(|file| {
             if !file.set_start_pinned(&names) {
-                return Err("no popup holds an `apps` widget to pin to".to_owned());
+                return Err("no popup holds an `apps` or a `launcher` widget to pin to".to_owned());
             }
             Ok(())
         });
@@ -182,6 +221,9 @@ struct Apps {
     pins: Entity<Pins>,
     shortcuts: Vec<Shortcut>,
     columns: usize,
+    /// How many of the applications started often stand under the pinned
+    /// ones, in a grid of their own; both are titled then.
+    often: Option<usize>,
     /// 0 when the grid is created, 1 once every tile is in place.
     appear: Spring,
     /// Pointer feedback of the tiles, by the name they stand for.
@@ -191,7 +233,12 @@ struct Apps {
 }
 
 impl Apps {
-    fn new(pins: Entity<Pins>, columns: usize, cx: &mut Context<Self>) -> Self {
+    fn new(
+        pins: Entity<Pins>,
+        columns: usize,
+        often: Option<usize>,
+        cx: &mut Context<Self>,
+    ) -> Self {
         cx.observe(&pins, |_, _, cx| cx.notify()).detach();
         let mut appear = Spring::new(cx.global::<Theme>().motion.spatial, 0.);
         appear.animate_to(1.);
@@ -199,6 +246,7 @@ impl Apps {
             pins,
             shortcuts: Shortcut::start_menu(),
             columns,
+            often,
             appear,
             interactions: HashMap::new(),
             menu: MenuSlot::default(),
@@ -209,6 +257,25 @@ impl Apps {
         let name = name.to_lowercase();
         let named = |shortcut: &&Shortcut| shortcut.name.to_lowercase() == name;
         self.shortcuts.iter().find(named)
+    }
+
+    /// The title and the names of what stands under the pins: the
+    /// applications started most often from Tessera, or, until any was,
+    /// the first ones by name; at most `count`, without those `pinned`.
+    fn unpinned(&self, count: usize, pinned: &[String], cx: &App) -> (&'static str, Vec<String>) {
+        let history = cx.try_global::<History>();
+        let ranked = { self.shortcuts.iter() }
+            .filter(|shortcut| {
+                !pinned
+                    .iter()
+                    .any(|pin| pin.eq_ignore_ascii_case(&shortcut.name))
+            })
+            .map(|shortcut| {
+                let boost = history.map_or(0, |history| history.boost(&app_key(&shortcut.name)));
+                (shortcut.name.clone(), boost)
+            });
+        let (often, names) = often_first(ranked.collect(), count);
+        (if often { "Often used" } else { "Applications" }, names)
     }
 
     fn tile(
@@ -274,7 +341,8 @@ impl Apps {
             )
             .on_click(cx.listener(move |_, _, _, cx| {
                 if let Some(shortcut) = &shortcut {
-                    shortcut.launch();
+                    History::chose(&app_key(&shortcut.name), cx);
+                    Files::launch(shortcut, cx);
                     cx.defer(Popups::close);
                 }
             }))
@@ -303,21 +371,59 @@ impl Apps {
 
 impl Render for Apps {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let names = self.pins.read(cx).names.clone();
-        if names.is_empty() {
+        let pinned = self.pins.read(cx).names.clone();
+        let under = self.often.map(|count| self.unpinned(count, &pinned, cx));
+        let (title, others) = under.unwrap_or_default();
+        let count = pinned.len() + others.len();
+        if count == 0 {
             return absent();
         }
-        let mut tiles = Vec::new();
-        for (index, name) in names.iter().enumerate() {
-            tiles.push(self.tile(index, names.len(), name, window, cx));
+        let theme = *cx.global::<Theme>();
+        let language = Language::of(cx);
+        let mut index = 0;
+        let mut groups = Vec::new();
+        for (title, names) in [("Pinned", pinned), (title, others)] {
+            if names.is_empty() {
+                continue;
+            }
+            let mut tiles = Vec::new();
+            for name in &names {
+                tiles.push(self.tile(index, count, name, window, cx));
+                index += 1;
+            }
+            let title = self
+                .often
+                .map(|_| div().font_weight(STRONG).child(language.say(title)));
+            groups.push(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(theme.spacing.small)
+                    .children(title)
+                    .child(div().flex().flex_wrap().children(tiles)),
+            );
         }
         div()
             .flex_none()
             .flex()
-            .flex_wrap()
-            .children(tiles)
+            .flex_col()
+            .gap(theme.spacing.medium)
+            .children(groups)
             .children(self.menu.render())
     }
+}
+
+/// The names of `apps`, each with how often it was started, that were
+/// started most often, at most `count`, and `true`; where none was, the
+/// first ones and `false`.
+fn often_first(mut apps: Vec<(String, u16)>, count: usize) -> (bool, Vec<String>) {
+    let often = apps.iter().any(|&(_, boost)| boost > 0);
+    if often {
+        apps.retain(|&(_, boost)| boost > 0);
+        apps.sort_by_key(|&(_, boost)| std::cmp::Reverse(boost));
+    }
+    let names = apps.into_iter().take(count).map(|(name, _)| name);
+    (often, names.collect())
 }
 
 /// The actions in the order their buttons stand, each with the name a
@@ -413,6 +519,9 @@ struct PowerButton {
 /// restart and shut down.
 struct Power {
     actions: Vec<PowerAction>,
+    /// Who is signed in, at the other end of the row, where the layout
+    /// asks for it.
+    account: Option<AnyView>,
     /// What the computer can do, once it has been read; until then only
     /// what needs no asking is shown.
     choices: Option<PowerChoices>,
@@ -425,7 +534,7 @@ struct Power {
 }
 
 impl Power {
-    fn new(actions: Vec<PowerAction>, cx: &mut Context<Self>) -> Self {
+    fn new(actions: Vec<PowerAction>, account: Option<AnyView>, cx: &mut Context<Self>) -> Self {
         let asked = actions.iter().any(|&action| {
             matches!(
                 action,
@@ -448,6 +557,7 @@ impl Power {
         }
         Self {
             actions,
+            account,
             choices: None,
             armed: None,
             clicks: 0,
@@ -571,8 +681,15 @@ impl Render for Power {
         div()
             .flex_none()
             .flex()
-            .justify_end()
+            .items_center()
             .gap(theme.spacing.small)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .children(self.account.clone()),
+            )
             .children(buttons)
     }
 }
@@ -590,6 +707,24 @@ mod tests {
         );
         assert_eq!(toggled(&pinned, "paint"), ["Notepad"]);
         assert_eq!(toggled(&[], "Paint"), ["Paint"]);
+    }
+
+    #[test]
+    fn what_was_started_often_comes_first_and_alone() {
+        let apps = |boosts: [u16; 3]| {
+            { ["Edge", "Mail", "Paint"].into_iter().zip(boosts) }
+                .map(|(name, boost)| (name.to_owned(), boost))
+                .collect::<Vec<_>>()
+        };
+        let named = |names: [&str; 2]| names.map(str::to_owned).to_vec();
+        assert_eq!(
+            often_first(apps([5, 0, 90]), 6),
+            (true, named(["Paint", "Edge"]))
+        );
+        assert_eq!(
+            often_first(apps([0, 0, 0]), 2),
+            (false, named(["Edge", "Mail"]))
+        );
     }
 
     #[test]

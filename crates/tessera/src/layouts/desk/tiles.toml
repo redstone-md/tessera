@@ -1,0 +1,20 @@
+# Squares side by side, as macOS lays its widgets.
+[[card]]
+corner = "top-right"
+x = 212
+width = 164
+height = 164
+content = ["analog-clock"]
+
+[[card]]
+corner = "top-right"
+width = 164
+height = 164
+content = [{ widget = "large-clock", time = "%-d", date = "%A", size = 72 }]
+
+[[card]]
+corner = "top-right"
+y = 212
+width = 352
+height = 150
+content = ["rings"]

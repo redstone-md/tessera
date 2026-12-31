@@ -8,5 +8,5 @@ end = ["problems", "privacy", "devices", "tray", "keyboard", { widget = "bluetoo
 [[surface]]
 edge = "bottom"
 thickness = 64
-center = [{ widget = "windows", start = "launcher" }]
+center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher" }]
 

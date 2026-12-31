@@ -1,0 +1,13 @@
+# A greeting, the month and what is playing.
+[[card]]
+corner = "top-right"
+width = 340
+height = 92
+content = ["greeting"]
+
+[[card]]
+corner = "top-right"
+y = 140
+width = 340
+height = 344
+content = ["calendar"]

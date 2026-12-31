@@ -18,9 +18,15 @@ use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
 use windows::core::{Interface, PCWSTR};
 
 use super::execute::{Launch, expand_environment};
+use super::packaged::{app_id_in, app_path};
 
 /// Where the Start menu keeps shortcuts, below a profile directory.
 const PROGRAMS: &str = r"Microsoft\Windows\Start Menu\Programs";
+
+/// The application the windows of the file manager of Tessera belong to,
+/// and what the Start menu and the dock call it.
+pub const FILES_APP: &str = "Tessera.Files";
+pub const FILES_NAME: &str = "Tessera Files";
 
 /// The longest path a shortcut reports.
 const MAX_PATH: usize = 260;
@@ -44,12 +50,28 @@ pub struct ShortcutLink {
 }
 
 impl Shortcut {
-    /// Everything the Start menu starts, by name: the shortcuts in its
-    /// folders of the user and of the machine, and the packaged (Store)
-    /// applications, which have no shortcut file. Of several with one
-    /// name, the user's shortcut is kept, or else the machine's.
+    /// The file manager of Tessera, which has no file of its own to start:
+    /// it is named as a packaged application is, and opened within Tessera
+    /// (`Files::launch`).
+    pub fn files() -> Self {
+        Self {
+            name: FILES_NAME.to_owned(),
+            path: app_path(FILES_APP),
+        }
+    }
+
+    /// Whether this is [`Self::files`].
+    pub fn is_files(&self) -> bool {
+        app_id_in(&self.path) == Some(FILES_APP)
+    }
+
+    /// Everything the Start menu starts, by name: the file manager of
+    /// Tessera, the shortcuts in its folders of the user and of the
+    /// machine, and the packaged (Store) applications, which have no
+    /// shortcut file. Of several with one name, the user's shortcut is
+    /// kept, or else the machine's.
     pub fn start_menu() -> Vec<Self> {
-        let mut shortcuts = Vec::new();
+        let mut shortcuts = vec![Self::files()];
         for profile in ["APPDATA", "PROGRAMDATA"] {
             if let Some(profile) = env::var_os(profile) {
                 Self::collect(&Path::new(&profile).join(PROGRAMS), &mut shortcuts);

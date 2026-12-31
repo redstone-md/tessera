@@ -607,6 +607,16 @@ pub fn look(name: &str) -> Option<Look> {
             toml::from_str(&text).ok()?
         }
     };
+    Some(look_of(name, file))
+}
+
+/// How the theme `name` looks whose file holds `text`; `None` where that
+/// is no theme.
+pub fn look_of_text(name: &str, text: &str) -> Option<Look> {
+    Some(look_of(name, toml::from_str(text).ok()?))
+}
+
+fn look_of(name: &str, file: ThemeFile) -> Look {
     let usable =
         |seed: &str| [ACCENT_SEED, WALLPAPER_SEED].contains(&seed) || parse_rgb(seed).is_ok();
     let seed = file.seed.as_deref().filter(|seed| usable(seed));
@@ -621,11 +631,11 @@ pub fn look(name: &str) -> Option<Look> {
         && file.scheme.is_none()
         && file.colors == ColorOverrides::default()
         && name != BUILTIN_THEME;
-    Some(Look {
+    Look {
         name: file.name,
         theme,
         colorless,
-    })
+    }
 }
 
 /// What the theme `name` is made of: the built-in theme and the themes of

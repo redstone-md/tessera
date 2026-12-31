@@ -13,7 +13,7 @@ use crate::theme::Theme;
 
 /// The heights of the pictures.
 const THEME_PICTURE: Pixels = px(76.);
-const LAYOUT_PICTURE: Pixels = px(92.);
+pub(super) const LAYOUT_PICTURE: Pixels = px(92.);
 
 /// How much of the accent the desktop in a picture has.
 const DESKTOP_TINT: f32 = 0.2;
@@ -25,14 +25,14 @@ const SCALE: f32 = 0.2;
 const APPLICATIONS: &str = "windows";
 
 /// A field `width` by `height` in `color`, with corners of `radius`.
-fn block(width: Pixels, height: Pixels, radius: Pixels, color: Hsla) -> Div {
+pub(super) fn block(width: Pixels, height: Pixels, radius: Pixels, color: Hsla) -> Div {
     { div().flex_none().w(width).h(height) }
         .rounded(radius.min(height / 2.))
         .bg(color)
 }
 
 /// The desktop in a picture.
-fn desktop(theme: &Theme, height: Pixels) -> Div {
+pub(super) fn desktop(theme: &Theme, height: Pixels) -> Div {
     let colors = theme.colors;
     div()
         .relative()
@@ -95,17 +95,22 @@ pub(super) fn theme_picture(look: &Theme) -> Div {
         .child(dock)
 }
 
-/// A desktop with `bars` where they stand.
-pub(super) fn layout_picture(theme: &Theme, bars: &[SurfaceConfig]) -> Div {
-    let mut screen = desktop(theme, LAYOUT_PICTURE);
-    // A bar at a side stands between those above and below it.
+/// What the bars above and below take of the picture of a desktop.
+pub(super) fn taken(bars: &[SurfaceConfig]) -> (Pixels, Pixels) {
     let across = |edge| {
         { bars.iter() }
             .filter(|bar| bar.edge == edge)
             .map(|bar| px(bar.thickness * SCALE))
             .fold(px(0.), |all, one| all + one)
     };
-    let (above, below) = (across(ScreenEdge::Top), across(ScreenEdge::Bottom));
+    (across(ScreenEdge::Top), across(ScreenEdge::Bottom))
+}
+
+/// A desktop with `bars` where they stand.
+pub(super) fn layout_picture(theme: &Theme, bars: &[SurfaceConfig]) -> Div {
+    let mut screen = desktop(theme, LAYOUT_PICTURE);
+    // A bar at a side stands between those above and below it.
+    let (above, below) = taken(bars);
     for bar in bars {
         let thick = px(bar.thickness * SCALE);
         let edge = aligned(div().absolute().flex(), bar.align);

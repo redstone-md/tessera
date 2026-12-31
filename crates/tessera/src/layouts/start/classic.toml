@@ -1,0 +1,8 @@
+# Two columns: the applications one under another, and the account with its folders.
+[[popup]]
+name = "launcher"
+width = 680
+height = 620
+content = [{ widget = "launcher", view = "list", pinned = ["Tessera Files"] }]
+side = ["profile", "places", "power"]
+

@@ -19,7 +19,7 @@ use crate::panel::{Arranging, BREATH, HANDLE_FILL, OUTLINE_REST, OUTLINE_SWING, 
 use crate::platform::{
     NativeSurface, ScreenEdge, ScreenRect, SmallBirth, pointer_at, pointer_held,
 };
-use crate::popup::{MARGIN, floating_panel, floating_window};
+use crate::popup::{MARGIN, floating_panel, floating_room, floating_window};
 use crate::shell::KnownDisplays;
 use crate::theme::Theme;
 use crate::ui::release_hover;
@@ -94,6 +94,10 @@ pub struct CardConfig {
     pub height: f32,
     #[serde(default)]
     pub displays: Displays,
+    /// Whether the widgets stand on a panel rather than on the wallpaper
+    /// itself.
+    #[serde(default = "CardConfig::default_panel")]
+    pub panel: bool,
     /// Widgets, stacked from the top.
     #[serde(default)]
     pub content: Vec<WidgetSpec>,
@@ -104,10 +108,14 @@ impl CardConfig {
         24.
     }
 
+    fn default_panel() -> bool {
+        true
+    }
+
     /// The frame of the window of the card in `room`, the part of a display
     /// that windows may use, where a logical pixel is `scale` physical
     /// ones. The window is one margin larger than the panel on every side.
-    fn frame(&self, room: ScreenRect, scale: f32) -> ScreenRect {
+    pub fn frame(&self, room: ScreenRect, scale: f32) -> ScreenRect {
         let physical = |length: f32| (length * scale).round() as i32;
         let width = physical(self.width + MARGIN * 2.);
         let height = physical(self.height + MARGIN * 2.);
@@ -484,11 +492,16 @@ impl Render for CardView {
             window.request_animation_frame();
         }
         let handle = (chrome > 0.).then(|| self.handle(chrome, &theme, cx));
-        floating_panel(&theme, ScreenEdge::Top, visibility, |panel| {
+        let fill = |panel: Div| {
             panel
                 .children(self.content.iter().cloned())
                 .children(handle)
-        })
+        };
+        if self.config.panel {
+            return floating_panel(&theme, ScreenEdge::Top, visibility, fill);
+        }
+        let bare = div().size_full().relative().flex().flex_col();
+        floating_room(&theme, visibility).child(fill(bare))
     }
 }
 
@@ -511,6 +524,7 @@ mod tests {
             width: 300.,
             height: 200.,
             displays: Displays::All,
+            panel: true,
             content: Vec::new(),
         }
     }

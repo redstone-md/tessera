@@ -11,6 +11,6 @@ end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", 
 edge = "left"
 thickness = 76
 start = [{ widget = "label", icon = "tessera", popup = "launcher" }, "workspaces"]
-center = ["windows"]
+center = [{ widget = "windows", pinned = ["Tessera Files"] }]
 end = ["trash"]
 

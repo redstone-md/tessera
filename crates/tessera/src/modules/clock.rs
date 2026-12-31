@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tessera contributors.
 
-//! A wall clock that repaints once per minute. Widget: `clock`.
+//! A wall clock that repaints once per minute. Widgets: `clock`,
+//! and `large-clock` and `analog-clock` for a card of the desktop.
 //!
 //! With `zones = ["Europe/Berlin", "Tokyo"]` the tip of the clock, while
 //! the pointer rests on it, gives the date and the time in each of those
@@ -22,7 +23,7 @@ use chrono::{Local, NaiveDateTime, Timelike};
 use gpui::{
     App, AppContext, AsyncApp, Bounds, Context, FontWeight, Global, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement, Styled, WeakEntity,
-    Window, canvas,
+    Window, canvas, px,
 };
 
 use crate::i18n::Language;
@@ -44,6 +45,10 @@ const ZONE_TIME: &str = "%H:%M";
 
 /// Between two zones in the tip.
 const SEPARATOR: &str = "  ·  ";
+
+mod desk;
+
+pub use desk::capital;
 
 pub struct ClockModule;
 
@@ -67,8 +72,43 @@ impl Module for ClockModule {
                 .to_owned();
             let zones = context.texts("zones").unwrap_or_default();
             cx.new(|cx| Clock::new(format, zones, cx)).into()
+        })?;
+        widgets.register_panel("large-clock", |context, cx| {
+            let format = |key: &str, default: &str| match context.text(key) {
+                Some(format) if is_valid_format(format) => format.to_owned(),
+                Some(format) => {
+                    report!("`{format}` is not a clock format, the default is used");
+                    default.to_owned()
+                }
+                None => default.to_owned(),
+            };
+            let look = desk::Look {
+                time: format("time", desk::TIME),
+                date: format("date", desk::DATE),
+                digits: px(context
+                    .number("size")
+                    .map_or(desk::DIGITS, |size| (size as f32).clamp(16., 400.))),
+                on_wallpaper: context.flag("on_wallpaper") == Some(true),
+            };
+            cx.new(|cx| desk::LargeClock::new(look, cx)).into()
+        })?;
+        widgets.register_panel("analog-clock", |_, cx| {
+            cx.new(desk::AnalogClock::new).into()
         })
     }
+}
+
+/// Has the view `cx` makes drawn again whenever the minute changes, until
+/// it is gone.
+pub fn follow_minutes<V: 'static>(cx: &mut Context<V>) {
+    cx.spawn(async move |view: WeakEntity<V>, cx: &mut AsyncApp| {
+        while view.update(cx, |_, cx| cx.notify()).is_ok() {
+            cx.background_executor()
+                .timer(Clock::until_next_minute())
+                .await;
+        }
+    })
+    .detach();
 }
 
 const DEFAULT_FORMAT: &str = "%a %-d %b  %H:%M";

@@ -8,9 +8,9 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AnyElement, AppContext, AsyncApp, Context, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled, WeakEntity,
-    Window, div, img, px,
+    AnyElement, AnyView, App, AppContext, AsyncApp, Context, FontWeight, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
+    WeakEntity, Window, div, img, px,
 };
 
 use crate::config::{PopupConfig, WidgetSpec};
@@ -24,6 +24,8 @@ use crate::popup::Popups;
 use crate::theme::Theme;
 use crate::ui::place_look as look;
 use crate::ui::{STRONG, icon, list_row, one_line, pill, state_layer};
+
+mod greeting;
 
 const POPUP: &str = "user";
 
@@ -62,6 +64,7 @@ impl Module for UserModule {
         widgets.register_panel("profile", |_, cx| {
             cx.new(|cx| Person::new(true, true, cx)).into()
         })?;
+        widgets.register_panel("greeting", |_, cx| cx.new(greeting::Greeting::new).into())?;
         widgets.register_panel("places", |context, cx| {
             let places = match context.texts("show") {
                 Some(names) => names.iter().filter_map(|name| place_named(name)).collect(),
@@ -85,6 +88,11 @@ impl Module for UserModule {
         widgets.open_with("user", POPUP);
         Ok(())
     }
+}
+
+/// The picture and the name of the account, as a bar shows them.
+pub fn account_pill(cx: &mut App) -> AnyView {
+    cx.new(|cx| Person::new(false, true, cx)).into()
 }
 
 /// The folder a layout calls `name`; another name is reported.

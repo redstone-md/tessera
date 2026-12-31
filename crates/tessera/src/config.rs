@@ -33,6 +33,7 @@ use crate::workspaces::WorkspacesConfig;
 
 pub mod arrangements;
 pub mod edit;
+pub mod scenes;
 
 const DEFAULT: &str = include_str!("default_config.toml");
 
@@ -958,7 +959,8 @@ mod tests {
         assert_eq!(config.language, Language::English);
         let settings = config.popups.iter().find(|popup| popup.name == "settings");
         assert_eq!(settings.map(|popup| popup.place), Some(PopupPlace::Center));
-        assert!(config.option("windows", "pinned").is_none());
+        let pinned = config.pinned().unwrap_or_default();
+        assert_eq!(pinned, [crate::platform::FILES_NAME]);
 
         let popup = bar.center[0]
             .popup

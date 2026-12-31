@@ -6,6 +6,6 @@ length = 0.72
 opacity = 0.9
 floating = false
 start = [{ widget = "label", icon = "tessera", popup = "launcher" }, "workspaces"]
-center = ["windows"]
+center = [{ widget = "windows", pinned = ["Tessera Files"] }]
 end = ["problems", "privacy", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "clock", popup = "calendar", format = "%H:%M" }, { widget = "label", icon = "", popup = "settings" }]
 

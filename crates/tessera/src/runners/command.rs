@@ -262,6 +262,10 @@ fn shows_as_folder(path: &Path) -> bool {
     path.to_string_lossy().ends_with(['\\', '/'])
 }
 
+/// What the key of an answer that runs what was typed begins with; the
+/// typed text follows, in small letters.
+pub const COMMAND_KEY: &str = "command:";
+
 pub struct Commands;
 
 impl Runner for Commands {
@@ -306,7 +310,7 @@ impl Runner for Commands {
             true => detail.to_owned(),
             false => fill("{} · {}", &[detail, &command.target]),
         };
-        let key = format!("command:{}", command.typed.to_lowercase());
+        let key = format!("{COMMAND_KEY}{}", command.typed.to_lowercase());
         let title = command.typed.clone();
         let mut answer = Answer::new(
             title,

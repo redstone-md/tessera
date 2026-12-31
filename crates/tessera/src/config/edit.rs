@@ -11,12 +11,17 @@ use std::sync::{Mutex, PoisonError};
 
 use toml_edit::{Array, ArrayOfTables, DocumentMut, InlineTable, Item, Table, Value, value};
 
+use super::arrangements::START;
 use super::{CONFIG_FILE, Config, DEFAULT, config_dir};
 
 /// The widget whose `pinned` option lists the applications pinned to the
 /// dock, and the one whose `pinned` option lists those of the Start menu.
 pub(super) const WINDOWS_WIDGET: &str = "windows";
 const APPS_WIDGET: &str = "apps";
+/// The widgets the applications of the Start menu can be pinned to, the
+/// first that is there. A runner shows none, but keeps them for the Start
+/// menu that takes its place.
+const START_WIDGETS: [&str; 3] = [APPS_WIDGET, "launcher", "runner"];
 
 /// The option of both that lists the pinned applications.
 pub(super) const PINNED: &str = "pinned";
@@ -165,7 +170,7 @@ impl ConfigFile {
         Ok(directory.join(CONFIG_FILE))
     }
 
-    fn parse(text: &str) -> Result<Self, String> {
+    pub(super) fn parse(text: &str) -> Result<Self, String> {
         let document = text
             .parse()
             .map_err(|error| format!("the configuration cannot be changed: {error}"))?;
@@ -317,6 +322,20 @@ impl ConfigFile {
         true
     }
 
+    /// Appends a `[[key]]` of the combination `press` that does `action`.
+    pub fn add_action_key(&mut self, press: &str, action: &str) -> bool {
+        let last = self.config().map_or(0, |config| config.keys.len());
+        if !self.add_hotkey(press) {
+            return false;
+        }
+        let Some(key) = self.hotkey(last) else {
+            return false;
+        };
+        key.remove("tiling");
+        key.insert("action", value(action));
+        true
+    }
+
     /// Takes a `[[key]]` out.
     pub fn remove_hotkey(&mut self, key: usize) -> bool {
         let keys = self.document.get_mut("key");
@@ -401,6 +420,21 @@ impl ConfigFile {
         card.insert("height", value(CardLength::Height.unwritten() as i64));
         card.insert("content", value(content));
         cards.push(card);
+        true
+    }
+
+    /// Replaces the cards of the desktop by those of `cards`, which may
+    /// hold none.
+    pub fn set_cards(&mut self, cards: &str) -> bool {
+        let Ok(cards) = cards.parse::<DocumentMut>() else {
+            return false;
+        };
+        match cards.get("card") {
+            Some(cards) => self.document["card"] = cards.clone(),
+            None => {
+                self.document.remove("card");
+            }
+        }
         true
     }
 
@@ -591,10 +625,55 @@ impl ConfigFile {
     }
 
     /// Makes `pinned` the applications of the Start menu: the `pinned`
-    /// option of each `apps` widget of a popup. Whether a popup has such a
-    /// widget is returned.
+    /// option of each `apps` widget of a popup, or of each launcher where
+    /// there is none. Whether a popup has such a widget is returned.
     pub fn set_start_pinned(&mut self, pinned: &[String]) -> bool {
-        self.in_popups(APPS_WIDGET, PINNED, list(pinned).as_ref())
+        self.keep_start_pinned(list(pinned).as_ref())
+    }
+
+    fn keep_start_pinned(&mut self, pinned: Option<&Value>) -> bool {
+        START_WIDGETS
+            .into_iter()
+            .any(|widget| self.in_popups(widget, PINNED, pinned))
+    }
+
+    /// What is pinned to the Start menu, as it is written.
+    fn start_pinned(&self) -> Option<Value> {
+        let config = self.config().ok()?;
+        let mut pinned =
+            { START_WIDGETS.iter() }.filter_map(|widget| config.option(widget, PINNED));
+        pinned.next()?.to_string().parse().ok()
+    }
+
+    /// Replaces the popup [`START`] by the one `start` holds; what is
+    /// pinned to the Start menu stays pinned.
+    pub fn set_start(&mut self, start: &str) -> bool {
+        let new = start.parse::<DocumentMut>().ok();
+        let new = new.and_then(|new| Some(new.get("popup")?.as_array_of_tables()?.get(0)?.clone()));
+        let Some(new) = new else {
+            return false;
+        };
+        let pinned = self.start_pinned();
+        let popups = { self.document.entry("popup") }
+            .or_insert_with(|| Item::ArrayOfTables(ArrayOfTables::new()));
+        let Some(popups) = popups.as_array_of_tables_mut() else {
+            return false;
+        };
+        let name = |popup: &Table| popup.get("name").and_then(Item::as_str) == Some(START);
+        let place = popups.iter().position(name);
+        match place.and_then(|place| popups.get_mut(place)) {
+            Some(popup) => {
+                // Its keys only: the table keeps its place in the file and
+                // what is written above it.
+                popup.clear();
+                popup.extend(new);
+            }
+            None => popups.push(new),
+        }
+        if pinned.is_some() {
+            self.keep_start_pinned(pinned.as_ref());
+        }
+        true
     }
 
     /// Sets the option `key` of every widget `name` in a popup; `None`
@@ -606,14 +685,16 @@ impl ConfigFile {
         };
         let mut found = false;
         for popup in popups.iter_mut() {
-            let content = popup.get_mut("content").and_then(Item::as_array_mut);
-            let Some(widgets) = content else {
-                continue;
-            };
-            for widget in widgets.iter_mut() {
-                found |= Self::option(widget, name, key, value);
+            for column in ["content", "side"] {
+                let column = popup.get_mut(column).and_then(Item::as_array_mut);
+                let Some(widgets) = column else {
+                    continue;
+                };
+                for widget in widgets.iter_mut() {
+                    found |= Self::option(widget, name, key, value);
+                }
+                widgets.fmt();
             }
-            widgets.fmt();
         }
         found
     }
@@ -670,10 +751,10 @@ impl ConfigFile {
             return false;
         };
         let config = self.config().ok();
-        let kept = [WINDOWS_WIDGET, APPS_WIDGET].map(|name| {
-            let pinned = config.as_ref()?.option(name, PINNED)?;
-            pinned.to_string().parse::<Value>().ok()
-        });
+        let dock = { config.as_ref() }
+            .and_then(|config| config.option(WINDOWS_WIDGET, PINNED))
+            .and_then(|pinned| pinned.to_string().parse::<Value>().ok());
+        let start = self.start_pinned();
         let first = |document: &DocumentMut| {
             let surfaces = document.get("surface")?.as_array_of_tables()?;
             Some(surfaces.get(0)?.decor().prefix()?.clone())
@@ -692,12 +773,11 @@ impl ConfigFile {
         if let (Some(above), Some(surface)) = (above, surfaces.and_then(|all| all.get_mut(0))) {
             surface.decor_mut().set_prefix(above);
         }
-        let [dock, start] = kept;
         if dock.is_some() {
             self.on_surfaces(WINDOWS_WIDGET, PINNED, dock.as_ref());
         }
         if start.is_some() {
-            self.in_popups(APPS_WIDGET, PINNED, start.as_ref());
+            self.keep_start_pinned(start.as_ref());
         }
         true
     }
@@ -1150,14 +1230,21 @@ content = ["apps"]
         assert_eq!(config.theme.as_deref(), Some("night"));
         let pinned = |name| config.option(name, "pinned").unwrap().as_array().unwrap()[0].clone();
         assert_eq!(pinned("windows").as_str(), Some("Paint"));
-        assert_eq!(pinned("apps").as_str(), Some("Notepad"));
+        // That Start menu keeps its pins in the launcher itself.
+        assert_eq!(pinned("launcher").as_str(), Some("Notepad"));
         let text = file.document.to_string();
         assert!(text.contains("# Built-in widgets:"));
         assert!(text.contains("# [tiling] puts"));
 
+        // A Start menu that shows no pins keeps them for the next one.
+        let (_, focus) = LAYOUTS[6];
+        assert!(file.set_layout(focus));
         let (_, first) = LAYOUTS[0];
         assert!(file.set_layout(first));
-        assert_eq!(file.config().unwrap().surfaces.len(), 2);
+        let config = file.config().unwrap();
+        assert_eq!(config.surfaces.len(), 2);
+        let pinned = config.option("apps", "pinned").unwrap().as_array();
+        assert_eq!(pinned.unwrap()[0].as_str(), Some("Notepad"));
         assert!(!file.set_layout("[[surface"));
     }
 

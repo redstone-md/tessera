@@ -13,5 +13,5 @@ end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", 
 edge = "bottom"
 thickness = 80
 hide = "overlap"
-center = [{ widget = "windows", start = "launcher" }]
+center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher" }]
 

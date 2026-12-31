@@ -42,11 +42,11 @@ use crate::explorer_args::{Destination, ExplorerArgs, KnownPlace, Places, explor
 use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::devices::{Drives, letter_of as drive_letter_of};
-use crate::modules::windows::FILES_APP;
 use crate::platform::Place;
 use crate::platform::{
-    AppWindow, AppWindowId, DriveDialog, FolderHandler, NetworkDrives, RecycleBin, SharePackage,
-    ShellThread, ShellWindows, known_folder_path, reveal_with, shell_mode, start_explorer,
+    AppWindow, AppWindowId, DriveDialog, FILES_APP, FolderHandler, NetworkDrives, RecycleBin,
+    SharePackage, ShellThread, ShellWindows, Shortcut, known_folder_path, reveal_with, shell_mode,
+    start_explorer,
 };
 use crate::theme::Theme;
 use crate::ui::{icon, pill};
@@ -264,6 +264,15 @@ impl Files {
         .detach();
     }
 
+    /// Starts what `shortcut` does: the file manager within Tessera, any
+    /// other application as Windows does.
+    pub fn launch(shortcut: &Shortcut, cx: &mut App) {
+        match shortcut.is_files() {
+            true => Self::open_named("", cx),
+            false => shortcut.launch(),
+        }
+    }
+
     /// Opens a window of the file manager with the tabs of `opening`, and
     /// gives it, where it opened.
     fn open_with(opening: Opening, cx: &mut App) -> Option<gpui::WindowHandle<FilesView>> {
@@ -289,7 +298,8 @@ impl Files {
         let mut native = None;
         let opened = cx.open_window(options, |window, cx| {
             // The dock and the switcher list the window as an application's.
-            AppWindow::mark_own(window, FILES_APP, None);
+            let program = Shortcut::files().path;
+            AppWindow::mark_own(window, FILES_APP, Some(&program));
             native = AppWindowId::of(window);
             cx.new(|cx| FilesView::new(opening, config, window, cx))
         });

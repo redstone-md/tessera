@@ -2,6 +2,6 @@
 edge = "bottom"
 thickness = 64
 start = [{ widget = "label", icon = "tessera", popup = "launcher" }, "workspaces"]
-center = ["windows"]
+center = [{ widget = "windows", pinned = ["Tessera Files"] }]
 end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network" }, { widget = "volume", popup = "sound" }, { widget = "clock", popup = "calendar", format = "%H:%M  %d.%m.%Y" }, { widget = "label", icon = "", popup = "settings" }]
 

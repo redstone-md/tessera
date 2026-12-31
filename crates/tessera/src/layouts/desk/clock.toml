@@ -1,0 +1,9 @@
+# The time on the wallpaper itself.
+[[card]]
+corner = "center"
+x = 0
+y = -150
+width = 640
+height = 220
+panel = false
+content = [{ widget = "large-clock", size = 128, on_wallpaper = true }]

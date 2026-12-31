@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Tessera contributors.
 
 //! How busy the machine is and how much charge it has left.
-//! Widgets: `cpu`, `memory`, `battery`, `disk`, `network-speed`, `gpu`.
+//! Widgets: `cpu`, `memory`, `battery`, `disk`, `network-speed`, `gpu`,
+//! and `rings`, which draws several of them on a card of the desktop.
 //!
 //! Each meter is read every `[system] interval` seconds (two by default),
 //! or as often as its own option `interval` says; the battery and the
@@ -22,6 +23,7 @@ use gpui::{
 use serde::Deserialize;
 
 use crate::files::size_text;
+use crate::i18n::Language;
 use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::motion::Spring;
 use crate::platform::{
@@ -29,6 +31,8 @@ use crate::platform::{
 };
 use crate::theme::Theme;
 use crate::ui::{icon, pill, wave_meter};
+
+mod rings;
 
 /// How wide the value is, in label sizes: room for "100%", so that the
 /// pill keeps its width while the value changes.
@@ -295,6 +299,9 @@ impl Module for SystemModule {
                 full: megabits * 1_000_000. / 8.,
             };
             cx.new(|cx| Meter::new(Box::new(gauge), context, cx)).into()
+        })?;
+        widgets.register_panel("rings", |context, cx| {
+            cx.new(|cx| rings::Rings::new(context, cx)).into()
         })
     }
 }
@@ -556,6 +563,8 @@ enum Style {
     Wave,
     /// The value alone.
     Text,
+    /// A ring round the value, over what it is called.
+    Ring(&'static str),
 }
 
 /// Shows a gauge in a pill and follows it.
@@ -640,6 +649,10 @@ impl Render for Meter {
             return div();
         };
         let level = self.level.value(window);
+        if let Style::Ring(caption) = self.style {
+            let caption = Language::of(cx).say(caption);
+            return rings::ring(&theme, level, reading.text.clone().into(), caption);
+        }
         let value: Div = div()
             .min_w(theme.typography.label_size * reading.text_width)
             .flex()

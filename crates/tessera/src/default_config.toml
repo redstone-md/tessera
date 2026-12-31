@@ -854,7 +854,11 @@
 #               view, what stands before anything is typed: "all" (the
 #               default), "list", "favorites" (what is pinned to Start) or
 #               "categories" (the folders of the Start menu beside their
-#               applications); tabs = true shows tabs that switch them.
+#               applications) or "home" (what is pinned, what is started
+#               often and what is recommended); tabs = true shows tabs that
+#               switch them, which "home" has unless tabs = false.
+#               tiles = "large" draws larger tiles. pinned names what is
+#               pinned to Start where no "apps" widget does
 #               Files are also found by kind:, ext:, modified:>2026-01-01,
 #               size:>10MB, in:~/folder and content: words. A right click,
 #               the Menu key or Shift+F10 opens the menu of an application
@@ -973,7 +977,7 @@ end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", 
 [[surface]]
 edge = "bottom"
 thickness = 76
-center = [{ widget = "windows", start = "launcher" }]
+center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher" }]
 
 # Each [[popup]] is a floating panel that opens next to the surface.
 #   name           what widgets refer to
@@ -1008,9 +1012,9 @@ center = [{ widget = "windows", start = "launcher" }]
 name = "launcher"
 width = 640
 height = 720
-content = ["apps", "launcher", "power"]
+content = [{ widget = "apps", pinned = ["Tessera Files"] }, "launcher", "power"]
 # A Start menu after Windows 11, with what is recommended under the pins:
-# content = ["apps", "recommended", { widget = "launcher", view = "categories" }, "power"]
+# content = [{ widget = "launcher", view = "home" }, { widget = "power", account = true }]
 
 [[popup]]
 name = "calendar"
@@ -1624,7 +1628,18 @@ content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", ra
 # bottom-right or center; x and y are the distances of the panel from the two
 # sides of that corner (24 each; in the center they shift it right and down);
 # displays chooses the displays as that of a [[surface]] does; content lists
-# widgets as a popup does.
+# widgets as a popup does. panel = false leaves the panel out, so that the
+# widgets stand on the wallpaper itself.
+# Widgets made for cards:
+#   "large-clock"   the time in large figures and the date under it; options
+#                   time ("%H:%M"), date ("%A, %-d %B"; "" for none), size
+#                   (in pixels) and on_wallpaper = true, light text with a
+#                   shadow for a card without a panel
+#   "analog-clock"  a round face with hands
+#   "greeting"      good morning, good evening and so on to the user, with
+#                   the date
+#   "rings"         meters as rings; option show, a list of "cpu", "memory",
+#                   "gpu" and "disk", and drive, the drive of "disk"
 # While the surfaces are arranged a card is dragged with the pointer, which
 # writes corner, x and y here.
 #

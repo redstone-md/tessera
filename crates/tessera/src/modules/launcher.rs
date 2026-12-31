@@ -44,12 +44,12 @@ use crate::files::Files;
 use crate::i18n::Language;
 use crate::icons::{AppIcons, IconBudget};
 use crate::module::{Module, WidgetContext, WidgetRegistry};
-use crate::modules::start::{AppMenu, ItemKind, MenuSlot, Pins};
+use crate::modules::start::{self, AppMenu, ItemKind, MenuSlot, Pins};
 use crate::motion::Spring;
 use crate::platform::{FileSearch, Launch, SearchIndex, Shortcut};
 use crate::popup::Popups;
 use crate::runners::{
-    Answer, AnswerAction, History, Query, RunnerOptions, Runners, STRONG, app_key,
+    Answer, AnswerAction, COMMAND_KEY, History, Query, RunnerOptions, Runners, STRONG, app_key,
 };
 use crate::theme::Theme;
 use crate::ui::{InstantStates, icon, one_line};
@@ -67,15 +67,31 @@ const PIN_BUTTON: Pixels = px(28.);
 /// How high the tile of an application is, the side of its icon, how
 /// wide a tile is at the least, which says how many stand in a row, and
 /// how many do at the most.
-const TILE_HEIGHT: Pixels = px(92.);
-const TILE_ICON: Pixels = px(36.);
-const TILE_MIN_WIDTH: f32 = 100.;
+#[derive(Debug)]
+struct Tile {
+    height: Pixels,
+    icon: Pixels,
+    least_width: f32,
+}
+const TILE: Tile = Tile {
+    height: px(92.),
+    icon: px(36.),
+    least_width: 100.,
+};
+const LARGE_TILE: Tile = Tile {
+    height: px(136.),
+    icon: px(64.),
+    least_width: 130.,
+};
 const TILES_IN_A_ROW: usize = 8;
 
 /// How wide what a row says beside its name may be, for a file and for
 /// an answer.
 const FOLDER_WIDTH: Pixels = px(160.);
 const DETAIL_WIDTH: Pixels = px(260.);
+
+/// What the file manager of Tessera is looked for by besides its name.
+const FILES_CALLED: [&str; 3] = ["Files", "File manager", "Explorer"];
 
 const DEFAULT_PLACEHOLDER: &str = "Search applications";
 
@@ -161,13 +177,30 @@ pub fn launcher_view(context: &WidgetContext, form: Form, cx: &mut App) -> AnyVi
     let (view, tiles) = View::named(context.text("view"));
     let tiles = form == Form::Full && tiles;
     // The tabs are there where the layout asks for a view of its own.
-    let chose = matches!(view, View::Favorites | View::Categories);
+    let chose = matches!(view, View::Home | View::Favorites | View::Categories);
     let tabs = form == Form::Full && context.flag("tabs").unwrap_or(chose);
     let defaults = RunnerOptions {
         recent_when_empty: form == Form::Compact,
     };
     let runners = Runners::of_widget(context, defaults);
+    let tile = match context.text("tiles") {
+        None | Some("medium") => &TILE,
+        Some("large") => &LARGE_TILE,
+        Some(other) => {
+            report!("the tiles of the launcher are `medium` or `large`, not `{other}`");
+            &TILE
+        }
+    };
+    if form == Form::Full {
+        Pins::of_launcher(context.texts("pinned"), tabs, cx);
+    }
+    let home = match view {
+        View::Home => start::home(context, cx),
+        _ => Vec::new(),
+    };
     let setup = Setup {
+        tile,
+        home,
         placeholder: SharedString::new(placeholder),
         folders,
         tiles,
@@ -208,6 +241,16 @@ fn ranked(mut answers: Vec<Answer>, boost: impl Fn(&str) -> u16) -> Vec<Answer> 
     }
     answers.sort_by_key(|answer| Reverse(answer.score));
     answers
+}
+
+/// Whether the answer of `key` runs what was typed as a command although
+/// it is how one of the `applications` begins: `tessera fi` is on its way
+/// to Tessera Files, and not Tessera with an argument.
+fn begins_a_name(key: &str, applications: &[&str]) -> bool {
+    key.strip_prefix(COMMAND_KEY).is_some_and(|typed| {
+        let begins = |name: &&str| name.to_lowercase().starts_with(typed);
+        applications.iter().any(begins)
+    })
 }
 
 /// What a row of the list opens: a shortcut of the applications or the
@@ -314,8 +357,8 @@ fn visible_rows(count: usize, row: f32, scrolled: f32, viewport: f32) -> (usize,
 }
 
 /// How many tiles stand in a row of a list `width` wide.
-fn tiles_across(width: f32) -> usize {
-    ((width / TILE_MIN_WIDTH) as usize).clamp(1, TILES_IN_A_ROW)
+fn tiles_across(width: f32, least: f32) -> usize {
+    ((width / least) as usize).clamp(1, TILES_IN_A_ROW)
 }
 
 /// What the keys held with Enter ask for: to run as an administrator,
@@ -330,7 +373,9 @@ struct Setup {
     placeholder: SharedString,
     folders: Option<Vec<PathBuf>>,
     tiles: bool,
+    tile: &'static Tile,
     view: View,
+    home: Vec<AnyView>,
     tabs: bool,
     form: Form,
     runners: Runners,
@@ -379,6 +424,7 @@ struct Launcher {
     /// Whether the applications stand as tiles until something is
     /// written, and how many entries a row of the list holds now.
     tiles: bool,
+    tile: &'static Tile,
     columns: usize,
     scroll: ScrollHandle,
     /// Whether the keys were given to the field yet.
@@ -402,6 +448,9 @@ struct Launcher {
     /// switch it are there.
     view: View,
     tabs: bool,
+    /// What [`View::Home`] holds; empty where the launcher has no Home.
+    home: Vec<AnyView>,
+    home_scroll: ScrollHandle,
     /// The categories of the applications, and the one shown.
     groups: Groups,
     group: usize,
@@ -443,6 +492,9 @@ impl Launcher {
             across: Spring::new(cx.global::<Theme>().motion.spatial_fast, 0.),
             written: String::new(),
             tiles: setup.tiles,
+            tile: setup.tile,
+            home: setup.home,
+            home_scroll: ScrollHandle::new(),
             columns: 1,
             scroll: ScrollHandle::new(),
             focused: false,
@@ -654,7 +706,12 @@ impl Launcher {
     /// Whether the entries stand as tiles: nothing is looked for, and the
     /// categories are not shown, which are a list.
     fn tiled(&self) -> bool {
-        self.tiles && self.browsing() && self.view != View::Categories
+        self.tiles && self.browsing() && !matches!(self.view, View::Home | View::Categories)
+    }
+
+    /// Whether Home is shown.
+    fn at_home(&self) -> bool {
+        self.browsing() && self.view == View::Home
     }
 
     /// Whether the applications are looked through rather than searched:
@@ -690,6 +747,8 @@ impl Launcher {
     /// places among `shortcuts`.
     fn browsed(&self, cx: &App) -> Vec<usize> {
         match self.view {
+            // Its widgets show themselves.
+            View::Home => Vec::new(),
             View::All => (0..self.apps).collect(),
             View::Favorites => {
                 views::favorites(&self.shortcuts[..self.apps], self.pins.read(cx).names())
@@ -743,7 +802,20 @@ impl Launcher {
                 (true, Some(history)) => history.boost(&app_key(name)),
                 _ => 0,
             };
-            let found = search(names(apps), &text, boost);
+            let mut found = search(names(apps), &text, boost);
+            // The file manager is looked for by what it is, too.
+            let own = apps.iter().position(Shortcut::is_files);
+            let meant = || {
+                let language = Language::of(cx);
+                let calls = FILES_CALLED
+                    .iter()
+                    .flat_map(|name| [name, language.say(name)]);
+                { calls }
+                    .any(|name| crate::runners::rank(name, &text.trim().to_lowercase()).is_some())
+            };
+            if let Some(own) = own.filter(|own| !found.contains(own) && meant()) {
+                found.insert(0, own);
+            }
             matches.extend(found.into_iter().map(Row::Shortcut));
         }
         if text.trim().chars().count() >= LETTERS_FOR_FILES {
@@ -766,17 +838,21 @@ impl Launcher {
         // The favorites and a category are shown without the answers to
         // nothing, such as the documents opened lately.
         let answers = !self.tiled() && !(self.browsing() && self.view != View::All);
-        let strong = self
-            .answers
-            .iter()
-            .take_while(|answer| answer.score >= STRONG);
-        let strong = strong.count();
+        let applications = { self.found.iter() }.filter_map(|row| match row {
+            Row::Shortcut(index) if *index < self.apps => Some(&*self.shortcuts[*index].name),
+            _ => None,
+        });
+        let applications: Vec<&str> = applications.collect();
+        let (first, last): (Vec<usize>, Vec<usize>) = (0..self.answers.len()).partition(|&index| {
+            let answer = &self.answers[index];
+            answer.score >= STRONG && !begins_a_name(&answer.key, &applications)
+        });
         if answers {
-            matches.extend((0..strong).map(Row::Answer));
+            matches.extend(first.into_iter().map(Row::Answer));
         }
         matches.extend_from_slice(&self.found);
         if answers {
-            matches.extend((strong..self.answers.len()).map(Row::Answer));
+            matches.extend(last.into_iter().map(Row::Answer));
         }
         self.matches = matches;
         if self.selected >= self.matches.len() {
@@ -802,7 +878,7 @@ impl Launcher {
         self.moved = true;
         self.select(wanted, cx);
         let row = match self.tiled() {
-            true => TILE_HEIGHT,
+            true => self.tile.height,
             false => cx.global::<Theme>().launcher.row_height,
         };
         let viewport = self.scroll.bounds().size.height;
@@ -820,17 +896,17 @@ impl Launcher {
         let (admin, terminal) = modified(keys);
         match self.matches.get(row).copied() {
             Some(Row::Shortcut(index)) => {
-                let shortcut = &self.shortcuts[index];
+                let shortcut = self.shortcuts[index].clone();
                 if self.kind(index) == Kind::App {
                     History::chose(&app_key(&shortcut.name), cx);
                 }
-                if admin {
+                if admin && !shortcut.is_files() {
                     Launch::new(&shortcut.path)
                         .verb("runas")
                         .named(format!("`{}`", shortcut.name))
                         .start();
                 } else if !Files::open_folder(&shortcut.path, cx) {
-                    shortcut.launch();
+                    Files::launch(&shortcut, cx);
                 }
             }
             Some(Row::Answer(index)) => {
@@ -895,7 +971,7 @@ impl Launcher {
     fn menu_point(&self, cx: &App) -> Point<Pixels> {
         let list = self.scroll.bounds();
         let (row, part) = match self.tiled() {
-            true => (TILE_HEIGHT, list.size.width / self.columns as f32),
+            true => (self.tile.height, list.size.width / self.columns as f32),
             false => (cx.global::<Theme>().launcher.row_height, px(0.)),
         };
         let line = (self.selected / self.columns) as f32;
@@ -1024,17 +1100,17 @@ impl Launcher {
         div()
             .id(("launcher-tile", row))
             .absolute()
-            .top(TILE_HEIGHT * (row / columns) as f32)
+            .top(self.tile.height * (row / columns) as f32)
             .left(relative(part * (row % columns) as f32))
             .w(relative(part))
-            .h(TILE_HEIGHT)
+            .h(self.tile.height)
             .px(theme.spacing.small)
             .flex()
             .flex_col()
             .items_center()
             .justify_center()
             .gap(theme.spacing.small)
-            .child(self.render_icon(row, TILE_ICON, theme, cx))
+            .child(self.render_icon(row, self.tile.icon, theme, cx))
             .child(
                 div()
                     .max_w_full()
@@ -1255,7 +1331,7 @@ impl Launcher {
                     true => width,
                     false => window.viewport_size().width,
                 };
-                tiles_across(f32::from(width))
+                tiles_across(f32::from(width), self.tile.least_width)
             }
             false => 1,
         };
@@ -1264,7 +1340,7 @@ impl Launcher {
             self.point();
         }
         let row = match tiled {
-            true => TILE_HEIGHT,
+            true => self.tile.height,
             false => theme.launcher.row_height,
         };
         let count = self.matches.len();
@@ -1360,12 +1436,29 @@ impl Render for Launcher {
             self.field.read(cx).focus(window);
         }
         let browsing = self.browsing();
+        let first = match self.home.is_empty() {
+            true => View::All,
+            false => View::Home,
+        };
         let tabs = (self.tabs && browsing).then(|| {
-            views::render_tabs(self.view, &theme, cx, |this: &mut Self, view, cx| {
+            views::render_tabs(first, self.view, &theme, cx, |this: &mut Self, view, cx| {
                 this.choose_view(view, cx);
             })
         });
-        let list = self.render_list(&theme, window, cx);
+        let list = match self.at_home() {
+            true => div()
+                .id("launcher-home")
+                .flex_1()
+                .min_h(px(0.))
+                .flex()
+                .flex_col()
+                .gap(theme.spacing.medium)
+                .overflow_y_scroll()
+                .track_scroll(&self.home_scroll)
+                .children(self.home.iter().cloned())
+                .into_any_element(),
+            false => self.render_list(&theme, window, cx),
+        };
         let body = match browsing && self.view == View::Categories {
             true => div()
                 .flex_1()
@@ -1437,6 +1530,14 @@ mod tests {
     }
 
     #[test]
+    fn a_command_gives_way_to_the_application_it_begins() {
+        let found = ["Tessera Files"];
+        assert!(begins_a_name("command:tessera fi", &found));
+        assert!(!begins_a_name("command:notepad a.txt", &found));
+        assert!(!begins_a_name("calc:tessera fi", &found));
+    }
+
+    #[test]
     fn answers_are_ordered_by_their_score_and_their_history() {
         let answers = vec![
             answer("page", 400, "settings:Sound"),
@@ -1501,10 +1602,10 @@ mod tests {
 
     #[test]
     fn a_wider_list_holds_more_tiles_in_a_row() {
-        assert_eq!(tiles_across(0.), 1);
-        assert_eq!(tiles_across(390.), 3);
-        assert_eq!(tiles_across(608.), 6);
-        assert_eq!(tiles_across(4000.), TILES_IN_A_ROW);
+        assert_eq!(tiles_across(0., TILE.least_width), 1);
+        assert_eq!(tiles_across(390., TILE.least_width), 3);
+        assert_eq!(tiles_across(608., TILE.least_width), 6);
+        assert_eq!(tiles_across(4000., TILE.least_width), TILES_IN_A_ROW);
     }
 
     #[test]
