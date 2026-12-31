@@ -1541,8 +1541,10 @@ impl WindowList {
             .overflow_hidden()
             .opacity(presence.clamp(0., 1.) * if dragged { DRAGGED_OPACITY } else { 1. });
         match look.layout {
-            Layout::Row => slot_div.w(slot * presence.max(0.)).h(theme.dock.item_size),
-            Layout::Column { .. } => slot_div.h(slot * presence.max(0.)).w(width),
+            Layout::Row => slot_div
+                .w(slot * presence.clamp(0., 1.))
+                .h(theme.dock.item_size),
+            Layout::Column { .. } => slot_div.h(slot * presence.clamp(0., 1.)).w(width),
         }
         .child(button)
         .into_any_element()

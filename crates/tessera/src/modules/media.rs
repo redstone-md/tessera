@@ -545,7 +545,7 @@ impl Render for Readout {
         };
         div()
             .overflow_hidden()
-            .max_w(self.width * presence.max(0.))
+            .max_w(self.width * presence.clamp(0., 1.))
             .opacity(presence.clamp(0., 1.))
             .on_scroll_wheel(cx.listener(|this, event: &ScrollWheelEvent, _, cx| {
                 this.wheel(event, cx);

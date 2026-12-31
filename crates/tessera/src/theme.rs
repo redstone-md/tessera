@@ -375,13 +375,15 @@ impl Default for Theme {
                 icon_size: px(16.),
             },
             motion: Motion {
+                // Things settle without swinging past their place, as what
+                // stands beside them would swing along.
                 spatial: SpringSpec {
                     stiffness: 380.,
-                    damping_ratio: 0.7,
+                    damping_ratio: 0.9,
                 },
                 spatial_fast: SpringSpec {
                     stiffness: 800.,
-                    damping_ratio: 0.6,
+                    damping_ratio: 0.9,
                 },
                 effects: SpringSpec {
                     stiffness: 1600.,

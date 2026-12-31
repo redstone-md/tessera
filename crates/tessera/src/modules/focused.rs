@@ -169,7 +169,7 @@ impl Render for Focused {
         };
         div()
             .overflow_hidden()
-            .max_w(self.width * presence.max(0.))
+            .max_w(self.width * presence.clamp(0., 1.))
             .opacity(presence.clamp(0., 1.))
             .child(
                 // The room is kept by the element around: a pill with a

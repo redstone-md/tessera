@@ -497,7 +497,7 @@ impl NotificationList {
         if unrolled {
             slot.child(card).into_any_element()
         } else {
-            slot.h(ITEM_HEIGHT * presence.max(0.))
+            slot.h(ITEM_HEIGHT * presence.clamp(0., 1.))
                 .child(card.h(ITEM_HEIGHT - theme.spacing.small))
                 .into_any_element()
         }
@@ -839,7 +839,7 @@ impl Render for Bell {
             div()
                 .flex_none()
                 .overflow_hidden()
-                .max_w(px(48. * counted.max(0.)))
+                .max_w(px(48. * counted.clamp(0., 1.)))
                 .opacity(counted.clamp(0., 1.))
                 .font_weight(FontWeight::MEDIUM)
                 .child(SharedString::from(self.unseen.to_string()))

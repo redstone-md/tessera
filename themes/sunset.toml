@@ -33,11 +33,11 @@ icon_size = 16
 
 [motion.spatial]
 stiffness = 330
-damping_ratio = 0.6
+damping_ratio = 0.85
 
 [motion.spatial_fast]
 stiffness = 760
-damping_ratio = 0.55
+damping_ratio = 0.85
 
 [bar]
 pill_height = 34
