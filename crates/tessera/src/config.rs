@@ -31,6 +31,7 @@ use crate::tiling::TilingConfig;
 use crate::wallpaper::WallpaperConfig;
 use crate::workspaces::WorkspacesConfig;
 
+pub mod arrangements;
 pub mod edit;
 
 const DEFAULT: &str = include_str!("default_config.toml");

@@ -662,10 +662,6 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("be told of the devices", "узнавать об устройствах"),
     // Settings: what is said beside the choices.
     ("Off", "Выкл."),
-    (
-        "Theme files are looked for in the themes directory of the configuration directory.",
-        "Файлы тем ищутся в папке themes в папке конфигурации.",
-    ),
     ("Keys", "Клавиши"),
     (
         "Key combinations Tessera answers wherever they are pressed.",
@@ -1423,6 +1419,9 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Accent color", "Акцентный цвет"),
     ("Accent variant", "Вариант акцента"),
     ("Add a layer", "Добавить слой"),
+    ("Island", "Остров"),
+    ("Side dock", "Док сбоку"),
+    ("Another theme", "Другая тема"),
     ("As Windows", "Как в Windows"),
     ("Bar", "Панель"),
     ("Browse", "Обзор"),

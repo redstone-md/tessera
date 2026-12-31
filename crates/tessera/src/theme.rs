@@ -578,12 +578,54 @@ pub fn declared_settings(name: &str) -> Option<(OptionSet, Vec<String>)> {
     source(name).map(|file| file.declared())
 }
 
-/// What the theme of the file `name` calls itself, where the file gives
-/// a name. It reads the file, which a theme that cannot be used is
-/// reported for when it is applied, not here.
-pub fn theme_name(name: &str) -> Option<String> {
-    let text = std::fs::read_to_string(config_dir()?.join(theme_file(name))).ok()?;
-    toml::from_str::<ThemeFile>(&text).ok()?.name
+/// How a theme looks before it is chosen, for a picture of it.
+#[derive(Clone)]
+pub struct Look {
+    /// What the theme calls itself, where its file gives a name.
+    pub name: Option<String>,
+    /// The theme over the built-in one, its settings at their defaults.
+    pub theme: Theme,
+    /// Whether it leaves the colors as they are, as one made to lie over
+    /// other themes does.
+    pub colorless: bool,
+}
+
+/// How the theme `name` looks; `None` where its file cannot be read. It
+/// reads the file, which a theme that cannot be used is reported for when
+/// it is applied, not here.
+pub fn look(name: &str) -> Option<Look> {
+    let file = match name {
+        BUILTIN_THEME => ThemeFile::default(),
+        // Without an answer of Windows the built-in colors stand in.
+        ACCENT_THEME => ThemeFile::builtin(accent_color().and(Some(ACCENT_SEED))),
+        WALLPAPER_THEME => {
+            let known = wallpaper_color().or_else(accent_color);
+            ThemeFile::builtin(known.and(Some(WALLPAPER_SEED)))
+        }
+        _ => {
+            let text = std::fs::read_to_string(config_dir()?.join(theme_file(name))).ok()?;
+            toml::from_str(&text).ok()?
+        }
+    };
+    let usable =
+        |seed: &str| [ACCENT_SEED, WALLPAPER_SEED].contains(&seed) || parse_rgb(seed).is_ok();
+    let seed = file.seed.as_deref().filter(|seed| usable(seed));
+    let mut theme = Theme::default();
+    if seed.is_some() || file.scheme.is_some() {
+        theme.derive(seed, file.scheme.unwrap_or_default(), name);
+    }
+    // What is wrong with the file is said when it is applied.
+    let _ = file.colors.apply_to(&mut theme.colors);
+    let _ = file.apply_measures_to(&mut theme);
+    let colorless = file.seed.is_none()
+        && file.scheme.is_none()
+        && file.colors == ColorOverrides::default()
+        && name != BUILTIN_THEME;
+    Some(Look {
+        name: file.name,
+        theme,
+        colorless,
+    })
 }
 
 /// What the theme `name` is made of: the built-in theme and the themes of
@@ -1156,7 +1198,7 @@ impl SpringOverrides {
 }
 
 /// Replacement colors as `#rrggbb`, by Material 3 role name.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ColorOverrides {
     surface_container: Option<String>,
@@ -1567,20 +1609,36 @@ mod tests {
         ("citrus", include_str!("../../../themes/citrus.toml")),
         ("compact", include_str!("../../../themes/compact.toml")),
         ("contrast", include_str!("../../../themes/contrast.toml")),
+        ("coral", include_str!("../../../themes/coral.toml")),
         ("dense", include_str!("../../../themes/dense.toml")),
         ("ember", include_str!("../../../themes/ember.toml")),
         (
             "expressive",
             include_str!("../../../themes/expressive.toml"),
         ),
+        ("fjord", include_str!("../../../themes/fjord.toml")),
+        ("fluent", include_str!("../../../themes/fluent.toml")),
+        (
+            "fluent-light",
+            include_str!("../../../themes/fluent-light.toml"),
+        ),
         ("forest", include_str!("../../../themes/forest.toml")),
         ("glacier", include_str!("../../../themes/glacier.toml")),
+        ("graphite", include_str!("../../../themes/graphite.toml")),
         ("lilac", include_str!("../../../themes/lilac.toml")),
+        ("macos", include_str!("../../../themes/macos.toml")),
+        (
+            "macos-dark",
+            include_str!("../../../themes/macos-dark.toml"),
+        ),
+        ("matcha", include_str!("../../../themes/matcha.toml")),
+        ("midnight", include_str!("../../../themes/midnight.toml")),
         ("mocha", include_str!("../../../themes/mocha.toml")),
         ("nebula", include_str!("../../../themes/nebula.toml")),
         ("ocean", include_str!("../../../themes/ocean.toml")),
         ("oled", include_str!("../../../themes/oled.toml")),
         ("paper", include_str!("../../../themes/paper.toml")),
+        ("rosewood", include_str!("../../../themes/rosewood.toml")),
         ("round", include_str!("../../../themes/round.toml")),
         ("sakura", include_str!("../../../themes/sakura.toml")),
         ("sandstone", include_str!("../../../themes/sandstone.toml")),
@@ -1600,19 +1658,3 @@ mod tests {
         assert_eq!(colors.outline, outline);
     }
 }
-        ("coral", include_str!("../../../themes/coral.toml")),
-        ("fjord", include_str!("../../../themes/fjord.toml")),
-        ("fluent", include_str!("../../../themes/fluent.toml")),
-        (
-            "fluent-light",
-            include_str!("../../../themes/fluent-light.toml"),
-        ),
-        ("graphite", include_str!("../../../themes/graphite.toml")),
-        ("macos", include_str!("../../../themes/macos.toml")),
-        (
-            "macos-dark",
-            include_str!("../../../themes/macos-dark.toml"),
-        ),
-        ("matcha", include_str!("../../../themes/matcha.toml")),
-        ("midnight", include_str!("../../../themes/midnight.toml")),
-        ("rosewood", include_str!("../../../themes/rosewood.toml")),

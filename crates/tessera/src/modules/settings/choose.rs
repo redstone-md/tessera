@@ -104,8 +104,20 @@ impl Settings {
                 .into_any_element();
         }
         let shown = shown(&offers);
+        self.menu_button(opener, shown, offers, window, cx)
+    }
+
+    /// A button that says `text`, with the menu of `offers` it opens.
+    pub(super) fn menu_button(
+        &mut self,
+        opener: Control,
+        text: SharedString,
+        offers: Vec<Offer>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let open = self.unfolded.as_ref() == Some(&opener);
-        let button = self.opener(opener, shown, open, window, cx);
+        let button = self.opener(opener, text, open, window, cx);
         let menu = open.then(|| self.menu(offers, window, cx));
         div()
             .flex_none()

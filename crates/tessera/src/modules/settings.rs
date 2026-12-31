@@ -10,13 +10,15 @@
 mod bars;
 mod choose;
 mod controls;
+mod gallery;
 mod key_list;
 mod links;
+mod page;
+mod pictures;
+mod theme_files;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use chrono::{NaiveDate, NaiveDateTime};
 use gpui::{
@@ -27,8 +29,9 @@ use gpui::{
 };
 
 use crate::bar_options::{BarChange, BarSetting};
-use crate::config::edit::{CardLength, ConfigFile, DEEDS, LAYOUTS, Place, Slot};
-use crate::config::{Config, Displays, SurfaceConfig, WidgetSpec, config_dir, theme_file};
+use crate::config::arrangements::LAYOUTS;
+use crate::config::edit::{CardLength, ConfigFile, DEEDS, Place, Slot};
+use crate::config::{Config, Displays, SurfaceConfig, WidgetSpec};
 use crate::desk::{CardConfig, Corner};
 use crate::extension::registry::Kind as OfferKind;
 use crate::flyout::FlyoutPlace;
@@ -37,22 +40,21 @@ use crate::icons::{AppIcons, Icon};
 use crate::keys::Shortcuts;
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::marketplace::{Changed, Marketplace};
-use crate::motion::{Interaction, Spring, mix, staggered};
+use crate::motion::{Interaction, Spring, mix};
 use crate::options::{Label, OptionDecl};
 use crate::panel::Arranging;
 use crate::platform::{AppWindow, ScreenEdge, program_name};
 use crate::popup::Popups;
 use crate::shell::Shell;
-use crate::theme::{ACCENT_THEME, BUILTIN_THEME, Theme, WALLPAPER_THEME, theme_name};
+use crate::theme::Theme;
 use crate::ui::focus::{self, KeyboardStop, Stops};
-use crate::ui::{Pick, STRONG, choice_row, icon, segment, state_layer, switch, text_width};
+use crate::ui::{Pick, choice_row, icon, segment, state_layer, switch, text_width};
 use choose::Offer;
 use controls::{DeclaredState, Deed, Owner, RowKey};
 use key_list::{Keys, Recording, deed_of};
 use links::Links;
-
-/// The directory of the configuration directory that holds theme files.
-const THEMES_DIRECTORY: &str = "themes";
+use page::{card, ground, heading, line, line_of, note, ruled, title, wrap};
+use theme_files::ThemeFiles;
 
 /// The height of a chip.
 const CHIP_HEIGHT: Pixels = px(28.);
@@ -83,12 +85,6 @@ const LIFTED: f32 = 0.35;
 const RAIL_WIDTH: Pixels = px(196.);
 const RAIL_ITEM: Pixels = px(40.);
 const RAIL_GAP: Pixels = px(4.);
-
-/// The size of the title over the rail.
-const TITLE_SIZE: Pixels = px(20.);
-
-/// How far below its place a card starts when its part is chosen.
-const CARD_RISE: f32 = 18.;
 
 /// The width kept for the number between the buttons that change it.
 const COUNT_WIDTH: Pixels = px(64.);
@@ -760,24 +756,6 @@ impl Module for SettingsModule {
     }
 }
 
-/// A card of a part: how much room it is taken to need, in lines, and
-/// what it shows.
-type Card = (usize, AnyElement);
-
-/// The cards in the two columns they are laid out in: each goes, in
-/// order, where less stands so far, and is given with its place in that
-/// order.
-fn masonry<T>(cards: Vec<(usize, T)>) -> [Vec<(usize, T)>; 2] {
-    let mut columns = [Vec::new(), Vec::new()];
-    let mut heights = [0; 2];
-    for (index, (weight, card)) in cards.into_iter().enumerate() {
-        let column = usize::from(heights[1] < heights[0]);
-        heights[column] += weight;
-        columns[column].push((index, card));
-    }
-    columns
-}
-
 /// Something to click, which also names its pointer feedback.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Control {
@@ -862,6 +840,31 @@ enum Control {
     Links,
 }
 
+impl Control {
+    /// Whether it stands for the same thing after the file has changed, so
+    /// that it goes on following the pointer that is on it. The others
+    /// count what the file holds.
+    fn stays(&self) -> bool {
+        matches!(
+            self,
+            Self::Section(_)
+                | Self::Quit
+                | Self::Restart
+                | Self::Layout(_)
+                | Self::Language(_)
+                | Self::Set(..)
+                | Self::Menu(Menu::Setting(_) | Menu::Layers)
+                | Self::Step(..)
+                | Self::Toggle(_)
+                | Self::Theme(_)
+                | Self::Declared(..)
+                | Self::ResetAll(_)
+                | Self::Market(_)
+                | Self::Links
+        )
+    }
+}
+
 /// What the settings keep in an order of its own, changed by the same
 /// buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -921,34 +924,6 @@ impl Stack {
     }
 }
 
-/// A line of a card: what is chosen, and the chooser.
-fn line(theme: &Theme, title: &'static str, chooser: impl IntoElement) -> gpui::Div {
-    let label = div().text_color(theme.colors.on_surface).child(title);
-    line_of(theme, label, chooser)
-}
-
-/// A line of a card with `label` made by the caller. The label and the
-/// chooser each stand in a box as high as a chip, so that a label stays
-/// beside the first row of a chooser that takes more.
-fn line_of(theme: &Theme, label: gpui::Div, chooser: impl IntoElement) -> gpui::Div {
-    let first_row = || div().min_h(CHIP_HEIGHT).flex().items_center();
-    div()
-        .flex()
-        .items_start()
-        .justify_between()
-        .gap(theme.spacing.small)
-        .child(first_row().flex_1().min_w_0().child(label))
-        .child(first_row().flex_none().child(chooser))
-}
-
-/// Where a card stands on the page: across it, or in one of the two
-/// columns the cards of settings share.
-#[derive(Clone, Copy)]
-enum Across {
-    Page,
-    Column,
-}
-
 /// What widgets are added to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Holder {
@@ -973,6 +948,8 @@ enum Menu {
     Corner(usize),
     /// The displays that card is shown on.
     Displays(usize),
+    /// The themes with colors of their own, to lay over the others.
+    Layers,
 }
 
 /// How a control looks.
@@ -991,6 +968,12 @@ enum Face {
     /// A tinted chip of a program: its icon, where it has one, and its
     /// name.
     Program { name: SharedString, image: Icon },
+    /// A picture to choose by, with what it is called under it.
+    Tile {
+        picture: Box<Div>,
+        text: SharedString,
+        chosen: bool,
+    },
     /// An answer in a menu.
     Item { text: SharedString, chosen: bool },
     /// A place of the grid that chooses a place of the screen.
@@ -1107,15 +1090,6 @@ impl Render for Lifted {
     }
 }
 
-/// What tells the arrangements apart: the edges of the bars and how thick
-/// they are.
-fn outline(config: &Config) -> Vec<(ScreenEdge, f32)> {
-    let surfaces = config.surfaces.iter();
-    surfaces
-        .map(|surface| (surface.edge, surface.thickness))
-        .collect()
-}
-
 /// A path the way it is compared and written to the file.
 fn plain(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
@@ -1159,79 +1133,6 @@ fn serves_another(program: &Path) -> bool {
     ["explorer", "applicationframehost"].contains(&name.as_str()) || name.ends_with("webhelper")
 }
 
-/// The themes there are to choose, by the names of their files, and what
-/// each calls itself.
-#[derive(Default)]
-struct ThemeFiles {
-    /// The names of the files, in order, those of the colors of Windows
-    /// and of the wallpaper first.
-    ids: Vec<String>,
-    /// What each file gives as its name, with when the file had been
-    /// written when it was read.
-    names: HashMap<String, (Option<SystemTime>, Option<SharedString>)>,
-}
-
-impl ThemeFiles {
-    /// Lists the themes of the themes directory again, and reads the name
-    /// of each file that is new or was written since it was last read.
-    fn refresh(&mut self) {
-        self.ids = themes();
-        let written = |id: &str| {
-            let file = config_dir()?.join(theme_file(id));
-            fs::metadata(file).and_then(|file| file.modified()).ok()
-        };
-        let mut names = HashMap::new();
-        for id in &self.ids {
-            let at = written(id);
-            let named = match self.names.remove(id) {
-                Some((read_at, name)) if read_at == at => name,
-                _ => theme_name(id).map(SharedString::from),
-            };
-            names.insert(id.clone(), (at, named));
-        }
-        self.names = names;
-    }
-
-    /// What the theme `id` is called: the themes Tessera makes in
-    /// `language`, any other by the name its file gives, else by the name
-    /// of its file.
-    fn title(&self, id: &str, language: Language) -> SharedString {
-        match id {
-            BUILTIN_THEME => language.say("Built-in").into(),
-            ACCENT_THEME => language.say("Windows accent").into(),
-            WALLPAPER_THEME => language.say("Wallpaper colors").into(),
-            _ => { self.names.get(id) }
-                .and_then(|(_, name)| name.clone())
-                .unwrap_or_else(|| SharedString::new(id)),
-        }
-    }
-}
-
-/// The names of the theme files, in order.
-fn themes() -> Vec<String> {
-    let entries = config_dir()
-        .and_then(|directory| fs::read_dir(directory.join(THEMES_DIRECTORY)).ok())
-        .into_iter()
-        .flatten();
-    let mut names: Vec<String> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| {
-            path.extension()
-                .is_some_and(|extension| extension == "toml")
-        })
-        .filter_map(|path| Some(path.file_stem()?.to_str()?.to_owned()))
-        .collect();
-    names.retain(|name| name != ACCENT_THEME);
-    names.retain(|name| name != WALLPAPER_THEME);
-    names.sort();
-    // The colors of Windows are a choice like a file.
-    names.insert(0, ACCENT_THEME.to_owned());
-    // So are those of the wallpaper.
-    names.insert(1, WALLPAPER_THEME.to_owned());
-    names
-}
-
 /// The moment the answers of a [`Kind::Moment`] are shown writing: a
 /// Saturday afternoon late in the year, whose day and month tell apart
 /// every way of writing them.
@@ -1262,14 +1163,14 @@ pub struct Settings {
     /// The place of that part in the rail, which the mark behind it
     /// travels to.
     mark: Spring,
-    /// 0 when a part is chosen, 1 once its cards have arrived.
+    /// 0 when a part is chosen, 1 once its cards are seen in full.
     arrival: Spring,
     /// 1 for each switch that is on, by the control that flips it.
     switches: HashMap<Control, Spring>,
     /// Whether `tessera://` links are handed to this Tessera.
     links: Links,
-    /// The outlines of the arrangements Tessera comes with.
-    layouts: Vec<Vec<(ScreenEdge, f32)>>,
+    /// The bars of the arrangements Tessera comes with.
+    layouts: Vec<Vec<SurfaceConfig>>,
     /// The marketplaces of the parts that have one, made when first shown.
     markets: HashMap<Section, AnyView>,
     /// Why the last change was not made, or the file not read.
@@ -1333,9 +1234,9 @@ impl Settings {
         let motion = cx.global::<Theme>().motion;
         let layouts = LAYOUTS.iter().map(|(_, layout)| {
             let layout = toml::from_str::<Config>(layout);
-            layout.map(|layout| outline(&layout)).unwrap_or_default()
+            layout.map(|layout| layout.surfaces).unwrap_or_default()
         });
-        let mut arrival = Spring::new(motion.spatial, 0.);
+        let mut arrival = Spring::new(motion.effects, 0.);
         arrival.animate_to(1.);
         let mut this = Self {
             config: None,
@@ -1477,8 +1378,8 @@ impl Settings {
             Ok((config, table)) => {
                 self.hold(config, table);
                 self.failure = None;
-                // The controls now stand for other things.
-                self.interactions.clear();
+                // The others may stand for other things now.
+                self.interactions.retain(|control, _| control.stays());
                 cx.defer(Shell::config_changed);
             }
             Err(error) => {
@@ -1834,6 +1735,11 @@ impl Settings {
                 let mark = if chosen { ICON_CHOSEN } else { "" };
                 choice_row(&theme, mark, text, None, chosen, state)
             }
+            Face::Tile {
+                picture,
+                text,
+                chosen,
+            } => gallery::tile(&theme, *picture, text, chosen, state),
             Face::Cell { chosen } => choose::cell(&theme, chosen).bg(state_layer(
                 &theme,
                 theme.colors.surface_container_highest,
@@ -1965,7 +1871,8 @@ impl Settings {
         let mark = theme.colors.primary;
         div()
             .flex_none()
-            .pl(theme.spacing.tiny)
+            // The mark of where a widget lands takes no room beside the pill.
+            .ml(px(-2.))
             .border_l_2()
             .border_color(transparent_black())
             .opacity(if self.lifted == Some(place) {
@@ -2181,7 +2088,7 @@ impl Settings {
                 chosen: config.corner == corner,
             })
             .collect();
-        let room = self.room_beside(language.say("Place"), Across::Page, &theme, window);
+        let room = self.room_beside(language.say("Place"), &theme, window);
         let corners = self.one_of(Control::Menu(Menu::Corner(index)), offers, room, window, cx);
         section = section.child(line("Place", corners));
 
@@ -2197,7 +2104,7 @@ impl Settings {
                         Displays::All
                     },
             });
-        let room = self.room_beside(language.say("Displays"), Across::Page, &theme, window);
+        let room = self.room_beside(language.say("Displays"), &theme, window);
         let menu = Control::Menu(Menu::Displays(index));
         let displays = self.one_of(menu, offers.into(), room, window, cx);
         section = section.child(line("Displays", displays));
@@ -2311,69 +2218,8 @@ impl Settings {
             .into_any_element()
     }
 
-    fn themes(
-        &mut self,
-        current: Option<&str>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let theme = *cx.global::<Theme>();
-        let language = Language::of(cx);
-        let mut choices = vec![self.control(
-            Control::Theme(None),
-            Face::Chip {
-                text: self.themes.title(BUILTIN_THEME, language),
-                selected: current.is_none(),
-            },
-            window,
-            cx,
-        )];
-        for index in 0..self.themes.ids.len() {
-            let id = &self.themes.ids[index];
-            let face = Face::Chip {
-                text: self.themes.title(id, language),
-                selected: current == Some(id.as_str()),
-            };
-            choices.push(self.control(Control::Theme(Some(index)), face, window, cx));
-        }
-        card(&theme, language.say("Theme"))
-            .child(wrap(&theme).children(choices))
-            .children((self.themes.ids.len() == 1).then(|| {
-                note(
-                    &theme,
-                    language.say("Theme files are looked for in the themes directory of the configuration directory."),
-                )
-            }))
-            .into_any_element()
-    }
-
-    /// The arrangements Tessera comes with, the one in use marked.
-    fn arrangements(
-        &mut self,
-        config: &Config,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Card {
-        let theme = *cx.global::<Theme>();
-        let language = Language::of(cx);
-        let now = outline(config);
-        let mut choices = Vec::new();
-        for (index, (name, _)) in LAYOUTS.iter().enumerate() {
-            let face = Face::Chip {
-                text: (*name).into(),
-                selected: self.layouts.get(index) == Some(&now),
-            };
-            choices.push(self.control(Control::Layout(index), face, window, cx));
-        }
-        let remark = "Replaces the bars and popups of the layout; pinned applications stay.";
-        let card = card(&theme, language.say("Arrangement"))
-            .child(wrap(&theme).children(choices))
-            .child(note(&theme, language.say(remark)));
-        (4, card.into_any_element())
-    }
-
     /// The languages the settings speak.
-    fn languages(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Card {
+    fn languages(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
         let mut choices = Vec::new();
@@ -2384,50 +2230,14 @@ impl Settings {
             };
             choices.push(self.control(Control::Language(other), face, window, cx));
         }
-        let card = card(&theme, language.say("Language"))
+        card(&theme, language.say("Language"))
             .child(wrap(&theme).children(choices))
             .child(note(
                 &theme,
                 language
                     .say("Of the settings, the marketplace, the calendar, the clock and the notifications."),
-            ));
-        (3, card.into_any_element())
-    }
-
-    /// How wide what stands beside `label` on a line of a card standing
-    /// `across` the page may be.
-    fn room_beside(
-        &self,
-        label: impl Into<SharedString>,
-        across: Across,
-        theme: &Theme,
-        window: &Window,
-    ) -> Pixels {
-        let typography = theme.typography;
-        let label = text_width(
-            &label.into(),
-            typography.family,
-            typography.label_size,
-            window,
-        );
-        self.room_in(across, theme, window) - label - theme.spacing.small
-    }
-
-    /// How wide what a card standing `across` the page holds may be. The
-    /// page is as wide as it was laid out last; before that, it is taken
-    /// to fill the window beside the rail.
-    fn room_in(&self, across: Across, theme: &Theme, window: &Window) -> Pixels {
-        let laid = self.declared.scroll.bounds().size.width;
-        let page = if laid > px(0.) {
-            laid
-        } else {
-            window.viewport_size().width - RAIL_WIDTH - theme.spacing.medium * 3.
-        };
-        let card = match across {
-            Across::Page => page,
-            Across::Column => (page - theme.spacing.medium) / 2.,
-        };
-        card - theme.spacing.medium * 2.
+            ))
+            .into_any_element()
     }
 
     /// What chooses the setting at `index`.
@@ -2447,8 +2257,7 @@ impl Settings {
         match setting.kind {
             Kind::Choice(_) | Kind::Moment(_) => {
                 let menu = Control::Menu(Menu::Setting(index));
-                let room =
-                    self.room_beside(language.say(setting.title), Across::Column, &theme, window);
+                let room = self.room_beside(language.say(setting.title), &theme, window);
                 self.one_of(menu, offers, room, window, cx)
             }
             Kind::Grid(_) => self.place_grid(offers, window, cx),
@@ -2534,42 +2343,34 @@ impl Settings {
         config: &Config,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Vec<Card> {
+    ) -> Vec<AnyElement> {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
-        let mut cards: Vec<(&'static str, usize, gpui::Div)> = Vec::new();
+        let mut cards: Vec<(&'static str, Vec<AnyElement>)> = Vec::new();
         for (index, setting) in SETTINGS.iter().enumerate() {
             let missing = match setting.target {
                 Target::Widget(widget, _) => config.widget(widget).is_none(),
                 _ => false,
             };
-            if setting.section != section || missing {
+            if setting.section != section || missing || !setting.shown.now(config) {
                 continue;
             }
-            if cards.last().is_none_or(|(name, ..)| *name != setting.card) {
-                let titled = setting.card != section.title();
-                let title = titled.then(|| heading(&theme, language.say(setting.card)));
-                let card = ground(&theme).children(title);
-                cards.push((setting.card, usize::from(titled), card));
+            let chooser = self.chooser(index, window, cx);
+            let line = line(&theme, language.say(setting.title), chooser).into_any_element();
+            match cards.last_mut() {
+                Some((name, lines)) if *name == setting.card => lines.push(line),
+                _ => cards.push((setting.card, vec![line])),
             }
-            let hidden = !setting.shown.now(config);
-            let line = (!hidden).then(|| {
-                let chooser = self.chooser(index, window, cx);
-                line(&theme, language.say(setting.title), chooser)
-            });
-            let Some((_, weight, card)) = cards.pop() else {
-                continue;
-            };
-            // A hidden setting weighs as a shown one, so that switching what
-            // it depends on leaves the cards in their columns.
-            let tall = matches!(setting.kind, Kind::Grid(_));
-            let weight =
-                weight + usize::from(line.is_some() || hidden) + GRID_LINES * usize::from(tall);
-            cards.push((setting.card, weight, card.children(line)));
         }
-        let cards = cards.into_iter();
-        cards
-            .map(|(_, weight, card)| (weight, card.into_any_element()))
+        { cards.into_iter() }
+            .map(|(name, lines)| {
+                let titled = name != section.title();
+                let title = titled.then(|| heading(&theme, language.say(name)));
+                ground(&theme)
+                    .children(title)
+                    .children(ruled(&theme, lines))
+                    .into_any_element()
+            })
             .collect()
     }
 
@@ -2612,13 +2413,7 @@ impl Settings {
             .flex()
             .flex_col()
             .gap(theme.spacing.medium)
-            .child(
-                div()
-                    .px(theme.spacing.small)
-                    .text_size(TITLE_SIZE)
-                    .font_weight(STRONG)
-                    .child(language.say("Settings")),
-            )
+            .child(title(language.say("Settings")).px(theme.spacing.small))
             .child(
                 div()
                     .relative()
@@ -2694,58 +2489,56 @@ impl Settings {
         .into_any_element()
     }
 
-    /// The cards of the part shown: those as wide as the page, and those
-    /// that share it.
+    /// The cards of the part shown, from the top down.
     fn cards(
         &mut self,
         config: &Config,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> (Vec<AnyElement>, Vec<Card>) {
+    ) -> Vec<AnyElement> {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
         let section = self.section;
-        let mut wide = Vec::new();
-        let mut shared = Vec::new();
+        let mut cards = Vec::new();
         match section {
             Section::General => {
-                shared.push(self.arrangements(config, window, cx));
-                shared.push(self.languages(window, cx));
-                // A note, a line of packs and one of those to use, as most
-                // often; with none installed, only a button.
-                shared.push((4, self.icon_packs_card(config, window, cx)));
-                shared.extend(self.links_card(window, cx));
+                cards.push(self.arrangements(config, window, cx));
+                cards.push(self.languages(window, cx));
             }
-            Section::Startup => wide.push(self.startup(&theme, cx)),
-            Section::Bars => wide.extend(self.bar_cards(config, window, cx)),
+            Section::Startup => cards.push(self.startup(&theme, cx)),
+            Section::Bars => cards.extend(self.bar_cards(config, window, cx)),
             Section::Desktop => {
-                wide.push(self.desk(window, cx));
+                cards.push(self.desk(window, cx));
                 for (index, card) in config.cards.iter().enumerate() {
-                    wide.push(self.desk_card(index, card, window, cx));
+                    cards.push(self.desk_card(index, card, window, cx));
                 }
             }
             // Applications are pinned to the `windows` widget.
-            Section::Dock => wide.extend(config.pinned().map(|pins| self.pins(&pins, window, cx))),
-            Section::Keys => wide.push(self.keys(&config.keys, window, cx)),
+            Section::Dock => cards.extend(config.pinned().map(|pins| self.pins(&pins, window, cx))),
+            Section::Keys => cards.push(self.keys(&config.keys, window, cx)),
             Section::Themes => {
-                wide.push(self.themes(config.theme.as_deref(), window, cx));
-                let first = usize::from(self.failure.is_some()) + wide.len();
-                wide.extend(self.theme_cards(config, first, window, cx));
+                cards.push(self.themes(config.theme.as_deref(), window, cx));
+                let first = cards.len();
+                cards.extend(self.theme_cards(config, first, window, cx));
             }
             Section::Extensions => {
-                let first = usize::from(self.failure.is_some()) + wide.len();
-                wide.extend(self.extension_cards(config, first, window, cx));
+                let first = cards.len();
+                cards.extend(self.extension_cards(config, first, window, cx));
             }
             Section::Widgets | Section::Tray | Section::Windows => {}
         }
-        shared.extend(self.setting_cards(section, config, window, cx));
+        cards.extend(self.setting_cards(section, config, window, cx));
+        if section == Section::General {
+            cards.push(self.icon_packs_card(config, window, cx));
+            cards.push(self.links_card(window, cx));
+        }
         // A part that sets only widgets is left empty without them.
         let of_widgets = matches!(section, Section::Widgets | Section::Dock | Section::Tray);
-        if of_widgets && wide.is_empty() && shared.is_empty() {
+        if of_widgets && cards.is_empty() {
             let lacking = "None of the widgets set here is in the layout.";
-            wide.push(note(&theme, language.say(lacking)).into_any_element());
+            cards.push(note(&theme, language.say(lacking)).into_any_element());
         }
-        (wide, shared)
+        cards
     }
 }
 
@@ -2760,9 +2553,6 @@ impl Settings {
     }
 }
 
-/// How many lines more than one a grid of places takes.
-const GRID_LINES: usize = 2;
-
 /// How wide the value of a stepper is: as wide as the widest of `shows`,
 /// what it can show, and no narrower than `least`, so that its buttons
 /// stay where they are as it counts.
@@ -2774,107 +2564,48 @@ fn stepper_room(shows: &[SharedString], least: Pixels, theme: &Theme, window: &W
         .ceil()
 }
 
-/// A card: a rounded field with the title of what it holds.
-fn card(theme: &Theme, title: impl Into<SharedString>) -> gpui::Div {
-    ground(theme).child(heading(theme, title))
-}
-
-/// The rounded field of a card, without a title.
-fn ground(theme: &Theme) -> gpui::Div {
-    div()
-        .p(theme.spacing.medium)
-        .flex()
-        .flex_col()
-        .gap(theme.spacing.small + theme.spacing.tiny)
-        .rounded(theme.card_radius())
-        .bg(theme.colors.surface_container_high)
-}
-
-/// The title of a part of the settings.
-fn heading(theme: &Theme, text: impl Into<SharedString>) -> gpui::Div {
-    div()
-        .font_weight(STRONG)
-        .text_color(theme.colors.on_surface)
-        .child(text.into())
-}
-
-/// A remark in the quieter color.
-fn note(theme: &Theme, text: impl Into<SharedString>) -> gpui::Div {
-    div()
-        .text_size(theme.typography.label_medium())
-        .text_color(theme.colors.on_surface_variant)
-        .child(text.into())
-}
-
-/// A row of chips that continues on the next line.
-fn wrap(theme: &Theme) -> gpui::Div {
-    div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(theme.spacing.tiny + theme.spacing.tiny)
-}
-
 impl Render for Settings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let rail = self.rail(window, cx);
         let arrival = self.arrival.value(window);
-        // A card comes up into its place, each a little after the one before.
-        let arriving = move |index: usize, count: usize, card: AnyElement| {
-            let along = staggered(arrival, index, count);
-            div()
-                .relative()
-                .top(px(CARD_RISE * (1. - along)))
-                .opacity(along.clamp(0., 1.))
-                .child(card)
-        };
         let mut page = div()
             .id(SharedString::from(format!("{:?}", self.section)))
             .flex_1()
-            .min_w(px(0.))
             .min_h(px(0.))
             .overflow_y_scroll()
             .track_scroll(&self.declared.scroll)
+            .opacity(arrival.clamp(0., 1.))
+            .flex()
+            .flex_col()
+            .gap(theme.spacing.small + theme.spacing.tiny);
+        if let Some(config) = self.config.clone() {
+            let cards = self.cards(&config, window, cx);
+            // The marketplace follows the cards, in the one scroll of the
+            // page.
+            let market = self.markets.get(&self.section).cloned();
+            if market.is_some() {
+                self.seek(MARKETPLACE_WIDGET, cards.len());
+            }
+            page = page.children(cards).children(market);
+        }
+        // What went wrong stands under the page, where it moves nothing.
+        let failure = { self.failure.clone() }.map(|failure| {
+            { note(&theme, failure).flex_none() }
+                .p(theme.spacing.small + theme.spacing.tiny)
+                .rounded(theme.in_card_radius())
+                .bg(theme.colors.surface_container_highest)
+                .text_color(theme.colors.error)
+        });
+        let part = div()
+            .flex_1()
+            .min_w(px(0.))
             .flex()
             .flex_col()
             .gap(theme.spacing.medium)
-            .children(self.failure.clone().map(|failure| note(&theme, failure)));
-        if let Some(config) = self.config.clone() {
-            let (wide, shared) = self.cards(&config, window, cx);
-            let count = wide.len() + shared.len() + 1;
-            let before = wide.len();
-            let columned = !shared.is_empty();
-            let wide = wide.into_iter().enumerate();
-            page = page.children(wide.map(|(index, card)| arriving(index, count, card)));
-            if columned {
-                let columns = masonry(shared).map(|column| {
-                    let cards = column.into_iter();
-                    let cards = cards.map(|(index, card)| arriving(before + index, count, card));
-                    div()
-                        .flex_1()
-                        .min_w(px(0.))
-                        .flex()
-                        .flex_col()
-                        .gap(theme.spacing.medium)
-                        .children(cards)
-                });
-                page = page.child(
-                    div()
-                        .flex()
-                        .items_start()
-                        .gap(theme.spacing.medium)
-                        .children(columns),
-                );
-            }
-            // The marketplace follows the cards, in the one scroll of the
-            // page.
-            if let Some(market) = self.markets.get(&self.section).cloned() {
-                let place = usize::from(self.failure.is_some()) + before + usize::from(columned);
-                self.seek(MARKETPLACE_WIDGET, place);
-                page = page.child(arriving(count - 1, count, market.into_any_element()));
-            }
-        }
+            .child(title(Language::of(cx).say(self.section.title())))
+            .child(page)
+            .children(failure);
         if self._focus_lost.is_none() {
             let lost = cx.on_focus_lost(window, |this, window, _| window.focus(&this.focus));
             self._focus_lost = Some(lost);
@@ -2906,7 +2637,7 @@ impl Render for Settings {
             .flex()
             .gap(theme.spacing.medium)
             .child(rail)
-            .child(page)
+            .child(part)
     }
 }
 
@@ -2985,13 +2716,6 @@ mod tests {
             moment_shown(Answer::Unset, Language::Russian),
             "По умолчанию"
         );
-    }
-
-    #[test]
-    fn cards_go_where_less_stands() {
-        let [left, right] = masonry(vec![(4, 'a'), (2, 'b'), (2, 'c'), (1, 'd'), (3, 'e')]);
-        assert_eq!(left, [(0, 'a'), (3, 'd')]);
-        assert_eq!(right, [(1, 'b'), (2, 'c'), (4, 'e')]);
     }
 
     #[test]

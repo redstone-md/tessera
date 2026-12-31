@@ -179,7 +179,6 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 "Pinned applications" = "Закріплені програми"
 "Nothing is pinned." = "Нічого не закріплено."
 "Running now, click to pin:" = "Запущено зараз, клацніть, щоб закріпити:"
-"Theme files are looked for in the themes directory of the configuration directory." = "Файли тем шукаються в папці themes каталогу конфігурації."
 
 # Arranging the widgets on the bars.
 "Add" = "Додати"
@@ -754,6 +753,9 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 "Accent color" = "Акцентний колір"
 "Accent variant" = "Варіант акценту"
 "Add a layer" = "Додати шар"
+"Island" = "Острів"
+"Side dock" = "Док збоку"
+"Another theme" = "Інша тема"
 "As Windows" = "Як у Windows"
 "Bar" = "Панель"
 "Browse" = "Огляд"

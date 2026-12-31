@@ -1,72 +1,17 @@
+# A thin menu bar over the whole width, solid behind its widgets, with the
+# program in front at its start and the clock at its end, and a dock that
+# gives way to windows.
 [[surface]]
 edge = "top"
-thickness = 48
-start = ["workspaces", "cpu", "memory", "battery"]
-center = [{ widget = "clock", popup = "calendar" }]
-end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }]
+thickness = 32
+opacity = 0.85
+floating = false
+start = [{ widget = "label", icon = "tessera", popup = "launcher" }, { widget = "focused", show = "program" }, "workspaces"]
+end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }, { widget = "clock", popup = "calendar", format = "%a %-d %b  %H:%M" }]
 
 [[surface]]
 edge = "bottom"
-thickness = 76
+thickness = 80
+hide = "overlap"
 center = [{ widget = "windows", start = "launcher" }]
 
-# Each [[popup]] is a floating panel that opens next to the surface.
-#   name           what widgets refer to
-#   width, height  size in logical pixels
-#   side           widgets in a second column to the right of content; the
-#                  two columns share the width evenly
-#   place          "surface" (default): at the widget that opened it;
-#                  "center": in the middle of the display, the rest dimmed
-#   content        widgets, stacked from the top
-
-[[popup]]
-name = "launcher"
-width = 640
-height = 720
-content = ["apps", "launcher", "power"]
-
-[[popup]]
-name = "calendar"
-width = 620
-height = 400
-content = ["calendar"]
-side = ["notifications"]
-
-[[popup]]
-name = "settings"
-place = "center"
-width = 1000
-height = 700
-content = ["settings"]
-
-[[popup]]
-name = "media"
-width = 320
-height = 240
-content = ["media-controls"]
-
-[[popup]]
-name = "network"
-width = 360
-height = 600
-content = ["connections", { widget = "radio-switch", radio = "wifi" }, "wifi"]
-
-[[popup]]
-name = "bluetooth"
-width = 360
-height = 380
-content = [{ widget = "radio-switch", radio = "bluetooth" }, "bluetooth"]
-
-[[popup]]
-name = "sound"
-width = 360
-height = 680
-content = ["volume-slider", "microphone-slider", "audio-outputs", "audio-inputs", "spatial-sound", "volume-mixer", "sound-settings"]
-
-# The quick settings, as Windows 11 has them, in place of the plainer popup
-# of that name the keys of Windows bring.
-[[popup]]
-name = "quick-settings"
-width = 412
-height = 720
-content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider"]

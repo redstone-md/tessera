@@ -179,7 +179,6 @@ short-weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 "Pinned applications" = "Aplicaciones ancladas"
 "Nothing is pinned." = "No hay nada anclado."
 "Running now, click to pin:" = "En ejecución, haz clic para anclar:"
-"Theme files are looked for in the themes directory of the configuration directory." = "Los archivos de tema se buscan en la carpeta themes de la carpeta de configuración."
 
 # Arranging the widgets on the bars.
 "Add" = "Agregar"
@@ -754,6 +753,9 @@ short-weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 "Accent color" = "Color de énfasis"
 "Accent variant" = "Variante de énfasis"
 "Add a layer" = "Añadir una capa"
+"Island" = "Isla"
+"Side dock" = "Dock lateral"
+"Another theme" = "Otro tema"
 "As Windows" = "Como Windows"
 "Bar" = "Barra"
 "Browse" = "Examinar"

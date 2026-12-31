@@ -1,0 +1,18 @@
+# Nothing but the windows: both bars wait behind their edges until the
+# pointer comes to them.
+[[surface]]
+edge = "top"
+thickness = 40
+hide = true
+show_delay = 150
+start = ["workspaces", { widget = "focused", width = 420 }]
+center = [{ widget = "clock", popup = "calendar" }]
+end = ["problems", { widget = "media", popup = "media" }, "privacy", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }]
+
+[[surface]]
+edge = "bottom"
+thickness = 76
+hide = true
+show_delay = 150
+center = [{ widget = "windows", start = "launcher" }]
+

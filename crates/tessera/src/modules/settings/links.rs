@@ -6,10 +6,11 @@
 //! it is learned and changed away from the thread that draws.
 
 use gpui::{
-    AsyncApp, Context, IntoElement, ParentElement, SharedString, Styled, WeakEntity, Window, div,
+    AnyElement, AsyncApp, Context, IntoElement, ParentElement, SharedString, Styled, WeakEntity,
+    Window, div,
 };
 
-use super::{Card, Control, Settings, card, line, note};
+use super::{Control, Settings, card, line, note};
 use crate::i18n::Language;
 use crate::platform::UriScheme;
 use crate::theme::Theme;
@@ -74,18 +75,14 @@ impl Settings {
         .detach();
     }
 
-    /// The card of the switch, once it is known where it stands: a title
-    /// and a line, and why the last change failed. The switch is dimmed
+    /// The card of the switch: a title and a line, and why the last change
+    /// failed. The switch is dimmed until it is known where it stands, and
     /// while it is being changed.
-    pub(super) fn links_card(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<Card> {
-        let on = self.links.registered?;
+    pub(super) fn links_card(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let on = self.links.registered.unwrap_or(false);
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
-        let opacity = if self.links.changing {
+        let opacity = if self.links.changing || self.links.registered.is_none() {
             DISABLED_OPACITY
         } else {
             1.
@@ -96,9 +93,9 @@ impl Settings {
         let open = line(&theme, language.say("Open in Tessera"), switch);
         let failure = { self.links.failure.clone() }
             .map(|failure| note(&theme, failure).text_color(theme.colors.error));
-        let card = card(&theme, language.say("tessera:// links"))
+        card(&theme, language.say("tessera:// links"))
             .child(open)
-            .children(failure);
-        Some((2, card.into_any_element()))
+            .children(failure)
+            .into_any_element()
     }
 }

@@ -178,7 +178,6 @@ short-weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 "Pinned applications" = "Angeheftete Anwendungen"
 "Nothing is pinned." = "Nichts ist angeheftet."
 "Running now, click to pin:" = "Läuft gerade, zum Anheften klicken:"
-"Theme files are looked for in the themes directory of the configuration directory." = "Designdateien werden im Ordner themes des Konfigurationsordners gesucht."
 
 # Arranging the widgets on the bars.
 "Add" = "Hinzufügen"
@@ -753,6 +752,9 @@ short-weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 "Accent color" = "Akzentfarbe"
 "Accent variant" = "Akzentvariante"
 "Add a layer" = "Ebene hinzufügen"
+"Island" = "Insel"
+"Side dock" = "Dock an der Seite"
+"Another theme" = "Anderes Design"
 "As Windows" = "Wie Windows"
 "Bar" = "Leiste"
 "Browse" = "Durchsuchen"

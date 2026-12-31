@@ -11,7 +11,7 @@ use gpui::{
     Window, div, px,
 };
 
-use super::{Across, CHIP_HEIGHT, Control, Face, Menu, SMALL_BUTTON, Settings, card, choose, note};
+use super::{CHIP_HEIGHT, Control, Face, Menu, SMALL_BUTTON, Settings, choose, ground, note};
 use crate::config::KeyConfig;
 use crate::config::edit::DEEDS;
 use crate::i18n::Language;
@@ -297,8 +297,7 @@ impl Settings {
         let language = Language::of(cx);
         let about = "Key combinations Tessera answers wherever they are pressed.";
         let adding = self.waiting(None, language);
-        let mut section =
-            card(&theme, language.say("Keys")).child(note(&theme, language.say(about)));
+        let mut section = ground(&theme).child(note(&theme, language.say(about)));
         if keys.is_empty() && adding.is_none() {
             section = section.child(note(&theme, language.say("No key combination is set.")));
         } else {
@@ -354,10 +353,8 @@ impl Settings {
         let keys = self.control(Control::Record(Some(index)), Face::Keys(keys), window, cx);
 
         // What the row leaves for the column of the deed.
-        let column = self.room_in(Across::Page, &theme, window)
-            - KEYS_WIDTH
-            - SMALL_BUTTON
-            - theme.spacing.small * 2.;
+        let column =
+            self.room(&theme, window) - KEYS_WIDTH - SMALL_BUTTON - theme.spacing.small * 2.;
         let deed = deed_of(key);
         let kind = deed.as_ref().map(|(kind, _)| *kind);
         // A program and an action are shown where the file has one and not

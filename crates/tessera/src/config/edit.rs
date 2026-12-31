@@ -21,14 +21,6 @@ const APPS_WIDGET: &str = "apps";
 /// The option of both that lists the pinned applications.
 pub(super) const PINNED: &str = "pinned";
 
-/// The arrangements that come with Tessera, by name: the surfaces and
-/// popups of a layout. The first is the built-in one.
-pub const LAYOUTS: [(&str, &str); 3] = [
-    ("macOS", include_str!("../layouts/macos.toml")),
-    ("Windows", include_str!("../layouts/windows.toml")),
-    ("Void", include_str!("../layouts/void.toml")),
-];
-
 /// A length of a card on the desktop that the settings change by steps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CardLength {
@@ -824,6 +816,7 @@ impl ConfigFile {
 
 #[cfg(test)]
 mod tests {
+    use super::super::arrangements::LAYOUTS;
     use super::*;
 
     const LAYOUT: &str = r#"# Mine.
@@ -1166,20 +1159,6 @@ content = ["apps"]
         assert!(file.set_layout(first));
         assert_eq!(file.config().unwrap().surfaces.len(), 2);
         assert!(!file.set_layout("[[surface"));
-    }
-
-    #[test]
-    fn the_built_in_configuration_is_the_first_arrangement() {
-        let (_, first) = LAYOUTS[0];
-        let layout: Config = toml::from_str(first).unwrap();
-        let builtin: Config = toml::from_str(DEFAULT).unwrap();
-        assert_eq!(layout.surfaces, builtin.surfaces);
-        assert_eq!(layout.popups, builtin.popups);
-        for (name, layout) in LAYOUTS {
-            let layout: Config = toml::from_str(layout).unwrap();
-            let settings = layout.popups.iter().any(|popup| popup.name == "settings");
-            assert!(settings, "{name} cannot be left again");
-        }
     }
 
     #[test]

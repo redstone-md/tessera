@@ -9,7 +9,7 @@
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div};
 
 use super::choose::Offer;
-use super::{Across, Control, Face, Holder, Menu, Settings, card, ground, held, line, note, wrap};
+use super::{Control, Face, Holder, Menu, Settings, card, ground, held, line, note, wrap};
 use crate::bar_options::{BarOption, BarSetting, add_bar, bar_options, edge_label, free_edges};
 use crate::config::edit::Slot;
 use crate::config::{Config, Displays, SurfaceConfig};
@@ -107,13 +107,7 @@ impl Settings {
             offers = offers.or(list);
         }
         let mut section = card(&theme, surface_title(surface, language))
-            .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(theme.spacing.small)
-                    .children(zones),
-            )
+            .child(div().flex().gap(theme.spacing.small).children(zones))
             .children(offers);
         for option in bar_options(surface, KnownDisplays::all(cx), language) {
             section = section.child(self.bar_option(index, option, window, cx));
@@ -145,7 +139,7 @@ impl Settings {
             });
         }
         self.bar_answers.insert((index, option.setting), changes);
-        let room = self.room_beside(title, Across::Page, &theme, window);
+        let room = self.room_beside(title, &theme, window);
         let menu = Control::Menu(Menu::Bar(index, option.setting));
         let chooser = self.one_of(menu, offers, room, window, cx);
         line(&theme, title, chooser)
