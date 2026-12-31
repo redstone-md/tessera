@@ -28,7 +28,10 @@ impl StartupApp {
     /// A source that cannot be read is reported and left out.
     pub fn all() -> Vec<Self> {
         let sources = StartupSource::IN_ORDER.into_iter();
-        let mut apps: Vec<Self> = sources.flat_map(StartupEntry::of).map(Self::of).collect();
+        let entries = sources.flat_map(StartupEntry::of);
+        // Tessera itself has a switch of its own.
+        let others = entries.filter(|entry| !entry.is_tessera());
+        let mut apps: Vec<Self> = others.map(Self::of).collect();
         by_name(&mut apps);
         apps
     }

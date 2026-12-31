@@ -1,0 +1,12 @@
+[[surface]]
+edge = "top"
+thickness = 48
+start = ["workspaces", "cpu", "memory", "battery"]
+center = [{ widget = "clock", popup = "calendar" }]
+end = ["update", "problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }]
+
+[[surface]]
+edge = "bottom"
+thickness = 76
+center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher" }]
+

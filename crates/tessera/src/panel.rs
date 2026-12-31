@@ -80,18 +80,26 @@ fn steady(before: Option<Pixels>, seen: Pixels, pixel: Pixels) -> Pixels {
 /// how long they are together. One that does not fit is passed over, and
 /// a shorter one after it may still stand.
 fn fitting(long: impl Iterator<Item = Pixels>, room: Pixels, gap: Pixels) -> (Vec<bool>, Pixels) {
-    let mut taken: Option<Pixels> = None;
+    let (mut taken, mut longest) = (px(0.), px(0.));
     let stands = long
         .map(|long| {
-            let with = taken.map_or(long, |taken| taken + gap + long);
+            let with = taken + gap_before(longest, long, gap) + long;
             let fits = with <= room;
             if fits {
-                taken = Some(with);
+                (taken, longest) = (with, longest.max(long));
             }
             fits
         })
         .collect();
-    (stands, taken.unwrap_or_default())
+    (stands, taken)
+}
+
+/// The gap before a widget as long as `long` that comes after others, the
+/// longest of them as long as `longest`. One that shows nothing at the
+/// moment has none, so that its neighbors stand as if it were not there,
+/// and one on its way in has little, so that they do not jump apart.
+fn gap_before(longest: Pixels, long: Pixels, gap: Pixels) -> Pixels {
+    gap.min(long).min(longest)
 }
 
 /// The smallest a widget is while the widgets are arranged, so that one
@@ -1090,16 +1098,44 @@ impl Panel {
     }
 
     fn slot(&mut self, slot: usize, theme: &Theme, window: &Window, cx: &mut Context<Self>) -> Div {
-        let widgets: Vec<AnyElement> = (0..self.slots[slot].len())
-            .map(|index| self.widget(slot, index, theme, window, cx))
-            .collect();
+        let vertical = self.vertical();
+        let gaps = self.gaps(slot, theme.spacing.small);
+        let widgets = gaps.into_iter().enumerate().flat_map(|(index, gap)| {
+            let room = div().flex_none();
+            let room = match vertical {
+                true => room.h(gap),
+                false => room.w(gap),
+            };
+            let widget = self.widget(slot, index, theme, window, cx);
+            [room.into_any_element(), widget]
+        });
+        let widgets: Vec<AnyElement> = widgets.collect();
         let seen = self.places[slot].clone();
         let measure = move |bounds: Bounds<Pixels>, _: &mut Window, _: &mut App| {
             seen.set(Some(bounds));
         };
         self.line_of(slot, theme)
+            .gap(px(0.))
             .children(widgets)
             .child(canvas(measure, |_, (), _, _| {}).absolute().size_full())
+    }
+
+    /// The gap before each widget of `slot`, see [`gap_before`].
+    fn gaps(&self, slot: usize, gap: Pixels) -> Vec<Pixels> {
+        let mut longest = px(0.);
+        let gaps = self.slots[slot].iter().map(|placed| {
+            // A flexible spacer is as long as the free room lets it be,
+            // which must not depend on the gaps beside it.
+            let long = match (placed.aside, placed.flexible) {
+                (true, _) => px(0.),
+                (_, true) => gap,
+                _ => placed.length.get().unwrap_or(gap),
+            };
+            let before = gap_before(longest, long, gap);
+            longest = longest.max(long);
+            before
+        });
+        gaps.collect()
     }
 
     /// The container of the widgets of `slot`: a row on a bar at the top
@@ -1435,5 +1471,15 @@ mod tests {
         assert_eq!(fit(px(367.)), (vec![true, false, true], px(168.)));
         assert_eq!(fit(px(100.)), (vec![true, false, false], px(100.)));
         assert_eq!(fit(px(-5.)), (vec![false, false, false], px(0.)));
+    }
+
+    #[test]
+    fn a_widget_that_shows_nothing_takes_no_gap() {
+        let gap = px(8.);
+        let whole = |long: &[f32]| fitting(long.iter().map(|&long| px(long)), Pixels::MAX, gap).1;
+        assert_eq!(whole(&[0., 40., 0., 0., 30.]), whole(&[40., 30.]));
+        assert_eq!(whole(&[0., 0.]), px(0.));
+        // As it comes, its gap comes with it.
+        assert_eq!(whole(&[40., 3., 30.]), whole(&[40., 30.]) + px(6.));
     }
 }

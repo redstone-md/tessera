@@ -8,7 +8,7 @@
 //! a field once typing pauses, Enter is pressed or it is left, a slider
 //! once it is let go, so that a drag is not dozens of rewrites.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::time::Duration;
 
@@ -20,9 +20,9 @@ use gpui::{
 };
 
 use super::{
-    Across, CHIP_HEIGHT, CHIP_MARK, CHIP_TINT, Control, Face, ICON_LESS, ICON_MORE, ICON_REMOVE,
-    LIFTED, Lacking, Lifted, Offer, SMALL_BUTTON, Section, Settings, Stack, card, chip_padding,
-    line_of, note, stepper_room, wrap,
+    CHIP_HEIGHT, CHIP_MARK, CHIP_TINT, Control, Face, ICON_LESS, ICON_MORE, ICON_REMOVE, LIFTED,
+    Lacking, Lifted, Menu, Offer, SMALL_BUTTON, Section, Settings, Stack, card, chip_padding,
+    heading, line_of, note, ruled, stepper_room, wrap,
 };
 use crate::config::Config;
 use crate::config::edit::ConfigFile;
@@ -760,9 +760,35 @@ impl Settings {
         let titles: Vec<SharedString> = { self.themes.ids.iter() }
             .map(|id| self.themes.title(id, language))
             .collect();
-        // The base theme is not stacked over itself.
-        let offered = |name: &String| Some(name.as_str()) != base;
-        self.stack_card(Stack::Layers, config, &titles, &offered, window, cx)
+        // Those that change no colors are made to lie over others; the rest
+        // wait in a menu.
+        let layers: HashSet<String> = { self.themes.ids.iter() }
+            .filter(|id| self.themes.is_layer(id))
+            .cloned()
+            .collect();
+        let others = { self.themes.ids.iter().enumerate() }
+            // The base theme is not stacked over itself.
+            .filter(|(_, id)| Some(id.as_str()) != base && !layers.contains(*id))
+            .filter(|(_, id)| !config.theme_layers.contains(id))
+            .map(|(index, _)| Offer {
+                text: titles[index].clone(),
+                control: Control::AddLayer(Stack::Layers, index),
+                chosen: false,
+            })
+            .collect();
+        let offered = |id: &String| Some(id.as_str()) != base && layers.contains(id);
+        let menu = Control::Menu(Menu::Layers);
+        let text = language.say("Another theme").into();
+        let more = self.menu_button(menu, text, others, window, cx);
+        self.stack_card(
+            Stack::Layers,
+            config,
+            &titles,
+            &offered,
+            Some(more),
+            window,
+            cx,
+        )
     }
 
     /// The icon packs in use, in order, with buttons that move and remove
@@ -775,18 +801,29 @@ impl Settings {
     ) -> AnyElement {
         let packs = self.stackable(Stack::IconPacks);
         let titles: Vec<SharedString> = packs.iter().cloned().map(SharedString::from).collect();
-        self.stack_card(Stack::IconPacks, config, &titles, &|_| true, window, cx)
+        self.stack_card(
+            Stack::IconPacks,
+            config,
+            &titles,
+            &|_| true,
+            None,
+            window,
+            cx,
+        )
     }
 
     /// A card of what `stack` holds, each with buttons that move it and
     /// take it off, and chips, named by `titles`, for what can be put on it
-    /// that `offered` lets through and it does not hold yet.
+    /// that `offered` lets through and it does not hold yet, and `more`
+    /// after them.
+    #[allow(clippy::too_many_arguments, reason = "the parts of one card")]
     fn stack_card(
         &mut self,
         stack: Stack,
         config: &Config,
         titles: &[SharedString],
         offered: &dyn Fn(&String) -> bool,
+        more: Option<AnyElement>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -806,7 +843,11 @@ impl Settings {
             }
             let remove = Control::DropLayer(stack, index);
             buttons.push(self.control(remove, Face::Glyph(ICON_REMOVE), window, cx));
-            stacked.push(chip(&theme, format!("{}. {name}", index + 1), buttons));
+            let title = { self.stackable(stack).iter() }
+                .position(|other| other == name)
+                .and_then(|at| titles.get(at).cloned())
+                .unwrap_or_else(|| name.clone().into());
+            stacked.push(chip(&theme, format!("{}. {title}", index + 1), buttons));
         }
         let mut offers = Vec::new();
         for index in 0..self.stackable(stack).len() {
@@ -819,10 +860,11 @@ impl Settings {
                     .get(index)
                     .cloned()
                     .unwrap_or_else(|| name.clone().into()),
-                selected: true,
+                selected: false,
             };
             offers.push(self.control(Control::AddLayer(stack, index), face, window, cx));
         }
+        offers.extend(more);
         let texts = stack.texts();
         let section = card(&theme, language.say(texts.title));
         // What can be put on it may not be known yet.
@@ -891,17 +933,19 @@ impl Settings {
             self.control(Control::ResetAll(owner.clone()), face, window, cx)
         });
         let header = div()
+            .min_h(CHIP_HEIGHT)
             .flex()
             .items_center()
             .justify_between()
             .gap(theme.spacing.small)
-            .child(super::heading(&theme, title))
+            .child(heading(&theme, title))
             .children(reset_all);
         let mut body = div()
             .flex()
             .flex_col()
             .gap(theme.spacing.small + theme.spacing.tiny)
             .child(header);
+        let mut rows = Vec::new();
         let mut group: Option<String> = None;
         for decl in &set.decls {
             if !OptionSet::visible(decl, &resolved) {
@@ -910,7 +954,9 @@ impl Settings {
             let section = decl.section.as_ref().map(|section| section.text(language));
             if section.is_some() && section != group {
                 group.clone_from(&section);
-                body = body.children(section.map(|section| caption(&theme, section)));
+                body = body
+                    .children(ruled(&theme, std::mem::take(&mut rows)))
+                    .children(section.map(|section| caption(&theme, section)));
             }
             let row = RowKey {
                 owner: owner.clone(),
@@ -924,8 +970,9 @@ impl Settings {
                 window,
                 cx,
             );
-            body = body.child(line);
+            rows.push(line);
         }
+        body = body.children(ruled(&theme, rows));
         body = body.children(remark.map(|remark| note(&theme, language.say(remark))));
         body = body.children(footer);
         if !problems.is_empty() {
@@ -972,8 +1019,11 @@ impl Settings {
             self.control(reset, Face::Glyph(ICON_RESET), window, cx)
         });
         let label = { div().text_color(theme.colors.on_surface) }.child(decl.label.text(language));
+        // Its place is kept while there is nothing to reset, so that the
+        // control and what it holds stay as they are.
+        let reset = div().flex_none().size(SMALL_BUTTON).children(reset);
         let chooser = { div().flex().items_center().gap(theme.spacing.tiny) }
-            .children(reset)
+            .child(reset)
             .children(inline);
         let line = line_of(&theme, label, chooser);
         let small = theme.typography.label_medium();
@@ -1002,14 +1052,10 @@ impl Settings {
     ) -> (Option<AnyElement>, Option<AnyElement>) {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
-        // What the label leaves, and Reset where the file sets it.
-        let reset = if written.is_some() {
-            SMALL_BUTTON + theme.spacing.tiny
-        } else {
-            px(0.)
-        };
+        // What the label leaves, and the place of Reset.
+        let reset = SMALL_BUTTON + theme.spacing.tiny;
         let label = decl.label.text(language);
-        let room = self.room_beside(label, Across::Page, &theme, window) - reset;
+        let room = self.room_beside(label, &theme, window) - reset;
         let unset_label = || {
             decl.unset_label.as_ref().map_or_else(
                 || language.say("Default").to_owned(),
@@ -1143,7 +1189,11 @@ impl Settings {
                 if let Some(number) = share {
                     slider.update(cx, |slider, cx| slider.show(number, cx));
                 }
-                let track = div().w(px(SLIDER_WIDTH)).flex().child(slider);
+                // Its handle is taller than a line, which it does not widen.
+                let track = { div().w(px(SLIDER_WIDTH)).h(CHIP_HEIGHT) }
+                    .flex()
+                    .items_center()
+                    .child(slider);
                 (Some(track.into_any_element()), None)
             }
             Kind::Text => {
@@ -1577,6 +1627,8 @@ impl Render for DeclaredSlider {
                 div()
                     .flex_none()
                     .w(theme.slider.value_width)
+                    .flex()
+                    .justify_end()
                     .text_color(theme.colors.on_surface_variant)
                     .child(self.decl.shown_number(self.number)),
             )

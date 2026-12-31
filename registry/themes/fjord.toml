@@ -1,0 +1,113 @@
+# Tessera theme «Fjord»: Cold blue-grey water under a pale northern sky; muted and restful.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "fjord"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/fjord.jpg.
+
+name = "Fjord"
+seed = "#88c0d0"
+scheme = "dark"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#2a303c"
+surface_container_high = "#333a48"
+surface_container_highest = "#414a5a"
+on_surface = "#e8ecf2"
+on_surface_variant = "#b8c2d1"
+outline = "#7f8ba0"
+outline_variant = "#465063"
+primary = "#98cfdd"
+on_primary = "#11303a"
+secondary_container = "#36495a"
+tertiary = "#b9a0c9"
+error = "#efa9af"
+
+[shape]
+small = 6
+medium = 12
+large = 18
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 15
+
+[motion.spatial]
+stiffness = 420
+damping_ratio = 0.9
+
+[motion.spatial_fast]
+stiffness = 900
+damping_ratio = 0.95
+
+[bar]
+pill_height = 32
+
+[dock]
+container_height = 60
+item_size = 46
+icon_size = 32
+indicator_height = 4
+indicator_active_width = 16
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.fjord]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "moss", label = { en = "Moss", ru = "Мох" }, overlay = { seed = "#a3be8c" } },
+    { value = "dawn", label = { en = "Dawn", ru = "Рассвет" }, overlay = { seed = "#d9a07f" } },
+    { value = "heather", label = { en = "Heather", ru = "Вереск" }, overlay = { seed = "#b48ead" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 28 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 38 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

@@ -7,6 +7,8 @@
 //! action and the popup `install-resource`, which follow `tessera://`
 //! links.
 
+mod card_parts;
+mod cards;
 mod link;
 mod updates;
 
@@ -17,8 +19,8 @@ use std::rc::Rc;
 use anyhow::Context as _;
 use gpui::{
     AnyElement, App, AppContext, AsyncApp, Context, EventEmitter, InteractiveElement, IntoElement,
-    ObjectFit, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
-    StyledImage, WeakEntity, Window, div, img, px,
+    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window,
+    div, prelude::FluentBuilder,
 };
 
 pub use self::updates::Updates;
@@ -34,25 +36,17 @@ use crate::modules::Settings;
 use crate::motion::{Interaction, InteractionState, Spring};
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{STRONG, one_line, state_layer};
+use crate::ui::{one_line, state_layer};
 
-/// The most room the question below an offer takes.
-const QUESTION_ROOM: Pixels = px(160.);
-
-/// How far below its place an offer starts when it appears.
-const ENTRANCE_OFFSET: Pixels = px(16.);
-
-/// The round field with the first letter of an offer.
-const BADGE_SIZE: Pixels = px(36.);
-
-/// How high the picture of a theme, a wallpaper or an icon pack is drawn,
-/// and how many pixels a picture is decoded to at most on its longer
-/// side.
-const BANNER_HEIGHT: Pixels = px(132.);
+/// How many pixels a picture is decoded to at most on its longer side.
 const PICTURE_SIZE: u32 = 640;
 
 /// The most columns the offers stand in.
 const COLUMNS_LIMIT: f64 = 4.;
+
+/// How much of the button that reads the registries shows while they are
+/// read.
+const READING: f32 = 0.5;
 
 /// The option that says what is offered: a kind, a list of kinds, or
 /// nothing for every kind.
@@ -60,10 +54,6 @@ const SHOW_OPTION: &str = "show";
 
 /// The option that says in how many columns.
 const COLUMNS_OPTION: &str = "columns";
-
-/// How tall the note that stands in for the offers is, so that it reads as
-/// the place where they will show.
-const NOTE_HEIGHT: f32 = 160.;
 
 /// The size of the popup that follows a link.
 const LINK_POPUP_SIZE: (f32, f32) = (420., 320.);
@@ -322,8 +312,10 @@ struct Row {
     failure: Option<SharedString>,
     /// 0 when the row appears, 1 once it is in place.
     presence: Spring,
-    /// How far the question below the row is unfolded, 0 to 1.
+    /// How far the question of the row is unfolded, 0 to 1.
     question: Spring,
+    /// What the row asked last, which stays while the question folds.
+    asked: SharedString,
     buttons: [Interaction; 3],
     /// The picture the registry shows of the offer, once it is here.
     picture: Icon,
@@ -469,7 +461,7 @@ impl Marketplace {
                 row.installed = installed;
                 return row;
             }
-            let mut presence = Spring::new(motion.spatial, 0.);
+            let mut presence = Spring::new(motion.effects, 0.);
             presence.animate_to(1.);
             Row {
                 installed,
@@ -477,7 +469,8 @@ impl Marketplace {
                 stage: Stage::Idle,
                 failure: None,
                 presence,
-                question: Spring::new(motion.spatial, 0.),
+                question: Spring::new(motion.effects, 0.),
+                asked: SharedString::default(),
                 buttons: [Interaction::new(&motion); 3],
                 picture: None,
             }
@@ -545,77 +538,6 @@ impl Marketplace {
         for index in waiting {
             self.fetch(index, true, cx);
         }
-    }
-
-    /// The card of what is installed without a registry that offers it:
-    /// its name and, for an extension, its widgets.
-    fn render_other(other: &Installed, theme: &Theme, language: Language) -> AnyElement {
-        let caption_size = theme.typography.label_medium();
-        let letter = other.id.chars().next().unwrap_or('?');
-        let badge = div()
-            .size(BADGE_SIZE)
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme.shape.full)
-            .bg(theme.colors.secondary_container)
-            .text_color(theme.colors.primary)
-            .font_weight(STRONG)
-            .child(SharedString::from(letter.to_uppercase().to_string()));
-        let mark = match &other.version {
-            Some(version) => format!("{} {version}", language.say("Installed")),
-            None => language.say("Installed by hand").to_owned(),
-        };
-        let header = div()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.small + theme.spacing.tiny)
-            .child(badge)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .font_weight(STRONG)
-                    .text_color(theme.colors.on_surface)
-                    .child(one_line(other.id.clone())),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .px(theme.spacing.small)
-                    .py(theme.spacing.tiny / 2.)
-                    .rounded(theme.shape.full)
-                    .bg(theme.colors.secondary_container)
-                    .text_size(caption_size)
-                    .text_color(theme.colors.primary)
-                    .child(SharedString::from(mark)),
-            );
-        let widgets = (!other.widgets.is_empty()).then(|| {
-            let said = language.say("Widgets for the layout:");
-            div()
-                .text_size(caption_size)
-                .text_color(theme.colors.on_surface_variant)
-                .child(format!(
-                    "{said} {}",
-                    other.widget_titles(language).join(", ")
-                ))
-        });
-        let card = div()
-            .p(theme.spacing.medium)
-            .flex()
-            .flex_col()
-            .gap(theme.spacing.small)
-            .rounded(theme.card_radius())
-            .bg(theme.colors.surface_container_high)
-            .child(header)
-            .children(widgets);
-        div()
-            .w_full()
-            .flex_none()
-            .pb(theme.spacing.medium)
-            .child(card)
-            .into_any_element()
     }
 
     /// Downloads the offer of the row, then asks before installing it.
@@ -827,8 +749,6 @@ impl Marketplace {
         }
     }
 
-    /// Uses the icon pack of the row, or takes it out of use, or applies
-    /// its wallpaper.
     /// Opens the settings at the card of the extension or theme of the row
     /// at `index`, where what it declares is set.
     fn open_settings(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -844,6 +764,8 @@ impl Marketplace {
         cx.defer(move |cx| Settings::open_at(section, Some(&id), cx));
     }
 
+    /// Uses the icon pack of the row, or takes it out of use, or applies
+    /// its wallpaper.
     fn take_step(&mut self, index: usize, cx: &mut Context<Self>) {
         let Some(row) = self.rows.get_mut(index) else {
             return;
@@ -907,313 +829,11 @@ impl Marketplace {
         .into_any_element()
     }
 
-    /// What the row at `index` lets the user do while nothing is under
-    /// way.
-    fn idle_choices(&self, index: usize, cx: &App) -> Vec<(usize, Choice)> {
-        let row = &self.rows[index];
-        let mut choices = Vec::new();
-        let Some(known) = &row.installed else {
-            choices.push((0, Choice::suggested("Install", Self::download)));
-            return choices;
-        };
-        if row.has_update() {
-            choices.push((0, Choice::suggested("Update", Self::download)));
-        }
-        match row.offer.kind() {
-            Kind::IconPack => {
-                let in_use = cx
-                    .global::<AppIcons>()
-                    .packs()
-                    .ids()
-                    .contains(&row.offer.id);
-                let label = if in_use { "Stop using" } else { "Use" };
-                choices.push((1, Choice::other(label, Self::take_step)));
-            }
-            Kind::Wallpaper => choices.push((1, Choice::other("Apply", Self::take_step))),
-            // An extension with settings or keys has a card in the
-            // settings; a theme has one while it is in use.
-            Kind::Extension if known.configurable => {
-                choices.push((1, Choice::other("Settings", Self::open_settings)));
-            }
-            Kind::Theme if theme_in_use(&row.offer.id, cx) => {
-                choices.push((1, Choice::other("Settings", Self::open_settings)));
-            }
-            Kind::Extension | Kind::Theme | Kind::TilingLayout => {}
-        }
-        if known.version.is_some() {
-            choices.push((2, Choice::other("Remove", Self::ask_to_remove)));
-        }
-        choices
-    }
-
-    fn render_row(&mut self, index: usize, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        let theme = *cx.global::<Theme>();
-        let language = Language::of(cx);
-        let choices = self.idle_choices(index, cx);
-        let in_use = self.rows[index].offer.kind() == Kind::IconPack && {
-            cx.global::<AppIcons>().packs().ids()
-        }
-        .contains(&self.rows[index].offer.id);
-        let row = &mut self.rows[index];
-        let kind = row.offer.kind();
-        let presence = row.presence.value(window);
-        let question = row.question.value(window).max(0.);
-        let states = row.buttons.each_mut().map(|button| button.state(window));
-        let caption_size = theme.typography.label_medium();
-        let mut button = |slot: usize, choice: Choice| {
-            Self::button(index, slot, choice, states[slot], &theme, cx)
-        };
-        let caption = |text: SharedString| {
-            div()
-                .text_size(caption_size)
-                .text_color(theme.colors.on_surface_variant)
-                .child(text)
-        };
-
-        let mut actions: Vec<AnyElement> = Vec::new();
-        match &row.stage {
-            Stage::Idle => {
-                for (slot, choice) in choices {
-                    actions.push(button(slot, choice));
-                }
-            }
-            Stage::Downloading => {
-                actions.push(caption(language.say("Downloading…").into()).into_any_element());
-            }
-            Stage::Working(text) => {
-                actions.push(caption(language.say(text).into()).into_any_element());
-            }
-            Stage::Offered(_) | Stage::Leaving => {}
-        }
-        let letter = row.offer.name.chars().next().unwrap_or('?');
-        let picture = row.picture.clone();
-        let banner = picture
-            .clone()
-            .filter(|_| kind != Kind::Extension)
-            .map(|picture| {
-                img(picture)
-                    .w_full()
-                    .h(BANNER_HEIGHT)
-                    .rounded(theme.in_card_radius())
-                    .object_fit(ObjectFit::Cover)
-            });
-        let icon = picture.filter(|_| kind == Kind::Extension).map(|picture| {
-            img(picture)
-                .size(BADGE_SIZE)
-                .flex_none()
-                .rounded(theme.shape.small)
-                .into_any_element()
-        });
-        let badge = div()
-            .size(BADGE_SIZE)
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme.shape.full)
-            .bg(theme.colors.secondary_container)
-            .text_color(theme.colors.primary)
-            .font_weight(STRONG)
-            .child(SharedString::from(letter.to_uppercase().to_string()));
-        let origin = format!("{} · {}", row.offer.version, row.offer.registry);
-        let title = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .child(
-                div()
-                    .font_weight(STRONG)
-                    .text_color(theme.colors.on_surface)
-                    .child(one_line(row.offer.name.clone())),
-            )
-            .child(caption(origin.into()));
-        let mark = row.installed.as_ref().map(|known| {
-            let text = match (&known.version, in_use) {
-                (_, true) => language.say("In use").to_owned(),
-                (Some(version), false) => format!("{} {version}", language.say("Installed")),
-                (None, false) => language.say("Installed by hand").to_owned(),
-            };
-            div()
-                .flex_none()
-                .px(theme.spacing.small)
-                .py(theme.spacing.tiny / 2.)
-                .rounded(theme.shape.full)
-                .bg(theme.colors.secondary_container)
-                .text_size(caption_size)
-                .text_color(theme.colors.primary)
-                .child(SharedString::from(text))
-        });
-        let header = div()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.small + theme.spacing.tiny)
-            .child(icon.unwrap_or_else(|| badge.into_any_element()))
-            .child(title)
-            .children(mark);
-        let description = (!row.offer.description.is_empty())
-            .then(|| caption(row.offer.description.clone().into()));
-        let installed = row.installed.as_ref();
-        let widgets = installed.filter(|known| !known.widgets.is_empty());
-        let widgets = widgets.map(|known| {
-            let said = language.say("Widgets for the layout:");
-            caption(format!("{said} {}", known.widget_titles(language).join(", ")).into())
-        });
-        let layout_name = (kind == Kind::TilingLayout && installed.is_some()).then(|| {
-            let said = language.say("Its name for the tiling:");
-            caption(format!("{said} {}", row.offer.id).into())
-        });
-        let actions = (!actions.is_empty()).then(|| {
-            div()
-                .pt(theme.spacing.tiny)
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .justify_end()
-                .gap(theme.spacing.small)
-                .children(actions)
-        });
-
-        let asked = match (&row.stage, kind) {
-            (Stage::Offered(package), Kind::Extension) => {
-                let mut choices = vec![
-                    (2, Choice::other("Cancel", Self::cancel)),
-                    (1, Choice::suggested("Allow and install", Self::confirm)),
-                ];
-                if let Some((_, place)) = package.suggested_widget() {
-                    choices[1].1.prominent = false;
-                    choices.push((
-                        0,
-                        Choice::suggested(placing_label(place), Self::confirm_placing),
-                    ));
-                }
-                Some((asks(package, language), choices))
-            }
-            (Stage::Offered(_), kind) => Some((
-                language.say(kind_question(kind)).to_owned(),
-                vec![
-                    (1, Choice::other("Cancel", Self::cancel)),
-                    (0, Choice::suggested("Install", Self::confirm)),
-                ],
-            )),
-            (Stage::Leaving, kind) => Some((
-                language.say(leave_question(kind)).to_owned(),
-                vec![
-                    (1, Choice::other("Cancel", Self::cancel)),
-                    (0, Choice::suggested("Remove", Self::confirm)),
-                ],
-            )),
-            (Stage::Idle | Stage::Downloading | Stage::Working(_), _) => None,
-        };
-        let asked = asked.map(|(text, choices)| {
-            let buttons: Vec<AnyElement> = { choices.into_iter() }
-                .map(|(slot, choice)| button(slot, choice))
-                .collect();
-            div()
-                .pt(theme.spacing.small)
-                .flex()
-                .flex_col()
-                .gap(theme.spacing.small)
-                .child(caption(text.into()).text_color(theme.colors.on_surface))
-                .child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .justify_end()
-                        .gap(theme.spacing.small)
-                        .children(buttons),
-                )
-        });
-        // The question unfolds and folds; while it folds it is already empty.
-        let unfolded = question > 0. || asked.is_some();
-        let asked = unfolded.then(|| {
-            div()
-                .max_h(QUESTION_ROOM * question)
-                .opacity(question.clamp(0., 1.))
-                .overflow_hidden()
-                .children(asked)
-        });
-        let failure = row.failure.clone().map(caption);
-
-        let card = div()
-            .p(theme.spacing.medium)
-            .flex()
-            .flex_col()
-            .gap(theme.spacing.small)
-            .rounded(theme.card_radius())
-            .bg(theme.colors.surface_container_high)
-            .children(banner)
-            .child(header)
-            .children(description)
-            .children(widgets)
-            .children(layout_name)
-            .children(actions)
-            .children(asked)
-            .children(failure);
-        div()
-            .w_full()
-            .flex_none()
-            .pt(ENTRANCE_OFFSET * (1. - presence).max(0.))
-            .pb(theme.spacing.medium)
-            .opacity(presence.clamp(0., 1.))
-            .child(card)
-            .into_any_element()
-    }
-
     /// How many offers of `kind` are updates of what is installed.
     fn updates_of(&self, kind: Kind) -> usize {
         let rows = self.rows.iter();
         rows.filter(|row| row.offer.kind() == kind && row.has_update())
             .count()
-    }
-
-    /// The offers of the tab shown, dealt out over the columns, or what
-    /// stands in their place while there are none.
-    fn offered(
-        &self,
-        cards: Vec<AnyElement>,
-        reading: bool,
-        theme: &Theme,
-        language: Language,
-    ) -> AnyElement {
-        let note = |text: &'static str| {
-            div()
-                .h(px(NOTE_HEIGHT))
-                .flex()
-                .items_center()
-                .justify_center()
-                .text_color(theme.colors.on_surface_variant)
-                .child(language.say(text))
-                .into_any_element()
-        };
-        match (cards.is_empty(), reading) {
-            (true, true) => note("Reading the registries…"),
-            (true, false) => note(nothing_offered(self.kind)),
-            (false, _) => {
-                // Dealt out like cards, so that the columns stay even.
-                let mut columns: Vec<Vec<AnyElement>> = Vec::new();
-                columns.resize_with(self.columns.max(1), Vec::new);
-                let count = columns.len();
-                for (index, card) in cards.into_iter().enumerate() {
-                    columns[index % count].push(card);
-                }
-                let columns = columns.into_iter().map(|cards| {
-                    div()
-                        .flex_1()
-                        .min_w(px(0.))
-                        .flex()
-                        .flex_col()
-                        .children(cards)
-                });
-                div()
-                    .w_full()
-                    .flex()
-                    .items_start()
-                    .gap(theme.spacing.medium)
-                    .children(columns)
-                    .into_any_element()
-            }
-        }
     }
 
     /// The tabs of the kinds, each with the number of its updates.
@@ -1309,7 +929,7 @@ impl Render for Marketplace {
         let kind = self.kind;
         let others = self.others.iter().filter(|other| other.kind() == kind);
         let mut cards: Vec<AnyElement> = others
-            .map(|other| Self::render_other(other, &theme, language))
+            .map(|other| card_parts::other_card(other, &theme, language))
             .collect();
         for index in 0..self.rows.len() {
             if self.rows[index].offer.kind() == kind {
@@ -1319,8 +939,12 @@ impl Render for Marketplace {
 
         let reading = Updates::reading(cx);
         let updates: usize = self.kinds.iter().map(|&kind| self.updates_of(kind)).sum();
-        let check =
-            (!reading).then(|| self.control(0, "Check for updates", false, Self::read, window, cx));
+        // The button stays in its place while the registries are read, so
+        // that the head does not move.
+        let check = self.control(0, "Check for updates", false, Self::read, window, cx);
+        let check = div()
+            .when(reading, |check| check.opacity(READING))
+            .child(check);
         let update_all = (updates > 0 && !reading)
             .then(|| self.control(1, "Update all", true, Self::update_all, window, cx));
         let count = (updates > 0).then(|| {
@@ -1330,16 +954,22 @@ impl Render for Marketplace {
         });
         let header = div()
             .min_h(theme.bar.pill_height)
+            .pb(theme.spacing.small)
             .flex_none()
             .flex()
             .flex_wrap()
             .items_center()
             .gap(theme.spacing.small)
             .text_color(theme.colors.on_surface_variant)
-            .child(div().flex_1().child(language.say("From the registries")))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(one_line(language.say("From the registries"))),
+            )
             .children(count)
             .children(update_all)
-            .children(check);
+            .child(check);
         let tabs = (self.kinds.len() > 1).then(|| self.render_tabs(window, &theme, cx));
         let problems = self.problems.iter().map(|problem| {
             div()
@@ -1350,7 +980,7 @@ impl Render for Marketplace {
                 .child(problem.clone())
         });
         let problems: Vec<_> = problems.collect();
-        let list = self.offered(cards, reading, &theme, language);
+        let list = cards::grid(cards, self.columns, kind, reading, &theme, language);
         div()
             .flex()
             .flex_col()

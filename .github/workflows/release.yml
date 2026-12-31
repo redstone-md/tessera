@@ -1,7 +1,7 @@
 # Checks the code of every pull request and every push to main. For a tag
 # that names a version, such as v0.3.0, it then builds Tessera and
-# publishes the files a release carries — the archive, and the program
-# with its checksum, which the `update` widget installs.
+# publishes the files a release carries — the installer, the archive, and
+# the program with its checksum, which Tessera updates itself from.
 name: release
 
 on:
@@ -74,12 +74,19 @@ jobs:
           Copy-Item target/release/tessera.exe dist/tessera.exe
           $sum = (Get-FileHash dist/tessera.exe -Algorithm SHA256).Hash.ToLower()
           Set-Content -NoNewline -Path dist/tessera.exe.sha256 -Value "$sum  tessera.exe"
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress --yes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$version" packaging/tessera.iss
       - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "${{ github.ref_name }}"
-          dist/tessera-win64.zip dist/tessera.exe dist/tessera.exe.sha256
+          dist/tessera-setup.exe dist/tessera-win64.zip dist/tessera.exe dist/tessera.exe.sha256
           --title "Tessera ${{ github.ref_name }}" --generate-notes
           --verify-tag

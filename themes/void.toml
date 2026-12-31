@@ -25,7 +25,7 @@ icon_size = 15
 
 [motion.spatial]
 stiffness = 420
-damping_ratio = 0.8
+damping_ratio = 0.85
 
 [motion.spatial_fast]
 stiffness = 900

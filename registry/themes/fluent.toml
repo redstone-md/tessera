@@ -1,0 +1,113 @@
+# Tessera theme «Fluent Dark»: At home on Windows 11: slate greys, small corners and a light blue.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "fluent"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/fluent.jpg.
+
+name = "Fluent Dark"
+seed = "#60cdff"
+scheme = "dark"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#202020"
+surface_container_high = "#2b2b2b"
+surface_container_highest = "#383838"
+on_surface = "#ffffff"
+on_surface_variant = "#c2c2c2"
+outline = "#848484"
+outline_variant = "#3d3d3d"
+primary = "#60cdff"
+on_primary = "#00293a"
+secondary_container = "#1f4250"
+tertiary = "#b5a4ff"
+error = "#ff99a4"
+
+[shape]
+small = 4
+medium = 6
+large = 8
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 16
+
+[motion.spatial]
+stiffness = 480
+damping_ratio = 1.0
+
+[motion.spatial_fast]
+stiffness = 950
+damping_ratio = 1.0
+
+[bar]
+pill_height = 32
+
+[dock]
+container_height = 56
+item_size = 44
+icon_size = 28
+indicator_height = 3
+indicator_active_width = 16
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.fluent]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "teal", label = { en = "Teal", ru = "Бирюзовый" }, overlay = { seed = "#4fd1c5" } },
+    { value = "gold", label = { en = "Gold", ru = "Золотой" }, overlay = { seed = "#ffc83d" } },
+    { value = "rose", label = { en = "Rose", ru = "Розовый" }, overlay = { seed = "#ff8fb0" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 28 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 38 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

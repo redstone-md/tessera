@@ -1122,7 +1122,7 @@ impl TrayStrip {
         // The slot includes the spacing between icons, so that an icon that
         // comes or goes moves its neighbors smoothly.
         let side = button_side(theme);
-        let slot = (side + theme.spacing.tiny) * presence.max(0.);
+        let slot = (side + theme.spacing.tiny) * presence.clamp(0., 1.);
         let frame = div();
         let frame = match vertical {
             true => frame.h(slot).w(side),

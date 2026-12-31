@@ -1,0 +1,11 @@
+# One short bar in the middle of the bottom edge that holds everything.
+[[surface]]
+edge = "bottom"
+thickness = 68
+length = 0.72
+opacity = 0.9
+floating = false
+start = [{ widget = "label", icon = "tessera", popup = "launcher" }, "workspaces"]
+center = [{ widget = "windows", pinned = ["Tessera Files"] }]
+end = ["update", "problems", "privacy", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "clock", popup = "calendar", format = "%H:%M" }, { widget = "label", icon = "", popup = "settings" }]
+

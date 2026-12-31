@@ -1,0 +1,113 @@
+# Tessera theme «Matcha»: Whisked green tea on cream; light, soft and quiet.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "matcha"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/matcha.jpg.
+
+name = "Matcha"
+seed = "#46642c"
+scheme = "light"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#f6f5ea"
+surface_container_high = "#fdfcf5"
+surface_container_highest = "#e6e7d3"
+on_surface = "#23291a"
+on_surface_variant = "#5a634b"
+outline = "#96a083"
+outline_variant = "#d5d9c0"
+primary = "#46642c"
+on_primary = "#ffffff"
+secondary_container = "#dbe7c6"
+tertiary = "#8d6a2f"
+error = "#b3372c"
+
+[shape]
+small = 10
+medium = 16
+large = 24
+
+[spacing]
+tiny = 4
+small = 8
+medium = 15
+
+[typography]
+label_size = 14
+icon_size = 16
+
+[motion.spatial]
+stiffness = 380
+damping_ratio = 0.9
+
+[motion.spatial_fast]
+stiffness = 820
+damping_ratio = 0.9
+
+[bar]
+pill_height = 34
+
+[dock]
+container_height = 62
+item_size = 48
+icon_size = 32
+indicator_height = 4
+indicator_active_width = 18
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.matcha]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "hojicha", label = { en = "Hojicha", ru = "Ходзича" }, overlay = { seed = "#96683c" } },
+    { value = "mint", label = { en = "Mint", ru = "Мята" }, overlay = { seed = "#2f8468" } },
+    { value = "ube", label = { en = "Ube", ru = "Убэ" }, overlay = { seed = "#7a5aa8" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 30 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 40 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

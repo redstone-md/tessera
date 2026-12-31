@@ -1,0 +1,13 @@
+# How busy the computer is, and the time.
+[[card]]
+corner = "top-right"
+width = 440
+height = 150
+content = [{ widget = "large-clock", size = 72 }]
+
+[[card]]
+corner = "top-right"
+y = 198
+width = 440
+height = 150
+content = [{ widget = "rings", show = ["cpu", "memory", "gpu", "disk"] }]

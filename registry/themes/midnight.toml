@@ -1,0 +1,113 @@
+# Tessera theme «Midnight»: The deep indigo of a clear night with one bright star.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "midnight"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/midnight.jpg.
+
+name = "Midnight"
+seed = "#8ea2ff"
+scheme = "dark"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#0e1226"
+surface_container_high = "#171c36"
+surface_container_highest = "#242b4c"
+on_surface = "#e7eaff"
+on_surface_variant = "#adb4d9"
+outline = "#6c75a3"
+outline_variant = "#2a3157"
+primary = "#97a9ff"
+on_primary = "#0f1c5c"
+secondary_container = "#2a3570"
+tertiary = "#f2c879"
+error = "#ff8a95"
+
+[shape]
+small = 8
+medium = 14
+large = 20
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 15
+
+[motion.spatial]
+stiffness = 420
+damping_ratio = 0.95
+
+[motion.spatial_fast]
+stiffness = 900
+damping_ratio = 1.0
+
+[bar]
+pill_height = 32
+
+[dock]
+container_height = 60
+item_size = 46
+icon_size = 32
+indicator_height = 4
+indicator_active_width = 18
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.midnight]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "comet", label = { en = "Comet", ru = "Комета" }, overlay = { seed = "#5fd0e6" } },
+    { value = "mars", label = { en = "Mars", ru = "Марс" }, overlay = { seed = "#ff9070" } },
+    { value = "moon", label = { en = "Moon", ru = "Луна" }, overlay = { seed = "#d5d9e8" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 28 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 38 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

@@ -139,12 +139,26 @@ pub fn bar_theme(mut theme: Theme, floating: Option<bool>) -> Theme {
 }
 
 impl EdgeSurface {
+    /// How deep the strip `layout` describes is: as thick as it says, and
+    /// never thinner than what `theme` makes of its widgets, which would
+    /// be cut off at the edge of its window.
+    pub fn depth(layout: &SurfaceConfig, theme: &Theme) -> f32 {
+        let mut widgets = [&layout.start, &layout.center, &layout.end]
+            .into_iter()
+            .flatten();
+        let holds = match widgets.any(|spec| spec.widget == "windows") {
+            true => theme.dock.container_height.max(theme.bar.pill_height),
+            false => theme.bar.pill_height,
+        };
+        layout.thickness.max(f32::from(holds))
+    }
+
     /// The strip `layout` describes, standing `inset` from its edge if it
-    /// hides.
-    pub fn of(layout: &SurfaceConfig, inset: Pixels) -> Self {
+    /// hides, and `depth` deep.
+    pub fn of(layout: &SurfaceConfig, inset: Pixels, depth: Pixels) -> Self {
         Self {
             edge: layout.edge,
-            thickness: px(layout.thickness),
+            thickness: depth,
             hide: layout.hide,
             inset,
             span: layout.span(),

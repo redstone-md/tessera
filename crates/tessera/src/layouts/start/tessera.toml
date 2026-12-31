@@ -1,0 +1,7 @@
+# The applications as tiles under a search field.
+[[popup]]
+name = "launcher"
+width = 640
+height = 720
+content = [{ widget = "apps", pinned = ["Tessera Files"] }, "launcher", "power"]
+

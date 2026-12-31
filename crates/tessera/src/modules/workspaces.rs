@@ -395,7 +395,7 @@ impl Workspaces {
         };
         let width = match layout {
             Layout::Column => height,
-            _ => room + height * stretch * shown.max(0.),
+            _ => room + height * stretch * shown.clamp(0., 1.),
         };
         let lit = shown.clamp(0., 1.);
         let ground = mix(
@@ -443,8 +443,8 @@ impl Workspaces {
         });
         let gap = theme.spacing.tiny;
         let holder = match layout {
-            Layout::Column => div().w(width).h((height + gap) * presence.max(0.)),
-            _ => div().w((width + gap) * presence.max(0.)).h(height),
+            Layout::Column => div().w(width).h((height + gap) * presence.clamp(0., 1.)),
+            _ => div().w((width + gap) * presence.clamp(0., 1.)).h(height),
         };
         holder
             .flex()

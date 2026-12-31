@@ -1,0 +1,114 @@
+# Tessera theme «macOS Light»: The light look of a Mac: neutral greys, a calm blue and a roomy dock.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "macos"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/macos.jpg.
+
+name = "macOS Light"
+seed = "#0057b8"
+scheme = "light"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#f5f5f7"
+surface_container_high = "#ffffff"
+surface_container_highest = "#e4e4e9"
+on_surface = "#1d1d1f"
+on_surface_variant = "#5f5f66"
+outline = "#a1a1a8"
+outline_variant = "#d5d5db"
+primary = "#0057b8"
+on_primary = "#ffffff"
+secondary_container = "#dbe9fc"
+tertiary = "#8a3fc4"
+error = "#c9190f"
+
+[shape]
+small = 6
+medium = 10
+large = 16
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 15
+
+[motion.spatial]
+stiffness = 360
+damping_ratio = 1.0
+
+[motion.spatial_fast]
+stiffness = 760
+damping_ratio = 1.0
+
+[bar]
+pill_height = 26
+
+[dock]
+container_height = 68
+item_size = 54
+icon_size = 42
+indicator_height = 4
+indicator_active_width = 4
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.macos]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "purple", label = { en = "Purple", ru = "Фиолетовый" }, overlay = { seed = "#8944c2" } },
+    { value = "pink", label = { en = "Pink", ru = "Розовый" }, overlay = { seed = "#c92f6d" } },
+    { value = "green", label = { en = "Green", ru = "Зелёный" }, overlay = { seed = "#2c8a3c" } },
+    { value = "graphite", label = { en = "Graphite", ru = "Графит" }, overlay = { seed = "#6d6d74" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 24 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 32 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

@@ -31,7 +31,9 @@ use crate::tiling::TilingConfig;
 use crate::wallpaper::WallpaperConfig;
 use crate::workspaces::WorkspacesConfig;
 
+pub mod arrangements;
 pub mod edit;
+pub mod scenes;
 
 const DEFAULT: &str = include_str!("default_config.toml");
 
@@ -810,6 +812,9 @@ pub struct Config {
     /// saver.
     #[serde(default)]
     pub performance: crate::performance::PerformanceConfig,
+    /// Whether and where Tessera looks for its own releases.
+    #[serde(default)]
+    pub update: crate::releases::UpdateConfig,
     /// How often the system meters are read.
     #[serde(default)]
     pub system: crate::modules::system::SystemConfig,
@@ -940,6 +945,7 @@ mod tests {
         assert_eq!(
             names(&bar.end),
             [
+                "update",
                 "problems",
                 "media",
                 "privacy",
@@ -957,7 +963,8 @@ mod tests {
         assert_eq!(config.language, Language::English);
         let settings = config.popups.iter().find(|popup| popup.name == "settings");
         assert_eq!(settings.map(|popup| popup.place), Some(PopupPlace::Center));
-        assert!(config.option("windows", "pinned").is_none());
+        let pinned = config.pinned().unwrap_or_default();
+        assert_eq!(pinned, [crate::platform::FILES_NAME]);
 
         let popup = bar.center[0]
             .popup

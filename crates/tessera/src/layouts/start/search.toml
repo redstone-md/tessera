@@ -1,0 +1,8 @@
+# One field near the top of the display, and rows for what is typed.
+[[popup]]
+name = "launcher"
+place = "top"
+width = 680
+height = 520
+content = ["runner"]
+

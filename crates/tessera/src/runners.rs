@@ -53,7 +53,7 @@ use crate::i18n::Language;
 use crate::module::WidgetContext;
 use crate::platform::{self, AppWindowId, PowerAction, RunningProcess};
 
-pub use command::{Command, completions};
+pub use command::{COMMAND_KEY, Command, completions};
 pub use history::History;
 
 /// The names of the runners, in the order they are asked.

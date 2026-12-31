@@ -1,0 +1,113 @@
+# Tessera theme «Fluent Light»: Windows 11 by day: pale grey, white cards and a clear blue.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "fluent-light"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/fluent-light.jpg.
+
+name = "Fluent Light"
+seed = "#005fb8"
+scheme = "light"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#f3f3f3"
+surface_container_high = "#fdfdfd"
+surface_container_highest = "#e2e2e2"
+on_surface = "#1a1a1a"
+on_surface_variant = "#565656"
+outline = "#8f8f8f"
+outline_variant = "#d4d4d4"
+primary = "#005fb8"
+on_primary = "#ffffff"
+secondary_container = "#cfe4f8"
+tertiary = "#6b4fbb"
+error = "#bc1c22"
+
+[shape]
+small = 4
+medium = 6
+large = 8
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 16
+
+[motion.spatial]
+stiffness = 480
+damping_ratio = 1.0
+
+[motion.spatial_fast]
+stiffness = 950
+damping_ratio = 1.0
+
+[bar]
+pill_height = 32
+
+[dock]
+container_height = 56
+item_size = 44
+icon_size = 28
+indicator_height = 3
+indicator_active_width = 16
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.fluent-light]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "teal", label = { en = "Teal", ru = "Бирюзовый" }, overlay = { seed = "#0b7a75" } },
+    { value = "plum", label = { en = "Plum", ru = "Сливовый" }, overlay = { seed = "#8a3a8f" } },
+    { value = "brick", label = { en = "Brick", ru = "Кирпич" }, overlay = { seed = "#a8412b" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 28 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 38 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

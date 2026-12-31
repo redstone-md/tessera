@@ -12,13 +12,13 @@ use std::time::Duration;
 
 use gpui::App;
 
-use super::{DockItem, FILES_APP, pin_name, repin, with, without};
+use super::{DockItem, pin_name, repin, with, without};
 use crate::actions::Actions;
 use crate::i18n::Language;
 use crate::menu::MenuEntry;
 use crate::platform::{
-    AppWindow, AppWindowId, EXPLORER_APP_ID, Launch, RunningProcess, Shortcut, app_id_of_program,
-    reveal, shell_mode,
+    AppWindow, AppWindowId, EXPLORER_APP_ID, FILES_APP, FILES_NAME, Launch, RunningProcess,
+    Shortcut, app_id_of_program, reveal, shell_mode,
 };
 
 /// How long End task waits for a window to close before it ends its
@@ -251,8 +251,8 @@ pub(super) fn entries(item: &DockItem, cx: &mut App) -> Vec<MenuEntry> {
                 repin(cx, |pins| without(pins, &name));
             }));
         }
-        (None, Some(executable)) => {
-            let name = pin_name(&executable);
+        (None, executable) if executable.is_some() || item.is_files() => {
+            let name = executable.map_or_else(|| FILES_NAME.to_owned(), |file| pin_name(&file));
             entries.push(MenuEntry::new(
                 ICON_PIN,
                 say("Pin to the dock"),
@@ -261,7 +261,7 @@ pub(super) fn entries(item: &DockItem, cx: &mut App) -> Vec<MenuEntry> {
                 },
             ));
         }
-        (None, None) => {}
+        _ => {}
     }
     let ids: Vec<AppWindowId> = item.windows.iter().map(|window| window.id).collect();
     match ids.as_slice() {

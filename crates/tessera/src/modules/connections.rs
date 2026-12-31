@@ -18,7 +18,7 @@ use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, Spring, staggered};
 use crate::platform::{Carrier, Connection, Shortcut, Vpn, VpnState, Wireless};
 use crate::theme::Theme;
-use crate::ui::{STRONG, icon, list_row, list_title, one_line, state_layer, switch};
+use crate::ui::{STRONG, absent, icon, list_row, list_title, one_line, state_layer, switch};
 
 /// How often what is shown is read again.
 const READ_INTERVAL: Duration = Duration::from_secs(3);
@@ -463,7 +463,7 @@ impl Render for RadioSwitch {
         let theme = *cx.global::<Theme>();
         let arrived = self.arrival.value(window).clamp(0., 1.);
         if arrived == 0. {
-            return div().into_any_element();
+            return absent().into_any_element();
         }
         let (glyph, name) = match self.radio {
             Wireless::Wifi => (ICON_WIFI, "Wi-Fi"),

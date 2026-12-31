@@ -497,7 +497,7 @@ impl NotificationList {
         if unrolled {
             slot.child(card).into_any_element()
         } else {
-            slot.h(ITEM_HEIGHT * presence.max(0.))
+            slot.h(ITEM_HEIGHT * presence.clamp(0., 1.))
                 .child(card.h(ITEM_HEIGHT - theme.spacing.small))
                 .into_any_element()
         }
@@ -721,7 +721,8 @@ impl Render for NotificationList {
             .on_click(cx.listener(|this, _, _, cx| this.press_quiet(cx)));
         let hold = Interaction::track(hold, cx, |this: &mut Self| Some(&mut this.quiet));
         let header = div()
-            .h(theme.bar.pill_height)
+            // In line with the month of the calendar it stands beside.
+            .h(theme.bar.pill_height.max(theme.calendar.cell_size))
             .flex_none()
             .flex()
             .items_center()
@@ -751,9 +752,10 @@ impl Render for NotificationList {
                 .flex()
                 .items_center()
                 .justify_center()
-                .py(theme.spacing.medium)
+                .p(theme.spacing.medium)
+                .text_center()
                 .text_color(theme.colors.on_surface_variant)
-                .child(text)
+                .child(div().min_w_0().child(text))
                 .into_any_element()
         };
         let list = match (error, cards.is_empty()) {
@@ -839,7 +841,7 @@ impl Render for Bell {
             div()
                 .flex_none()
                 .overflow_hidden()
-                .max_w(px(48. * counted.max(0.)))
+                .max_w(px(48. * counted.clamp(0., 1.)))
                 .opacity(counted.clamp(0., 1.))
                 .font_weight(FontWeight::MEDIUM)
                 .child(SharedString::from(self.unseen.to_string()))

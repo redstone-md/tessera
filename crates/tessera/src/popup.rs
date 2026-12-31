@@ -398,7 +398,7 @@ pub fn floating_panel(
 }
 
 /// The whole of a floating window, with the margin its panel moves through.
-fn floating_room(theme: &Theme, visibility: f32) -> Div {
+pub fn floating_room(theme: &Theme, visibility: f32) -> Div {
     div()
         .size_full()
         .p(px(MARGIN))

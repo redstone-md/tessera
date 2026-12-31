@@ -1,0 +1,8 @@
+# Large tiles in the middle of the display, which dims behind them.
+[[popup]]
+name = "launcher"
+place = "center"
+width = 1120
+height = 760
+content = [{ widget = "launcher", tiles = "large", pinned = ["Tessera Files"] }, { widget = "power", account = true }]
+

@@ -44,6 +44,7 @@ mod platform;
 mod popup;
 mod power_warnings;
 mod preview;
+mod releases;
 mod rules;
 mod runners;
 mod session;
@@ -95,7 +96,15 @@ fn main() {
     if !session::guard(std::env::args().skip(1)) {
         return;
     }
-    Taskbar::wait_for_predecessor(std::env::args().skip(1));
+    let successor = Taskbar::wait_for_predecessor(std::env::args().skip(1));
+    // A second one would lay its bars over those of the first. The one
+    // that takes over does not ask, as the first may be slow to go, and a
+    // build being worked on runs beside the installed one.
+    let alone = platform::Installation::claim_session();
+    if !alone && !successor && !cfg!(debug_assertions) {
+        report!("Tessera runs already");
+        return;
+    }
     platform::Pace::keep();
     // Decided before anything is opened; as the shell of the session
     // Tessera finds no taskbar of Explorer to hide.

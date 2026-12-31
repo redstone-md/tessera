@@ -1117,7 +1117,7 @@ impl BannerView {
         // beside it move smoothly when one comes or goes.
         div()
             .w_full()
-            .h(px(slot * presence.max(0.)))
+            .h(px(slot * presence.clamp(0., 1.)))
             .flex_none()
             .overflow_hidden()
             .opacity(presence.clamp(0., 1.))

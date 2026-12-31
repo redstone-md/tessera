@@ -121,6 +121,9 @@ pub struct Standing {
     pub removable: bool,
     /// Whether it is a program, which may run as an administrator.
     pub program: bool,
+    /// Whether it is a part of Tessera, which is no file and cannot be
+    /// uninstalled on its own.
+    pub own: bool,
 }
 
 /// What the menu offers for an item of `kind` that stands as `standing`
@@ -146,11 +149,13 @@ pub fn deeds(kind: ItemKind, standing: Standing) -> Vec<Deed> {
             Some(false) => deeds.push(Deed::PinToDock),
             None => {}
         }
-        deeds.push(Deed::AddToDesktop);
-        if standing.packaged {
-            deeds.push(Deed::AppSettings);
+        if !standing.own {
+            deeds.push(Deed::AddToDesktop);
+            if standing.packaged {
+                deeds.push(Deed::AppSettings);
+            }
+            deeds.push(Deed::Uninstall);
         }
-        deeds.push(Deed::Uninstall);
     }
     if !standing.packaged {
         deeds.push(Deed::Properties);
@@ -285,6 +290,7 @@ impl AppMenu {
                 .then(|| read.holds(&shortcut.name)),
             on_dock: None,
             removable: remove.is_some(),
+            own: shortcut.is_files(),
             program: !packaged && (kind == ItemKind::App || runs),
         };
         if kind == ItemKind::App {
@@ -351,7 +357,7 @@ impl AppMenu {
         let leaves = match deed {
             Deed::Open => {
                 if !Files::open_folder(&shortcut.path, cx) {
-                    shortcut.launch();
+                    Files::launch(&shortcut, cx);
                 }
                 true
             }
@@ -664,6 +670,13 @@ mod tests {
                 Deed::Remove,
             ]
         );
+        let own = Standing {
+            packaged: true,
+            on_start: Some(false),
+            own: true,
+            ..Standing::default()
+        };
+        assert_eq!(deeds(ItemKind::App, own), [Deed::Open, Deed::PinToStart]);
         assert_eq!(
             deeds(ItemKind::File, Standing::default()),
             [Deed::Open, Deed::OpenFileLocation, Deed::Properties]

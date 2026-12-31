@@ -1,0 +1,7 @@
+# What is pinned and what is recommended, every application a tab away.
+[[popup]]
+name = "launcher"
+width = 660
+height = 700
+content = [{ widget = "launcher", view = "home", pinned = ["Tessera Files"] }, { widget = "power", account = true }]
+
