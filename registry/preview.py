@@ -254,6 +254,9 @@ def main():
     font = parser.parse_args().font
     os.makedirs(os.path.join(REGISTRY, "previews"), exist_ok=True)
     for path in sorted(glob.glob(os.path.join(ROOT, "themes", "*.toml"))):
+        name = os.path.splitext(os.path.basename(path))[0]
+        if not os.path.exists(os.path.join(REGISTRY, "wallpapers", name + ".jpg")):
+            continue  # a layer has no look of its own to draw
         theme = Theme(path)
         out = os.path.join(REGISTRY, "previews", theme.id + ".jpg")
         draw_theme(theme, font).save(out, quality=86, optimize=True, progressive=True)

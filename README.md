@@ -57,9 +57,9 @@ Tessera takes [Seelen UI](https://github.com/eythaann/Seelen-UI) as its function
 | **Quick settings** | Wi‑Fi (join, password), VPN, Bluetooth, volume per app and device, microphone, brightness over DDC/CI, HDR, power plan, light/dark mode. |
 | **Status** | Clock and calendar, notification centre and banners, media controls with artwork, tray icons, CPU, memory, battery, disk and network meters, keyboard layout, Recycle Bin, updates. |
 | **Desktop** | Wallpapers (pictures, slideshows, video), desktop cards of widgets, volume flyout. |
-| **Customisation** | 21 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
+| **Customisation** | 31 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
-| **Marketplace** | 16 plugins and 21 themes to install from registries, with pictures, checksums and a permission prompt. |
+| **Marketplace** | 16 plugins and 31 themes to install from registries, with pictures, checksums and a permission prompt. |
 
 ## File manager
 
@@ -81,6 +81,11 @@ Every theme sets colours, shapes, spacing, type and motion. Install them from **
 
 <table>
 <tr>
+<td><img src="registry/previews/macos.jpg" alt="macOS Light"><br><b>macOS Light</b> · neutral greys, roomy dock</td>
+<td><img src="registry/previews/macos-dark.jpg" alt="macOS Dark"><br><b>macOS Dark</b> · soft charcoal</td>
+<td><img src="registry/previews/fluent.jpg" alt="Fluent Dark"><br><b>Fluent Dark</b> · at home on Windows 11</td>
+</tr>
+<tr>
 <td><img src="registry/previews/aurora.jpg" alt="Aurora"><br><b>Aurora</b> · night teal and violet</td>
 <td><img src="registry/previews/glacier.jpg" alt="Glacier"><br><b>Glacier</b> · crisp ice blues, light</td>
 <td><img src="registry/previews/paper.jpg" alt="Paper"><br><b>Paper</b> · ink on warm paper, flat</td>
@@ -98,7 +103,7 @@ Every theme sets colours, shapes, spacing, type and motion. Install them from **
 </table>
 
 <details>
-<summary><b>All 21 themes</b></summary>
+<summary><b>All 31 themes</b></summary>
 
 | Theme | Scheme | Character |
 | --- | --- | --- |
@@ -106,17 +111,27 @@ Every theme sets colours, shapes, spacing, type and motion. Install them from **
 | [Aurora](registry/previews/aurora.jpg) | dark | night teal and violet |
 | [Citrus](registry/previews/citrus.jpg) | light | lemon and lime, playful |
 | [Compact](registry/previews/compact.jpg) | dark | small, square, calm |
+| [Coral](registry/previews/coral.jpg) | light | coral and sea foam |
 | [Ember](registry/previews/ember.jpg) | dark | charcoal and glowing orange |
 | [Expressive](registry/previews/expressive.jpg) | dark | larger, rounder, livelier |
+| [Fjord](registry/previews/fjord.jpg) | dark | muted blue-grey |
+| [Fluent Dark](registry/previews/fluent.jpg) | dark | Windows 11, light blue |
+| [Fluent Light](registry/previews/fluent-light.jpg) | light | Windows 11 by day |
 | [Forest](registry/previews/forest.jpg) | dark | moss greens |
 | [Glacier](registry/previews/glacier.jpg) | light | ice blues |
+| [Graphite](registry/previews/graphite.jpg) | dark | neutral greys |
 | [High Contrast](registry/previews/contrast.jpg) | dark | black and signal yellow |
 | [Lilac](registry/previews/lilac.jpg) | light | lavender pastels |
+| [macOS Dark](registry/previews/macos-dark.jpg) | dark | soft charcoal, bright blue |
+| [macOS Light](registry/previews/macos.jpg) | light | neutral greys, calm blue |
+| [Matcha](registry/previews/matcha.jpg) | light | green tea on cream |
+| [Midnight](registry/previews/midnight.jpg) | dark | deep indigo |
 | [Mocha](registry/previews/mocha.jpg) | dark | coffee and caramel |
 | [Nebula](registry/previews/nebula.jpg) | dark | magenta and indigo |
-| [OLED](registry/previews/oled.jpg) | dark | true black, flat |
 | [Ocean](registry/previews/ocean.jpg) | dark | navy and aqua |
+| [OLED](registry/previews/oled.jpg) | dark | true black, flat |
 | [Paper](registry/previews/paper.jpg) | light | ink on paper, flat |
+| [Rosewood](registry/previews/rosewood.jpg) | dark | dusty rose and old gold |
 | [Sakura](registry/previews/sakura.jpg) | light | blossom pinks |
 | [Sandstone](registry/previews/sandstone.jpg) | light | terracotta and sand |
 | [Sunset](registry/previews/sunset.jpg) | dark | orange under purple |
@@ -165,7 +180,7 @@ Write your own in any language that compiles to a WebAssembly component; [`exten
 
 1. Download `tessera-win64.zip` from the [latest release](https://github.com/redstone-md/tessera/releases) and unpack it anywhere.
 2. Run `tessera.exe`. The Windows taskbar hides while Tessera runs and comes back when it exits.
-3. Open the gear in the bar for **Settings**: pick an arrangement (`macOS`, `Windows`, `Void`), a theme and a language.
+3. Open the gear in the bar for **Settings**: pick an arrangement (`Tessera`, `Windows`, `macOS`, `Void`, `Side dock`, `Island`, `Focus`), a theme and a language.
 
 To leave, use **Quit** at the bottom of the settings or run `tessera quit`. Requires Windows 11.
 

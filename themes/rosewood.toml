@@ -1,0 +1,113 @@
+# Tessera theme «Rosewood»: Dusty rose and old gold on dark plum wood.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "rosewood"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/rosewood.jpg.
+
+name = "Rosewood"
+seed = "#e8a7a5"
+scheme = "dark"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#211a25"
+surface_container_high = "#2c2331"
+surface_container_highest = "#3a2f41"
+on_surface = "#f1e6ea"
+on_surface_variant = "#c6b3bf"
+outline = "#8a7686"
+outline_variant = "#443849"
+primary = "#ebb0ae"
+on_primary = "#432024"
+secondary_container = "#523642"
+tertiary = "#e6c07f"
+error = "#f28a94"
+
+[shape]
+small = 8
+medium = 14
+large = 22
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 15
+
+[motion.spatial]
+stiffness = 400
+damping_ratio = 0.9
+
+[motion.spatial_fast]
+stiffness = 850
+damping_ratio = 0.95
+
+[bar]
+pill_height = 32
+
+[dock]
+container_height = 60
+item_size = 46
+icon_size = 32
+indicator_height = 4
+indicator_active_width = 16
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.rosewood]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "gold", label = { en = "Gold", ru = "Золото" }, overlay = { seed = "#e6c07f" } },
+    { value = "iris", label = { en = "Iris", ru = "Ирис" }, overlay = { seed = "#bda5e6" } },
+    { value = "pine", label = { en = "Pine", ru = "Сосна" }, overlay = { seed = "#6fb2bd" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 28 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 38 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

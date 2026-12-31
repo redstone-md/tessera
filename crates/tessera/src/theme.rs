@@ -1561,7 +1561,7 @@ mod tests {
         }
     }
 
-    const BUNDLED: [(&str, &str); 23] = [
+    const BUNDLED: [(&str, &str); 33] = [
         ("arcade", include_str!("../../../themes/arcade.toml")),
         ("aurora", include_str!("../../../themes/aurora.toml")),
         ("citrus", include_str!("../../../themes/citrus.toml")),
@@ -1600,3 +1600,19 @@ mod tests {
         assert_eq!(colors.outline, outline);
     }
 }
+        ("coral", include_str!("../../../themes/coral.toml")),
+        ("fjord", include_str!("../../../themes/fjord.toml")),
+        ("fluent", include_str!("../../../themes/fluent.toml")),
+        (
+            "fluent-light",
+            include_str!("../../../themes/fluent-light.toml"),
+        ),
+        ("graphite", include_str!("../../../themes/graphite.toml")),
+        ("macos", include_str!("../../../themes/macos.toml")),
+        (
+            "macos-dark",
+            include_str!("../../../themes/macos-dark.toml"),
+        ),
+        ("matcha", include_str!("../../../themes/matcha.toml")),
+        ("midnight", include_str!("../../../themes/midnight.toml")),
+        ("rosewood", include_str!("../../../themes/rosewood.toml")),

@@ -1,0 +1,113 @@
+# Tessera theme «Coral»: Warm coral and sea foam on a sunlit shore.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "coral"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/coral.jpg.
+
+name = "Coral"
+seed = "#a63526"
+scheme = "light"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#fff5f0"
+surface_container_high = "#fffcfa"
+surface_container_highest = "#f7dfd5"
+on_surface = "#331a14"
+on_surface_variant = "#77544a"
+outline = "#bd978b"
+outline_variant = "#eccfc4"
+primary = "#a63526"
+on_primary = "#ffffff"
+secondary_container = "#fcd9ce"
+tertiary = "#1f7a78"
+error = "#b0202c"
+
+[shape]
+small = 12
+medium = 18
+large = 26
+
+[spacing]
+tiny = 4
+small = 8
+medium = 15
+
+[typography]
+label_size = 14
+icon_size = 16
+
+[motion.spatial]
+stiffness = 360
+damping_ratio = 0.85
+
+[motion.spatial_fast]
+stiffness = 800
+damping_ratio = 0.85
+
+[bar]
+pill_height = 34
+
+[dock]
+container_height = 62
+item_size = 48
+icon_size = 32
+indicator_height = 4
+indicator_active_width = 20
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.coral]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "lagoon", label = { en = "Lagoon", ru = "Лагуна" }, overlay = { seed = "#137f85" } },
+    { value = "sand", label = { en = "Sand", ru = "Песок" }, overlay = { seed = "#a56b1f" } },
+    { value = "anemone", label = { en = "Anemone", ru = "Анемона" }, overlay = { seed = "#a8468f" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 30 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 40 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]

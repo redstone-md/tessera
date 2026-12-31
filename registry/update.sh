@@ -168,48 +168,68 @@ END
     offer breaks "Eye breaks" \
         "Reminders to look away from the screen for a moment, every twenty minutes unless set otherwise."
     offer system-monitor "System monitor" "An example of the interface 0.4: the processor and the memory in the bar; the network, the battery, what plays and the open windows in a popup; sys in the launcher."
-    theme void 1.1.1 \
+    theme void 1.1.2 \
         "Flat bars without fields behind the widgets, small and quiet, after the desktops of tiling window managers."
-    theme expressive 1.1.1 \
+    theme expressive 1.1.2 \
         "Larger, rounder and livelier than what is built in."
     theme compact 1.1.1 \
         "Small, square and calm; nothing overshoots."
-    theme aurora 1.0.1 \
+    theme aurora 1.0.2 \
         "Night teal and violet, after northern lights over a frozen fjord."
-    theme sakura 1.1.1 \
+    theme sakura 1.1.2 \
         "Soft blossom pinks on cream, light and round, with a gentle bounce."
-    theme synthwave 1.0.1 \
+    theme synthwave 1.0.2 \
         "Neon pink and electric cyan on a deep purple night."
-    theme ember 1.1.1 \
+    theme ember 1.1.2 \
         "Warm charcoal with glowing orange, like coals after the fire."
     theme glacier 1.1.1 \
         "Crisp ice blues on white; light, tidy and calm."
-    theme forest 1.1.1 \
+    theme forest 1.1.2 \
         "Deep moss greens and misty light from an old-growth wood."
     theme paper 1.1.1 \
         "Ink on warm paper. Flat bars, square-ish shapes, no fuss."
     theme oled 1.0.1 \
         "True black and white for OLED panels: flat, small and still."
-    theme ocean 1.1.1 \
+    theme ocean 1.1.2 \
         "Navy depths and aqua light from beneath the waves."
-    theme lilac 1.1.1 \
+    theme lilac 1.1.2 \
         "Lavender fields at golden hour, pastel and airy."
     theme terminal 1.0.1 \
         "Phosphor green on black in a monospaced font; for those who live in a shell."
-    theme sunset 1.0.1 \
+    theme sunset 1.0.2 \
         "Dusk over the dunes: burning orange under a purple sky."
-    theme mocha 1.0.1 \
+    theme mocha 1.0.2 \
         "Coffee browns and caramel; cosy and easy on the eyes."
-    theme citrus 1.0.1 \
+    theme citrus 1.0.2 \
         "Lemon and lime on a sunny cream; playful and bright."
-    theme nebula 1.1.1 \
+    theme nebula 1.1.2 \
         "Magenta and indigo clouds of a distant nebula."
-    theme sandstone 1.0.1 \
+    theme sandstone 1.0.2 \
         "Terracotta and sand from a sunlit canyon; warm and light."
     theme contrast 1.0.1 \
         "Black and signal yellow at the highest contrast, for clear reading."
-    theme arcade 1.0.1 \
+    theme arcade 1.0.2 \
         "Square pixels, red neon and teal: an evening at the arcade."
+    theme macos 1.0.0 \
+        "The light look of a Mac: neutral greys, a calm blue and a roomy dock."
+    theme macos-dark 1.0.0 \
+        "The dark look of a Mac: soft charcoal, a bright blue and a roomy dock."
+    theme fluent 1.0.0 \
+        "At home on Windows 11: slate greys, small corners and a light blue."
+    theme fluent-light 1.0.0 \
+        "Windows 11 by day: pale grey, white cards and a clear blue."
+    theme fjord 1.0.0 \
+        "Cold blue-grey water under a pale northern sky; muted and restful."
+    theme rosewood 1.0.0 \
+        "Dusty rose and old gold on dark plum wood."
+    theme matcha 1.0.0 \
+        "Whisked green tea on cream; light, soft and quiet."
+    theme midnight 1.0.0 \
+        "The deep indigo of a clear night with one bright star."
+    theme graphite 1.0.0 \
+        "Neutral greys and nothing else, so that the work has the color."
+    theme coral 1.0.0 \
+        "Warm coral and sea foam on a sunlit shore."
     theme dense 1.0.1 \
         "A layer: less space between and inside things and smaller bars and dock, over any theme."
     theme round 1.0.1 \
@@ -228,6 +248,14 @@ END
         "Ice blues on a clear day."
     offer_wallpaper nebula "Nebula" 1.0.0 \
         "Clouds of a distant nebula."
+    offer_wallpaper macos "Silk" 1.0.0 \
+        "Folds of pastel silk in morning light."
+    offer_wallpaper macos-dark "Silk by night" 1.0.0 \
+        "The same folds in violet and deep blue."
+    offer_wallpaper fjord "Fjord" 1.0.0 \
+        "Blue-grey ridges under a pale sky."
+    offer_wallpaper midnight "Midnight" 1.0.0 \
+        "One bright star over indigo hills."
     offer_layouts 1.0.0
 } > registry/registry.toml.new
 mv registry/registry.toml.new registry/registry.toml
