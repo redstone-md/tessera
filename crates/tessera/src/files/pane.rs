@@ -984,7 +984,12 @@ impl FolderPane {
         if measure || lines != self.lines {
             let old = self.lines.len();
             self.lines = lines;
-            self.list.splice(0..old, self.lines.len());
+            match old {
+                // Lines spliced in before the first one would push it, and
+                // with it what is in sight, to the end of the new ones.
+                0 => self.list.reset(self.lines.len()),
+                _ => self.list.splice(0..old, self.lines.len()),
+            }
         }
     }
 
