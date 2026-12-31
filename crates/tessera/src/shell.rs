@@ -36,6 +36,7 @@ use crate::platform::{DisplayKey, NativeSurface, ScreenEdge, Taskbar, WindowsKey
 use crate::platform::{DisplayName, ShellEvent, ShellHost, display_device, display_names};
 use crate::popup::{PopupAnchor, Popups};
 use crate::preview::Previews;
+use crate::releases::Releases;
 use crate::rules::Rules;
 use crate::snap::Snapper;
 use crate::startup::Startup;
@@ -195,6 +196,7 @@ impl Shell {
         Updates::start(config.registries(), cx);
         crate::desktop::Desktop::start(&config.desktop, cx);
         Banners::configure(&config.notifications, cx);
+        Releases::start(&config.update, cx);
         NotificationStore::configure(&config.notifications, &config.notification_rules, cx);
         Flyouts::configure(&config.flyout, cx);
         Switcher::configure(&config.switcher, cx);
@@ -490,6 +492,7 @@ impl Shell {
         Updates::configure(config.registries(), cx);
         crate::desktop::Desktop::configure(&config.desktop, cx);
         Banners::configure(&config.notifications, cx);
+        Releases::configure(&config.update, cx);
         NotificationStore::configure(&config.notifications, &config.notification_rules, cx);
         Flyouts::configure(&config.flyout, cx);
         Switcher::configure(&config.switcher, cx);

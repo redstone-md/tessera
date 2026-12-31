@@ -7,7 +7,7 @@ thickness = 32
 opacity = 0.85
 floating = false
 start = [{ widget = "label", icon = "tessera", popup = "launcher" }, { widget = "focused", show = "program" }, "workspaces"]
-end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }, { widget = "clock", popup = "calendar", format = "%a %-d %b  %H:%M" }]
+end = ["update", "problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }, { widget = "clock", popup = "calendar", format = "%a %-d %b  %H:%M" }]
 
 [[surface]]
 edge = "bottom"

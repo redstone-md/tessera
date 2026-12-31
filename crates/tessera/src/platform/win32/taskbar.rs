@@ -122,14 +122,15 @@ impl Taskbar {
     }
 
     /// Waits for the shell this one takes over from, if the arguments
-    /// name one.
-    pub fn wait_for_predecessor(mut arguments: impl Iterator<Item = String>) {
+    /// name one, and says whether they do.
+    pub fn wait_for_predecessor(mut arguments: impl Iterator<Item = String>) -> bool {
         if arguments.next().as_deref() != Some(SUCCESSOR_FLAG) {
-            return;
+            return false;
         }
         for process in arguments.filter_map(|value| value.parse::<u32>().ok()) {
             wait_for(process);
         }
+        true
     }
 
     /// Hides taskbar windows again if Explorer has shown them.

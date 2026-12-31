@@ -361,7 +361,7 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 "Store app" = "Застосунок зі Store"
 "Set by policy" = "Задано політикою"
 "Changing this for all users needs Tessera to run as administrator." = "Щоб змінити це для всіх користувачів, Tessera треба запустити від імені адміністратора."
-"No program starts with Windows." = "Жодна інша програма не запускається разом із Windows."
+"No other program starts with Windows." = "Жодна інша програма не запускається разом із Windows."
 "Tessera starts none of them, as [startup] says run = false." = "Tessera не запускає жодної з них: у [startup] вказано run = false."
 "Explorer starts them while it is the shell." = "Їх запускає Провідник, поки він — оболонка."
 # The file manager: tabs, panes, places, views, search and renaming.

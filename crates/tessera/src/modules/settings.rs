@@ -19,6 +19,7 @@ mod page;
 mod pictures;
 mod start_picture;
 mod theme_files;
+mod updates;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -49,6 +50,7 @@ use crate::options::{Label, OptionDecl};
 use crate::panel::Arranging;
 use crate::platform::{AppWindow, FILES_NAME, ScreenEdge, Shortcut, program_name};
 use crate::popup::Popups;
+use crate::releases::Releases;
 use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::focus::{self, KeyboardStop, Stops};
@@ -60,6 +62,7 @@ use handlers::{Handled, Handlers};
 use key_list::{Keys, Recording, deed_of};
 use page::{card, ground, heading, line, line_of, note, ruled, title, wrap};
 use theme_files::ThemeFiles;
+use updates::UpdateDeed;
 
 /// The height of a chip.
 const CHIP_HEIGHT: Pixels = px(28.);
@@ -408,6 +411,39 @@ const FLYOUT_PLACES: [(&str, Answer); FlyoutPlace::ALL.len()] = {
 };
 
 const SETTINGS: &[Setting] = &[
+    Setting {
+        section: Section::General,
+        card: updates::CARD,
+        title: "Check automatically",
+        target: Target::Table("update", "check"),
+        shown: Shown::Always,
+        kind: Kind::Switch {
+            on: Answer::Unset,
+            off: Answer::Flag(false),
+        },
+    },
+    Setting {
+        section: Section::General,
+        card: updates::CARD,
+        title: "Install automatically",
+        target: Target::Table("update", "install"),
+        shown: Shown::While(|config| config.update.check),
+        kind: Kind::Switch {
+            on: Answer::Unset,
+            off: Answer::Flag(false),
+        },
+    },
+    Setting {
+        section: Section::General,
+        card: updates::CARD,
+        title: "Offer previews",
+        target: Target::Table("update", "previews"),
+        shown: Shown::While(|config| config.update.check),
+        kind: Kind::Switch {
+            on: Answer::Flag(true),
+            off: Answer::Unset,
+        },
+    },
     Setting {
         section: Section::General,
         card: "Windows key",
@@ -831,6 +867,8 @@ enum Control {
     Quit,
     /// Ends Tessera and starts it again.
     Restart,
+    /// Does this about the releases of Tessera.
+    Update(UpdateDeed),
     /// Counts the arrangements Tessera comes with.
     Layout(usize),
     /// Counts the Start menus Tessera comes with.
@@ -1315,6 +1353,8 @@ pub struct Settings {
     recording: Option<Recording>,
     /// Shows again why a combination does nothing once that changes.
     _troubles: Subscription,
+    /// Shows how it stands with the updates.
+    _releases: Subscription,
     /// Stops recording keys once the window is left; made with
     /// `_focus_lost`.
     _left: Option<Subscription>,
@@ -1358,6 +1398,7 @@ impl Settings {
             declared: DeclaredState::new(),
             recording: None,
             _troubles: cx.observe_global::<Shortcuts>(|_, cx| cx.notify()),
+            _releases: cx.observe_global::<Releases>(|_, cx| cx.notify()),
             _left: None,
         };
         match ConfigFile::open().and_then(|file| Ok((file.config()?, file.table()))) {
@@ -1587,6 +1628,7 @@ impl Settings {
             }
             Control::PinFiles => self.toggle_files_pin(cx),
             Control::FilesKey => self.toggle_files_key(cx),
+            Control::Update(deed) => deed.act(cx),
             Control::Quit => cx.quit(),
             Control::Restart => crate::shell::restart(cx),
             Control::Layout(index) => {
@@ -2483,6 +2525,9 @@ impl Settings {
             let line = line(&theme, language.say(setting.title), chooser).into_any_element();
             match cards.last_mut() {
                 Some((name, lines)) if *name == setting.card => lines.push(line),
+                _ if setting.card == updates::CARD => {
+                    cards.push((setting.card, vec![self.update_line(window, cx), line]));
+                }
                 _ => cards.push((setting.card, vec![line])),
             }
         }
@@ -2629,7 +2674,12 @@ impl Settings {
                 cards.push(self.start_menus(config, window, cx));
                 cards.push(self.languages(window, cx));
             }
-            Section::Startup => cards.push(self.startup(&theme, cx)),
+            Section::Startup => {
+                let own = "Start Tessera with Windows";
+                let own = self.handled_line(Handled::SignIn, own, window, cx);
+                cards.push(ground(&theme).child(own).into_any_element());
+                cards.push(self.startup(&theme, cx));
+            }
             Section::Bars => {
                 cards.push(self.arrangements(config, window, cx));
                 cards.extend(self.bar_cards(config, window, cx));

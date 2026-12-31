@@ -360,7 +360,7 @@ short-weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 "Store app" = "Store-App"
 "Set by policy" = "Durch Richtlinie festgelegt"
 "Changing this for all users needs Tessera to run as administrator." = "Um dies für alle Benutzer zu ändern, muss Tessera als Administrator laufen."
-"No program starts with Windows." = "Kein anderes Programm startet mit Windows."
+"No other program starts with Windows." = "Kein anderes Programm startet mit Windows."
 "Tessera starts none of them, as [startup] says run = false." = "Tessera startet keines davon, da [startup] run = false festlegt."
 "Explorer starts them while it is the shell." = "Der Explorer startet sie, solange er die Shell ist."
 # The file manager: tabs, panes, places, views, search and renaming.

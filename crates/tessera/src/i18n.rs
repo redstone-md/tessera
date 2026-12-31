@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::hash::{Hash, Hasher};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
@@ -25,14 +25,25 @@ use crate::config::config_dir;
 /// beside the program.
 const DIRECTORY: &str = "languages";
 
-/// Where language files are looked for: the configuration first, then
-/// the directory the program lies in, where a download keeps them.
-fn directories() -> Vec<PathBuf> {
-    let beside = std::env::current_exe().ok();
-    let beside = beside.as_deref().and_then(Path::parent).map(Path::to_owned);
-    { config_dir().into_iter().chain(beside) }
-        .map(|directory| directory.join(DIRECTORY))
-        .collect()
+/// The language files compiled in, by their codes, so that a program an
+/// update replaced has the texts it was built with.
+const BUNDLED: [(&str, &str); 4] = [
+    ("de", include_str!("../../../languages/de.toml")),
+    ("es", include_str!("../../../languages/es.toml")),
+    ("fr", include_str!("../../../languages/fr.toml")),
+    ("uk", include_str!("../../../languages/uk.toml")),
+];
+
+/// Where language files are looked for before the ones compiled in.
+fn of_user() -> Option<PathBuf> {
+    config_dir().map(|directory| directory.join(DIRECTORY))
+}
+
+/// Where they are looked for after those: the directory the program lies
+/// in.
+fn beside() -> Option<PathBuf> {
+    let program = std::env::current_exe().ok()?;
+    Some(program.parent()?.join(DIRECTORY))
 }
 
 /// A language of the user interface, named in the configuration by its
@@ -103,6 +114,12 @@ impl Hash for Tongue {
 /// The language files read so far, each with the time it was written at.
 static TONGUES: Mutex<Vec<(SystemTime, &'static Tongue)>> = Mutex::new(Vec::new());
 
+/// Where a language is read from.
+enum Source {
+    File(PathBuf),
+    Bundled(&'static str),
+}
+
 impl Tongue {
     /// The language of the file `code` names, read again if the file was
     /// written since; a file that cannot be used is reported.
@@ -113,23 +130,32 @@ impl Tongue {
             return None;
         }
         let file = format!("{code}.toml");
-        let found = { directories().into_iter() }.find_map(|directory| {
-            let path = directory.join(&file);
+        let found = |directory: Option<PathBuf>| {
+            let path = directory?.join(&file);
             let written = fs::metadata(&path).and_then(|file| file.modified()).ok()?;
-            Some((path, written))
-        });
-        let (path, written) = found?;
+            Some((written, Source::File(path)))
+        };
+        let bundled = || {
+            let (_, text) = BUNDLED.into_iter().find(|(known, _)| *known == code)?;
+            Some((SystemTime::UNIX_EPOCH, Source::Bundled(text)))
+        };
+        let (written, source) = found(of_user())
+            .or_else(bundled)
+            .or_else(|| found(beside()))?;
         let mut tongues = TONGUES.lock().ok()?;
         let known =
             |&&(at, tongue): &&(SystemTime, &'static Self)| at == written && tongue.code == code;
         if let Some(&(_, tongue)) = tongues.iter().find(known) {
             return Some(tongue);
         }
-        let text = fs::read_to_string(&path)
-            .map_err(|error| report!("{}: {error}", path.display()))
-            .ok()?;
+        let text = match &source {
+            Source::Bundled(text) => (*text).to_owned(),
+            Source::File(path) => fs::read_to_string(path)
+                .map_err(|error| report!("{}: {error}", path.display()))
+                .ok()?,
+        };
         let tongue = Self::parse(code, &text)
-            .map_err(|error| report!("{}: {error}", path.display()))
+            .map_err(|error| report!("the language `{code}`: {error}"))
             .ok()?;
         // The texts are handed out for good, so the language stays.
         let tongue: &'static Self = Box::leak(Box::new(tongue));
@@ -176,7 +202,7 @@ impl Language {
     /// Every language there is to choose: the ones compiled in, then the
     /// ones of the language files, by name of file.
     pub fn installed() -> Vec<Self> {
-        let entries = { directories().into_iter() }
+        let entries = { of_user().into_iter().chain(beside()) }
             .filter_map(|directory| fs::read_dir(directory).ok())
             .flatten();
         let mut codes: Vec<String> = entries
@@ -187,6 +213,7 @@ impl Language {
                     .is_some_and(|extension| extension == "toml")
             })
             .filter_map(|path| Some(path.file_stem()?.to_str()?.to_owned()))
+            .chain(BUNDLED.map(|(code, _)| code.to_owned()))
             .filter(|code| Self::BUILTIN.iter().all(|known| known.code() != code))
             .collect();
         codes.sort();
@@ -811,7 +838,7 @@ const RUSSIAN: &[(&str, &str)] = &[
         "Чтобы изменить это для всех пользователей, Tessera нужно запустить от имени администратора.",
     ),
     (
-        "No program starts with Windows.",
+        "No other program starts with Windows.",
         "Больше ни одна программа не запускается вместе с Windows.",
     ),
     (

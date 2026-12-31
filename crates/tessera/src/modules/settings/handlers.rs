@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tessera contributors.
 
-//! What Windows hands to this Tessera: `tessera://` links, and the folders
-//! other programs open. Both are kept in the user's registry, not in the
+//! What Windows hands to this Tessera: `tessera://` links, the folders
+//! other programs open, and the start of the session. All are kept in the user's registry, not in the
 //! file, so they are learned and changed away from the thread that draws.
 
 use std::collections::HashMap;
@@ -14,7 +14,7 @@ use gpui::{
 
 use super::{Control, Settings, card, line, note};
 use crate::i18n::Language;
-use crate::platform::{FolderHandler, UriScheme};
+use crate::platform::{FolderHandler, Installation, UriScheme};
 use crate::theme::Theme;
 use crate::ui::DISABLED_OPACITY;
 
@@ -23,15 +23,18 @@ use crate::ui::DISABLED_OPACITY;
 pub(super) enum Handled {
     Links,
     Folders,
+    /// The start of the session.
+    SignIn,
 }
 
 impl Handled {
-    pub(super) const ALL: [Self; 2] = [Self::Links, Self::Folders];
+    pub(super) const ALL: [Self; 3] = [Self::Links, Self::Folders, Self::SignIn];
 
     /// Whether it is handed to this Tessera.
     fn read(self) -> bool {
         match self {
             Self::Links => UriScheme::registered(),
+            Self::SignIn => Installation::starts_with_session(),
             Self::Folders => {
                 let program = std::env::current_exe().ok();
                 let name = program.as_deref().and_then(|program| program.file_name());
@@ -46,6 +49,7 @@ impl Handled {
         match (self, over) {
             (Self::Links, true) => UriScheme::register(),
             (Self::Links, false) => UriScheme::unregister(),
+            (Self::SignIn, on) => Installation::start_with_session(on),
             (Self::Folders, true) => FolderHandler::install().map(drop),
             (Self::Folders, false) => FolderHandler::revert().map(drop),
         }

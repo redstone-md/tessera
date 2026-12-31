@@ -5,7 +5,7 @@ edge = "top"
 thickness = 40
 start = [{ widget = "focused", width = 420 }]
 center = [{ widget = "clock", popup = "calendar" }]
-end = ["problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }]
+end = ["update", "problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }]
 
 [[surface]]
 edge = "left"

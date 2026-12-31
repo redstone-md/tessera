@@ -92,7 +92,7 @@ use super::{Launch, explorer_running};
 const WAIT: Duration = Duration::from_secs(60);
 
 /// The keys of the programs that start with every sign-in.
-const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+pub(super) const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_ONCE: &str = r"Software\Microsoft\Windows\CurrentVersion\RunOnce";
 const POLICY_RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run";
 
@@ -103,6 +103,9 @@ const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Star
 /// programs of the machine, apart from the marks Explorer keeps of the
 /// user's own programs under the same names.
 const OWN_APPROVED: &str = r"Software\Tessera\StartupApproved";
+
+/// The value of the user's `Run` that starts Tessera.
+pub(super) const TESSERA: &str = "Tessera";
 
 /// The components of Active Setup, of the machine and as the user has
 /// them.
@@ -263,6 +266,18 @@ pub enum SwitchRefusal {
 }
 
 impl StartupEntry {
+    /// The entry of the user that starts Tessera.
+    pub(super) fn of_tessera() -> Option<Self> {
+        { StartupEntry::of(StartupSource::UserRun).into_iter() }.find(Self::is_tessera)
+    }
+
+    /// Whether this is [`Self::of_tessera`].
+    fn is_tessera(&self) -> bool {
+        let named = |name: &str| name.eq_ignore_ascii_case(TESSERA);
+        self.source == StartupSource::UserRun
+            && matches!(&self.origin, Origin::Value(name) if named(name))
+    }
+
     /// The programs `source` holds.
     fn of(source: StartupSource) -> Vec<Self> {
         if let Some((root, path, view)) = source.key() {

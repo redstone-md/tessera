@@ -812,6 +812,9 @@ pub struct Config {
     /// saver.
     #[serde(default)]
     pub performance: crate::performance::PerformanceConfig,
+    /// Whether and where Tessera looks for its own releases.
+    #[serde(default)]
+    pub update: crate::releases::UpdateConfig,
     /// How often the system meters are read.
     #[serde(default)]
     pub system: crate::modules::system::SystemConfig,
@@ -942,6 +945,7 @@ mod tests {
         assert_eq!(
             names(&bar.end),
             [
+                "update",
                 "problems",
                 "media",
                 "privacy",

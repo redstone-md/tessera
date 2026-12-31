@@ -273,13 +273,15 @@ impl Render for StartupApps {
                 .child(one_line(text))
                 .into_any_element()
         };
+        let none = self.apps.as_ref().is_some_and(Vec::is_empty);
+        let told = Startup::told(cx).filter(|_| !none);
         let mut frame = div()
             .flex_none()
             .w_full()
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
-            .children(Startup::told(cx).map(|told| {
+            .children(told.map(|told| {
                 div()
                     .text_color(theme.colors.on_surface_variant)
                     .child(language.say(told))
@@ -294,7 +296,7 @@ impl Render for StartupApps {
             return frame.child(quiet(language.say("Reading…").into()));
         };
         if apps.is_empty() {
-            let none = language.say("No program starts with Windows.");
+            let none = language.say("No other program starts with Windows.");
             return frame.child(quiet(none.into()));
         }
         let arrival = self.arrival.value(window).clamp(0., 1.);
