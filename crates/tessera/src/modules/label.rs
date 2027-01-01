@@ -12,6 +12,7 @@ use gpui::{
 };
 
 use crate::actions::Actions;
+use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
 use crate::motion::Interaction;
 use crate::theme::Theme;
@@ -44,7 +45,9 @@ impl Module for LabelModule {
             let action = context.text("action").map(str::to_owned);
             let label = Label {
                 icon: context.text("icon").map(SharedString::new),
-                text: context.text("text").map(SharedString::new),
+                // The words of the layouts are among the translated ones.
+                text: { context.text("text") }
+                    .map(|text| SharedString::new(Language::of(cx).said(text))),
                 docked,
                 action: action.map(|name| (name, context.text("arg").map(str::to_owned))),
                 interaction: Interaction::new(&cx.global::<Theme>().motion),
