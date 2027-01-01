@@ -361,6 +361,15 @@ fn visible_rows(count: usize, row: f32, scrolled: f32, viewport: f32) -> (usize,
     (first, shown.min(count - first))
 }
 
+/// How high a row of tiles at least `least` high is for whole rows to fill
+/// a list `viewport` high, so that it does not end in the middle of one.
+fn tile_row(viewport: f32, least: f32) -> f32 {
+    match (viewport / least).floor() {
+        rows if rows >= 1. => viewport / rows,
+        _ => least,
+    }
+}
+
 /// How many tiles stand in a row of a list `width` wide.
 fn tiles_across(width: f32, least: f32) -> usize {
     ((width / least) as usize).clamp(1, TILES_IN_A_ROW)
@@ -929,7 +938,7 @@ impl Launcher {
         self.moved = true;
         self.select(wanted, cx);
         let row = match self.tiled() {
-            true => self.tile.height,
+            true => self.tile_height(),
             false => cx.global::<Theme>().launcher.row_height,
         };
         let viewport = self.scroll.bounds().size.height;
@@ -1022,7 +1031,7 @@ impl Launcher {
     fn menu_point(&self, cx: &App) -> Point<Pixels> {
         let list = self.scroll.bounds();
         let (row, part) = match self.tiled() {
-            true => (self.tile.height, list.size.width / self.columns as f32),
+            true => (self.tile_height(), list.size.width / self.columns as f32),
             false => (cx.global::<Theme>().launcher.row_height, px(0.)),
         };
         let line = (self.selected / self.columns) as f32;
@@ -1148,6 +1157,12 @@ impl Launcher {
         }
     }
 
+    /// How high a row of tiles is in the list as it was drawn last.
+    fn tile_height(&self) -> Pixels {
+        let viewport = self.scroll.bounds().size.height;
+        px(tile_row(viewport.into(), self.tile.height.into()))
+    }
+
     /// The application in `row` as a tile: its icon over its name.
     fn render_tile(
         &self,
@@ -1161,6 +1176,7 @@ impl Launcher {
         };
         let columns = self.columns;
         let part = 1. / columns as f32;
+        let height = self.tile_height();
         let name = self.shortcuts[index].name.clone();
         let pin = self.render_pin(row, row == lit, theme, cx).map(|pin| {
             div()
@@ -1172,10 +1188,10 @@ impl Launcher {
         div()
             .id(("launcher-tile", row))
             .absolute()
-            .top(self.tile.height * (row / columns) as f32)
+            .top(height * (row / columns) as f32)
             .left(relative(part * (row % columns) as f32))
             .w(relative(part))
-            .h(self.tile.height)
+            .h(height)
             .px(theme.spacing.small)
             .flex()
             .flex_col()
@@ -1455,7 +1471,7 @@ impl Launcher {
             self.point();
         }
         let row = match tiled {
-            true => self.tile.height,
+            true => self.tile_height(),
             false => theme.launcher.row_height,
         };
         let count = self.matches.len();
@@ -1711,6 +1727,13 @@ mod tests {
         let names = ["Windows Terminal", "Terminal"];
         let boost = |name: &str| if name == "Windows Terminal" { 150 } else { 0 };
         assert_eq!(search(names.into_iter(), "term", boost), [1, 0]);
+    }
+
+    #[test]
+    fn whole_rows_of_tiles_fill_the_list() {
+        assert_eq!(tile_row(600., 136.), 150.);
+        // Until the list was drawn, and in one lower than a row.
+        assert_eq!((tile_row(0., 136.), tile_row(90., 136.)), (136., 136.));
     }
 
     #[test]
