@@ -1230,6 +1230,7 @@ short-weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 "Studio" = "Studio"
 "Board" = "Pinnwand"
 "Mood board" = "Moodboard"
+"Multiplies the radii of the corners; fully round ones stay round." = "Multipliziert die Eckenradien; ganz runde bleiben rund."
 "Dusk" = "Abenddämmerung"
 "Both sides" = "Beide Seiten"
 "Morning" = "Morgen"

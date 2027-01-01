@@ -2230,6 +2230,10 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Studio", "Студия"),
     ("Board", "Доска"),
     ("Mood board", "Мудборд"),
+    (
+        "Multiplies the radii of the corners; fully round ones stay round.",
+        "Умножает радиусы углов; полностью круглые остаются круглыми.",
+    ),
     ("Dusk", "Сумерки"),
     ("Both sides", "По бокам"),
     ("Morning", "Утро"),

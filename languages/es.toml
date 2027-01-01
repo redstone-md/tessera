@@ -1231,6 +1231,7 @@ short-weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 "Studio" = "Estudio"
 "Board" = "Tablero"
 "Mood board" = "Mural de ideas"
+"Multiplies the radii of the corners; fully round ones stay round." = "Multiplica los radios de las esquinas; las totalmente redondas siguen redondas."
 "Dusk" = "Crepúsculo"
 "Both sides" = "A ambos lados"
 "Morning" = "Mañana"

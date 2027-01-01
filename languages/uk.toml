@@ -1231,6 +1231,7 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 "Studio" = "Студія"
 "Board" = "Дошка"
 "Mood board" = "Мудборд"
+"Multiplies the radii of the corners; fully round ones stay round." = "Множить радіуси кутів; повністю круглі лишаються круглими."
 "Dusk" = "Сутінки"
 "Both sides" = "Обабіч"
 "Morning" = "Ранок"

@@ -1231,6 +1231,7 @@ short-weekdays = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."]
 "Studio" = "Studio"
 "Board" = "Tableau"
 "Mood board" = "Planche d’ambiance"
+"Multiplies the radii of the corners; fully round ones stay round." = "Multiplie les rayons des angles ; les angles entièrement ronds le restent."
 "Dusk" = "Crépuscule"
 "Both sides" = "Des deux côtés"
 "Morning" = "Matin"
