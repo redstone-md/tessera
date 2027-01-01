@@ -5,7 +5,7 @@
 //! search and how the dock moves.
 
 use super::island::ISLAND;
-use super::{Answer, Kind, Section, Setting, Shown, Target};
+use super::{Answer, Kind, Setting, Shown, Target};
 
 /// Something that is off without its key.
 pub(super) const OFF_UNLESS: Kind = Kind::Switch {
@@ -22,7 +22,6 @@ pub(super) const ON_UNLESS: Kind = Kind::Switch {
 const CAT: Shown = Shown::While(|config| config.cat.enabled);
 
 pub(super) const fn setting(
-    section: Section,
     card: &'static str,
     title: &'static str,
     target: Target,
@@ -30,7 +29,6 @@ pub(super) const fn setting(
     kind: Kind,
 ) -> Setting {
     Setting {
-        section,
         card,
         title,
         target,
@@ -41,13 +39,13 @@ pub(super) const fn setting(
 
 const fn of_cat(title: &'static str, key: &'static str, kind: Kind) -> Setting {
     let target = Target::Table("cat", key);
-    setting(Section::Desktop, "Cat", title, target, CAT, kind)
+    setting("Cat", title, target, CAT, kind)
 }
 
 const fn of_dock(title: &'static str, key: &'static str, kind: Kind) -> Setting {
     let target = Target::Widget("windows", key);
     let card = "Motion and folders";
-    setting(Section::Dock, card, title, target, Shown::Always, kind)
+    setting(card, title, target, Shown::Always, kind)
 }
 
 const fn of_search(
@@ -57,19 +55,11 @@ const fn of_search(
     key: &'static str,
 ) -> Setting {
     let target = Target::Widget(widget, key);
-    setting(
-        Section::General,
-        card,
-        title,
-        target,
-        Shown::Always,
-        OFF_UNLESS,
-    )
+    setting(card, title, target, Shown::Always, OFF_UNLESS)
 }
 
 pub(super) const EXTRAS: &[Setting] = &[
     setting(
-        Section::Desktop,
         "Cat",
         "Cat that walks on the dock",
         Target::Table("cat", "enabled"),

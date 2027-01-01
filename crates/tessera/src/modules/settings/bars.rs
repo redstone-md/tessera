@@ -199,7 +199,9 @@ impl Settings {
             };
             chips.push(self.control(Control::AddBar(edge), face, window, cx));
         }
-        let card = card(&theme, language.say("Add bar")).child(wrap(&theme).children(chips));
+        let card = self
+            .card(&theme, language, "Add bar")
+            .child(wrap(&theme).children(chips));
         Some(card.into_any_element())
     }
 }

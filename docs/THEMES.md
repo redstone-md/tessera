@@ -1,6 +1,6 @@
 # Themes
 
-A theme is a TOML file in the `themes` directory of the configuration directory (`%APPDATA%\tessera\themes\<name>.toml`), installed there by the marketplace or copied in by hand. It sets tokens of the appearance every surface is drawn with; what it leaves out stays as built in. `theme = "<name>"` at the top of `config.toml`, or the choice under **Themes** in the settings, makes it the base theme. The names `accent` and `wallpaper` are no files: they derive every color from the accent color of Windows, or from the wallpaper, dark or light as Windows says for the taskbar.
+A theme is a TOML file in the `themes` directory of the configuration directory (`%APPDATA%\tessera\themes\<name>.toml`), installed there by the marketplace or copied in by hand. It sets tokens of the appearance every surface is drawn with; what it leaves out stays as built in. `theme = "<name>"` at the top of `config.toml`, or the choice under **Appearance › Theme** in the settings, makes it the base theme. The names `accent` and `wallpaper` are no files: they derive every color from the accent color of Windows, or from the wallpaper, dark or light as Windows says for the taskbar.
 
 ## The file
 
@@ -32,7 +32,7 @@ small = 12
 
 ## Layers
 
-`theme_layers = ["dense", "round"]` at the top of `config.toml`, or **Layers** under **Themes** in the settings, stacks themes over the base theme, in order. A layer is an ordinary theme file; one meant as a layer sets only what it changes, as the bundled `dense` (less space, smaller bars and dock) and `round` (rounder corners) do, and leaves the colors alone. The settings add a layer, move it up or down the stack and take it off; a theme already in use is not offered again.
+`theme_layers = ["dense", "round"]` at the top of `config.toml`, or **Layers** under **Appearance › Theme** in the settings, stacks themes over the base theme, in order. A layer is an ordinary theme file; one meant as a layer sets only what it changes, as the bundled `dense` (less space, smaller bars and dock) and `round` (rounder corners) do, and leaves the colors alone. The settings add a layer, move it up or down the stack and take it off; a theme already in use is not offered again.
 
 The theme in use is made exactly so:
 

@@ -4,15 +4,19 @@
 //! The settings of the island and of the assistant it shows.
 
 use super::extras::{OFF_UNLESS, ON_UNLESS, setting};
-use super::{Answer, Kind, Section, Setting, Shown, Target};
+use super::{Answer, Kind, Setting, Shown, Target};
 use crate::assistant::Provider;
 use crate::notch::{NotchTab, Preset};
 
 const NOTCH: Shown = Shown::While(|config| config.notch.enabled);
 
-const fn of_notch(title: &'static str, key: &'static str) -> Setting {
+/// The card of what the pill has on it.
+const SHOWN: &str = "What it shows";
+
+/// Something of the pill that is on from the start, on `card`.
+const fn of_notch(card: &'static str, title: &'static str, key: &'static str) -> Setting {
     let target = Target::Table("notch", key);
-    setting(Section::Notch, "Notch", title, target, NOTCH, ON_UNLESS)
+    setting(card, title, target, NOTCH, ON_UNLESS)
 }
 
 /// Whether the panel of the notch has `tab`.
@@ -22,14 +26,7 @@ const fn tab(tab: NotchTab) -> Setting {
         on: Answer::Flag(true),
         off: Answer::Flag(false),
     };
-    setting(
-        Section::Notch,
-        "Tabs of the notch",
-        tab.title(),
-        target,
-        NOTCH,
-        kind,
-    )
+    setting("Tabs of the notch", tab.title(), target, NOTCH, kind)
 }
 
 /// Whether the card of the notch has `preset` among its buttons.
@@ -39,16 +36,17 @@ const fn button(preset: Preset) -> Setting {
         off: Answer::Flag(false),
     };
     let (card, target) = ("Buttons of the notch", Target::Button(preset));
-    setting(Section::Notch, card, preset.title(), target, NOTCH, kind)
+    setting(card, preset.title(), target, NOTCH, kind)
 }
 
 const fn choice_of_notch(
+    card: &'static str,
     title: &'static str,
     key: &'static str,
     answers: &'static [(&'static str, Answer)],
 ) -> Setting {
     let (target, kind) = (Target::Table("notch", key), Kind::Choice(answers));
-    setting(Section::Notch, "Notch", title, target, NOTCH, kind)
+    setting(card, title, target, NOTCH, kind)
 }
 
 /// What the pill shows at one of its sides.
@@ -84,39 +82,33 @@ const fn gesture(title: &'static str, key: &'static str) -> Setting {
         "Gestures of the notch",
         Target::Table("notch.gestures", key),
     );
-    setting(
-        Section::Notch,
-        card,
-        title,
-        target,
-        NOTCH,
-        Kind::Choice(DONE),
-    )
+    setting(card, title, target, NOTCH, Kind::Choice(DONE))
 }
 
 /// A setting of the assistant, whose answers the island shows.
 const fn of_assistant(title: &'static str, key: &'static str, shown: Shown, kind: Kind) -> Setting {
     let target = Target::Table("assistant", key);
-    setting(Section::Notch, "Assistant", title, target, shown, kind)
+    setting("Assistant", title, target, shown, kind)
 }
 
 pub(super) const ISLAND: &[Setting] = &[
     setting(
-        Section::Notch,
-        "Notch",
+        "Island",
         "Island or notch at the top of the display",
         Target::Table("notch", "enabled"),
         Shown::Always,
         OFF_UNLESS,
     ),
     choice_of_notch(
+        "Island",
         "Shape",
         "shape",
         &[("Notch", Answer::Unset), ("Island", Answer::Text("island"))],
     ),
-    choice_of_notch("At its left", "left", READINGS),
-    choice_of_notch("At its right", "right", READINGS),
+    choice_of_notch(SHOWN, "At its left", "left", READINGS),
+    choice_of_notch(SHOWN, "At its right", "right", READINGS),
     choice_of_notch(
+        SHOWN,
         "Player and buttons",
         "expand",
         &[
@@ -124,11 +116,11 @@ pub(super) const ISLAND: &[Setting] = &[
             ("Only by an action", Answer::Text("never")),
         ],
     ),
-    of_notch("Show volume and other changes in it", "announce"),
-    of_notch("Title of what plays", "title"),
-    of_notch("Bars that move with the sound", "equalizer"),
-    of_notch("Color of the cover", "tint"),
-    of_notch("Lyrics (asked of lrclib.net)", "lyrics"),
+    of_notch(SHOWN, "Show volume and other changes in it", "announce"),
+    of_notch("Player", "Title of what plays", "title"),
+    of_notch("Player", "Bars that move with the sound", "equalizer"),
+    of_notch("Player", "Color of the cover", "tint"),
+    of_notch("Player", "Lyrics (asked of lrclib.net)", "lyrics"),
     tab(NotchTab::Music),
     tab(NotchTab::Sound),
     tab(NotchTab::Timer),

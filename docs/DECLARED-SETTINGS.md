@@ -1,6 +1,6 @@
 # Declared settings
 
-An extension or a theme can say what of it can be set: each setting with the control that sets it, what it is called, what it may be and what it affects. The settings then show a card of controls for it, under **Extensions** or **Themes**, and check what `config.toml` holds against it; editing `config.toml` by hand keeps working and is checked the same way. Tessera declares the settings of its built-in theme with the same entries. They are written as `[[setting]]` entries of TOML, in `extension.toml` or in the theme file, and read by `crates/tessera/src/options.rs`.
+An extension or a theme can say what of it can be set: each setting with the control that sets it, what it is called, what it may be and what it affects. The settings then show a card of controls for it, under **Extensions** or **Appearance › Theme**, and check what `config.toml` holds against it; editing `config.toml` by hand keeps working and is checked the same way. Tessera declares the settings of its built-in theme with the same entries. They are written as `[[setting]]` entries of TOML, in `extension.toml` or in the theme file, and read by `crates/tessera/src/options.rs`.
 
 A Tessera build from before declared settings refuses a manifest or a theme that holds `[[setting]]`, as both formats reject keys they do not know. The bundled extensions declare their settings from version 0.2.0 on, and the bundled themes that declare settings do so in the versions the registry offers next; installing those needs a Tessera build with declared settings.
 

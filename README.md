@@ -241,7 +241,7 @@ Write your own in any language that compiles to a WebAssembly component; [`exten
 
 1. Run `tessera-setup.exe` from the [latest release](https://github.com/redstone-md/tessera/releases). It installs for your account, without administrator rights, and can start Tessera with Windows. It is not signed, so SmartScreen may ask first. Releases up to 0.6.2 have only the archive.
 2. The Windows taskbar hides while Tessera runs and comes back when it exits.
-3. Open the gear in the bar for **Settings**: pick a ready desktop under **Desktop**, or a bar arrangement, a Start menu, a theme and a language each on its own.
+3. Open the gear in the bar for **Settings**: pick a ready desktop under **Appearance**, or a bar arrangement, a Start menu, a theme and a language each on its own.
 
 Prefer no installer? Unpack `tessera-win64.zip` anywhere and run `tessera.exe`.
 

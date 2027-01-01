@@ -10,7 +10,7 @@ use gpui::{
 };
 
 use super::desk_picture::with_cards;
-use super::page::{card, note};
+use super::page::note;
 use super::pictures::{LAYOUT_PICTURE, desktop, layout_picture, taken, theme_picture};
 use super::start_picture::start_picture;
 use super::{Control, Face, Settings};
@@ -25,7 +25,7 @@ use crate::ui::{layer_share, one_line};
 
 /// The texts a system or Tessera itself is named by, which are not
 /// translated; as a word one of them is a part of the settings.
-fn named(name: &'static str, language: Language) -> SharedString {
+pub(super) fn named(name: &'static str, language: Language) -> SharedString {
     match name {
         "Windows" => name.into(),
         name => language.say(name).into(),
@@ -42,15 +42,18 @@ const DESK_COLUMNS: u16 = 3;
 /// that choosing moves nothing.
 const FRAME: Pixels = px(2.);
 
+/// How far the picture of a tile rises under the pointer.
+const LIFT: f32 = 3.;
+
 /// What Tessera comes with to choose from, read once, in the order its
 /// tables have it.
 pub(super) struct Offered {
-    layouts: Vec<Vec<SurfaceConfig>>,
-    starts: Vec<PopupConfig>,
-    desks: Vec<Vec<CardConfig>>,
+    pub layouts: Vec<Vec<SurfaceConfig>>,
+    pub starts: Vec<PopupConfig>,
+    pub desks: Vec<Vec<CardConfig>>,
     /// The parts of each scene, and how its theme looks where it is not
     /// the built-in one.
-    scenes: Vec<(Config, Theme)>,
+    pub scenes: Vec<(Config, Theme)>,
 }
 
 impl Offered {
@@ -105,7 +108,7 @@ impl Settings {
             };
             tiles.push(self.control(Control::Theme(index), face, window, cx));
         }
-        card(&theme, language.say("Theme"))
+        self.card(&theme, language, "Theme")
             .child(grid(&theme, THEME_COLUMNS).children(tiles))
             .into_any_element()
     }
@@ -134,7 +137,7 @@ impl Settings {
             tiles.push(self.control(Control::Layout(index), face, window, cx));
         }
         let remark = "Replaces the bars, the Start menu and the popups; pinned applications stay.";
-        card(&theme, language.say("Arrangement"))
+        self.card(&theme, language, "Arrangement")
             .child(grid(&theme, LAYOUT_COLUMNS).children(tiles))
             .child(note(&theme, language.say(remark)))
             .into_any_element()
@@ -159,7 +162,7 @@ impl Settings {
             };
             tiles.push(self.control(Control::Start(index), face, window, cx));
         }
-        card(&theme, language.say("Start menu"))
+        self.card(&theme, language, "Start menu")
             .child(grid(&theme, START_COLUMNS).children(tiles))
             .into_any_element()
     }
@@ -186,7 +189,7 @@ impl Settings {
         }
         let remark = "Sets the arrangement, the Start menu, the cards and the theme at once; \
                       pinned applications and the wallpaper stay.";
-        card(&theme, language.say("Ready-made desktops"))
+        self.card(&theme, language, "Ready-made desktops")
             .child(grid(&theme, DESK_COLUMNS).children(tiles))
             .child(note(&theme, language.say(remark)))
             .into_any_element()
@@ -223,7 +226,7 @@ impl Settings {
             };
             tiles.push(self.control(Control::Desk(index), face, window, cx));
         }
-        card(&theme, language.say("Widgets on the desktop"))
+        self.card(&theme, language, "Widgets on the desktop")
             .child(grid(&theme, DESK_COLUMNS).children(tiles))
             .child(note(
                 &theme,
@@ -250,29 +253,16 @@ pub(super) fn tile(
     chosen: bool,
     state: InteractionState,
 ) -> Div {
-    let colors = theme.colors;
-    let share = layer_share(state).clamp(0., 1.);
-    let (frame, label) = match chosen {
-        true => (colors.primary, colors.primary),
-        false => (
-            mix(colors.outline_variant, colors.on_surface, share * 2.),
-            colors.on_surface,
-        ),
+    let label = match chosen {
+        true => theme.colors.primary,
+        false => theme.colors.on_surface,
     };
-    let radius = theme.in_card_radius();
     div()
         .min_w_0()
         .flex()
         .flex_col()
         .gap(theme.spacing.tiny)
-        .child(
-            div()
-                .p(FRAME)
-                .rounded(radius)
-                .border(FRAME)
-                .border_color(frame)
-                .child(picture.rounded((radius - FRAME * 2.).max(px(0.)))),
-        )
+        .child(framed(theme, picture, chosen, state))
         .child(
             div()
                 .w_full()
@@ -282,4 +272,25 @@ pub(super) fn tile(
                 .text_color(label)
                 .child(one_line(text)),
         )
+}
+
+/// `picture` in a frame, the frame in the accent while it is `chosen`. It
+/// rises under the pointer and gives way as it is pressed.
+pub(super) fn framed(theme: &Theme, picture: Div, chosen: bool, state: InteractionState) -> Div {
+    let colors = theme.colors;
+    let share = layer_share(state).clamp(0., 1.);
+    let frame = match chosen {
+        true => colors.primary,
+        false => mix(colors.outline_variant, colors.on_surface, share * 2.),
+    };
+    let radius = theme.in_card_radius();
+    let rise = (state.hover - state.press).clamp(-1., 1.);
+    div()
+        .relative()
+        .top(px(-LIFT * rise))
+        .p(FRAME)
+        .rounded(radius)
+        .border(FRAME)
+        .border_color(frame)
+        .child(picture.rounded((radius - FRAME * 2.).max(px(0.))))
 }

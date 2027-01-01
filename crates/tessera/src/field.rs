@@ -152,8 +152,8 @@ pub struct TextField {
     placeholder: SharedString,
     /// The icon the field begins with, of the Segoe Fluent Icons font.
     glyph: Option<&'static str>,
-    /// As high as a chip, for a field that stands in a line of settings.
-    compact: bool,
+    /// How high it is where the theme does not say so.
+    height: Option<Pixels>,
     /// Whether dots stand for what is typed.
     hidden: bool,
     focus: FocusHandle,
@@ -184,7 +184,7 @@ impl TextField {
             composing: String::new(),
             placeholder,
             glyph: None,
-            compact: false,
+            height: None,
             hidden: false,
             focus: cx.focus_handle().tab_stop(true),
             focused: false,
@@ -203,8 +203,12 @@ impl TextField {
     }
 
     /// The field as high as the chips and buttons of a line of settings.
-    pub fn compact(mut self) -> Self {
-        self.compact = true;
+    pub fn compact(self) -> Self {
+        self.with_height(COMPACT_HEIGHT)
+    }
+
+    pub fn with_height(mut self, height: Pixels) -> Self {
+        self.height = Some(height);
         self
     }
 
@@ -655,10 +659,7 @@ impl Render for TextField {
             .glyph
             .map(|glyph| icon(&theme, glyph).text_color(theme.colors.on_surface_variant));
         div()
-            .h(match self.compact {
-                true => COMPACT_HEIGHT,
-                false => theme.launcher.field_height,
-            })
+            .h(self.height.unwrap_or(theme.launcher.field_height))
             .flex_1()
             .min_w_0()
             .overflow_hidden()

@@ -8,7 +8,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Pixels, Styled, Wind
 
 use super::desk_picture::widget_picture;
 use super::gallery::grid;
-use super::page::{card, note};
+use super::page::note;
 use super::pictures::desktop;
 use super::{Control, Face, Settings};
 use crate::config::Config;
@@ -47,7 +47,7 @@ impl Settings {
             tiles.push(self.control(Control::DeskWidget(index), face, window, cx));
         }
         let remark = "A click lays a widget where there is room, or takes it off.";
-        card(&theme, language.say("Widgets one by one"))
+        self.card(&theme, language, "Widgets one by one")
             .child(grid(&theme, WIDGET_COLUMNS).children(tiles))
             .child(note(&theme, language.say(remark)))
             .into_any_element()
