@@ -140,6 +140,7 @@ impl Settings {
                     cards.extend(self.theme_cards(config, first, window, cx));
                 }
                 Piece::IconPacks => cards.push(self.icon_packs_card(config, window, cx)),
+                Piece::AppIcons => cards.push(self.app_icons(cx)),
                 Piece::Market(_) => {
                     let market = self.markets.get(&self.route).cloned();
                     if market.is_some() {

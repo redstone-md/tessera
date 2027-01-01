@@ -1307,6 +1307,8 @@ pub struct Settings {
     stops: Stops<Control>,
     /// The programs that start with the session, read when first shown.
     startup: Option<AnyView>,
+    /// The applications whose icons can be chosen, once they were asked for.
+    app_icons: Option<AnyView>,
     /// What extensions and themes declare can be set, and their controls.
     declared: DeclaredState,
     /// The key combination being recorded, if one is.
@@ -1357,6 +1359,7 @@ impl Settings {
             _focus_lost: None,
             stops: Stops::default(),
             startup: None,
+            app_icons: None,
             declared: DeclaredState::new(),
             recording: None,
             _troubles: cx.observe_global::<Shortcuts>(|_, cx| cx.notify()),
@@ -2565,6 +2568,14 @@ impl Settings {
     /// The card of the programs that start with the session, untitled as
     /// the part it is alone in says what it is; the list is made, and
     /// read, when the part is first shown.
+    fn app_icons(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let list = { self.app_icons.clone() }.unwrap_or_else(|| super::app_icons::list(cx));
+        self.app_icons = Some(list.clone());
+        let theme = *cx.global::<Theme>();
+        ground(&theme).child(list).into_any_element()
+    }
+
+    /// The programs that start with the session.
     fn startup(&mut self, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let list = { self.startup.clone() }.unwrap_or_else(|| super::startup::list(cx));
         self.startup = Some(list.clone());

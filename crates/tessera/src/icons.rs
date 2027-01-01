@@ -16,6 +16,8 @@ use crate::config::{Config, config_dir};
 use crate::icon_packs::{self, IconPacks, PackIcon};
 use crate::platform::{FILES_APP, IconPixels, Shortcut, app_id_in};
 
+pub mod own;
+
 /// Pixel size icons are prepared at; large enough for 200% scaling.
 const SOURCE_SIZE: u32 = 64;
 
@@ -32,7 +34,7 @@ enum Found {
 
 /// Finds and remembers the icon of each executable.
 pub struct AppIcons {
-    /// Image files by lowercase executable file name.
+    /// Image files by what [`own::key_of`] calls the application.
     replacements: HashMap<String, PathBuf>,
     /// The icon packs in use, below the replacements.
     packs: IconPacks,
@@ -44,8 +46,8 @@ pub struct AppIcons {
 impl Global for AppIcons {}
 
 impl AppIcons {
-    /// `replacements` maps executable file names, in any case, to image
-    /// files; relative paths are looked up in the configuration directory.
+    /// `replacements` maps the names of executables and shortcuts and the
+    /// identifiers of packaged applications, in any case, to image files; relative paths are looked up in the configuration directory.
     #[cfg_attr(not(test), allow(dead_code, reason = "the shell uses from_config"))]
     pub fn new(replacements: &HashMap<String, PathBuf>) -> Self {
         Self::with_packs(replacements, IconPacks::none())
@@ -107,6 +109,9 @@ impl AppIcons {
     /// `active`, as for an application that runs.
     pub fn of_executable_as(&self, executable: &Path, active: bool) -> Icon {
         self.cached(executable, active, || {
+            if let Some(icon) = self.replacement(executable) {
+                return Found::Image(Some(icon));
+            }
             if let Some(app) = app_id_in(executable) {
                 let own = |app| match app == FILES_APP {
                     true => self.file_manager(),
@@ -114,17 +119,14 @@ impl AppIcons {
                 };
                 return self.pack_app(&[app]).unwrap_or_else(|| own(app));
             }
-            if let Some(icon) = self.replacement(executable) {
-                return Found::Image(Some(icon));
-            }
             let names: Vec<&str> = file_name(executable).into_iter().collect();
             self.pack_app(&names)
                 .unwrap_or_else(|| Found::Image(embedded(executable, 0)))
         })
     }
 
-    /// The icon to show for `shortcut`: the replacement configured for the
-    /// file it opens, or else that of the first icon pack that has one for
+    /// The icon to show for `shortcut`: the replacement configured for it
+    /// or for the file it opens, or else that of the first icon pack that has one for
     /// that file, the name of the shortcut or its file, or else the icon
     /// it asks for, or else that file's. A shortcut that is a program file
     /// itself opens that file.
@@ -142,7 +144,10 @@ impl AppIcons {
             let link = shortcut.link();
             let own = (!is_link(&shortcut.path)).then_some(shortcut.path.as_path());
             let target = link.target.as_deref().or(own);
-            if let Some(icon) = target.and_then(|target| self.replacement(target)) {
+            let replaced = self.replacement(&shortcut.path);
+            if let Some(icon) =
+                replaced.or_else(|| target.and_then(|target| self.replacement(target)))
+            {
                 return Found::Image(Some(icon));
             }
             let stem = shortcut.path.file_stem().and_then(|stem| stem.to_str());
@@ -249,10 +254,16 @@ impl AppIcons {
         Some(Found::Pack(icon.clone()))
     }
 
-    /// The image configured for `executable`. One that cannot be used is
+    /// Whether the user chose the icon of what is called `key`.
+    pub fn is_chosen(&self, key: &str) -> bool {
+        self.replacements.contains_key(key)
+    }
+
+    /// The image configured for `executable`, a program, a shortcut or what
+    /// names a packaged application. One that cannot be used is
     /// reported and skipped.
     fn replacement(&self, executable: &Path) -> Icon {
-        let name = executable.file_name()?.to_str()?.to_lowercase();
+        let name = own::key_of(executable)?;
         let path = self.replacements.get(&name)?;
         load_image(path)
             .inspect_err(|error| report!("the icon for `{name}` is ignored: {error:#}"))

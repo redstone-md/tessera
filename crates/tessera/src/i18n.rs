@@ -1570,6 +1570,15 @@ const RUSSIAN: &[(&str, &str)] = &[
         "Разрешить, установить и добавить в док",
     ),
     ("Icon packs", "Наборы значков"),
+    ("Application icons", "Значки приложений"),
+    ("Find an application", "Найти приложение"),
+    ("Choose an icon", "Выбрать значок"),
+    ("Its own icon", "Вернуть свой значок"),
+    ("Show more", "Показать ещё"),
+    (
+        "The picture could not be used. It can be a PNG, JPEG or ICO file.",
+        "Картинка не подошла. Нужен файл PNG, JPEG или ICO.",
+    ),
     ("Wallpapers", "Обои"),
     ("Tiling layouts", "Раскладки тайлинга"),
     (

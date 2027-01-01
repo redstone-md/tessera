@@ -4,6 +4,7 @@
 //! The modules the shell is assembled from.
 
 mod airplane;
+mod app_icons;
 mod bluetooth;
 mod brightness;
 mod calendar;

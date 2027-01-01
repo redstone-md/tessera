@@ -1712,8 +1712,10 @@ content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", ra
 # layer = "child"
 
 # [icons] replaces application icons. Each key is the file name of an
-# executable, each value an image file (PNG, JPEG or ICO); a relative path is
-# looked up in %APPDATA%\tessera.
+# executable, that of a shortcut of the Start menu, which goes first, or the
+# identifier of a packaged application; each value is an image file (PNG,
+# JPEG or ICO); a relative path is looked up in %APPDATA%\tessera. The
+# settings write it under Appearance > Application icons.
 #
 # [icons]
 # "notepad.exe" = "icons/notepad.png"
