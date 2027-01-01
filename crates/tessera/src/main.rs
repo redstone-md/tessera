@@ -9,6 +9,7 @@
 mod report;
 
 mod actions;
+mod assistant;
 mod autoplay;
 mod badges;
 mod banners;

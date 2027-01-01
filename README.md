@@ -86,7 +86,7 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 | **Switcher** | Alt+Tab replacement with live window thumbnails. |
 | **Quick settings** | Wi‑Fi (join, password), VPN, Bluetooth, volume per app and device, microphone, brightness over DDC/CI, HDR, power plan, light/dark mode. |
 | **Status** | Clock and calendar, notification centre and banners, media controls with artwork, tray icons, CPU, memory, battery, disk and network meters, keyboard layout, Recycle Bin, updates. |
-| **Desktop** | Nine ready desktops that set bars, Start menu, widgets and theme in one click; cards with clocks, a calendar, system rings, tasks, habits, notes, what plays, photographs and a mood board; [a notch and a cat on the dock](docs/NOTCH-AND-CARDS.md); wallpapers (pictures, slideshows, video). |
+| **Desktop** | Nine ready desktops that set bars, Start menu, widgets and theme in one click; cards with clocks, a calendar, system rings, tasks, habits, notes, what plays, photographs and a mood board; [an island or a notch, with a player, your own buttons and an assistant to talk to, and a cat on the dock](docs/NOTCH-AND-CARDS.md); wallpapers (pictures, slideshows, video). |
 | **Customisation** | 31 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
 | **Updates** | Checks for releases, verifies the checksum, puts the new version in place and offers a restart; every step can be switched off. |
@@ -292,7 +292,7 @@ The installer is made by [Inno Setup 6](https://jrsoftware.org/isinfo.php) from 
 | --- | --- |
 | [docs/FEATURES.md](docs/FEATURES.md) | Every surface and widget in detail, with what was tried and what was not |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Layouts, popups, cards, themes, languages, the file manager |
-| [docs/NOTCH-AND-CARDS.md](docs/NOTCH-AND-CARDS.md) | The notch, the cat and the cards of a day |
+| [docs/NOTCH-AND-CARDS.md](docs/NOTCH-AND-CARDS.md) | The island, the notch, the assistant, the cat and the cards of a day |
 | [docs/MACOS.md](docs/MACOS.md) | The desktop of a Mac: menus, dock, Control Center |
 | [docs/EXTENSIONS.md](docs/EXTENSIONS.md) | The plugin model, permissions, registries and the examples |
 | [docs/DECLARED-SETTINGS.md](docs/DECLARED-SETTINGS.md) | The settings extensions and themes declare, and how the settings show them |

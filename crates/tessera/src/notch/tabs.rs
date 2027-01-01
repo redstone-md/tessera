@@ -18,10 +18,11 @@ pub enum NotchTab {
     Files,
     Apps,
     Call,
+    Assistant,
 }
 
 impl NotchTab {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Music,
         Self::Sound,
         Self::Timer,
@@ -30,6 +31,7 @@ impl NotchTab {
         Self::Files,
         Self::Apps,
         Self::Call,
+        Self::Assistant,
     ];
 
     /// The tab the configuration calls `name`.
@@ -48,6 +50,7 @@ impl NotchTab {
             Self::Files => "files",
             Self::Apps => "apps",
             Self::Call => "call",
+            Self::Assistant => "assistant",
         }
     }
 
@@ -61,6 +64,7 @@ impl NotchTab {
             Self::Files => "Files",
             Self::Apps => "Apps",
             Self::Call => "Call",
+            Self::Assistant => "Assistant",
         }
     }
 
@@ -74,6 +78,7 @@ impl NotchTab {
             Self::Files => "\u{e8b7}",
             Self::Apps => "\u{e71d}",
             Self::Call => "\u{e717}",
+            Self::Assistant => "\u{e99a}",
         }
     }
 
@@ -98,6 +103,7 @@ impl NotchTab {
             Self::Files => vec![plain("recommended")],
             Self::Apps => vec![set("apps", "columns", 6.into())],
             Self::Call => vec![plain("call")],
+            Self::Assistant => vec![plain("assistant")],
         }
     }
 }

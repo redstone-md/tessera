@@ -16,6 +16,7 @@ mod extras;
 mod file_manager;
 mod gallery;
 mod handlers;
+mod island;
 mod key_list;
 mod page;
 mod pictures;

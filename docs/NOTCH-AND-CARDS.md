@@ -23,7 +23,7 @@ title = true            # the title beside the cover
 expand = "hover"        # "never": the card opens by an action alone
 announce = true         # shows changes for a moment
 buttons = ["timer", "quiet", { icon = "\ue756", title = "Terminal", run = "open wt.exe" }]
-tabs = ["music", "sound", "timer", "tasks", "clipboard", "files", "apps", "call"]
+tabs = ["music", "sound", "timer", "tasks", "clipboard", "files", "apps", "call", "assistant"]
 equalizer = true        # bars beside the title that move with the loudness of the sound
 tint = true             # the panel takes a color from the cover
 lyrics = false          # asks lrclib.net for the words of the song
@@ -42,7 +42,7 @@ swipe-right = "media previous"
 
 A gesture and the `run` of a button name an [action](CONFIGURATION.md) and what it is given, as a `[[key]]` does in `action` and `arg`; an empty text does nothing. The gestures above are those without the table, except `double-click`, which does nothing. With a `double-click` a single one is done a quarter of a second later. A swipe is two fingers moved sideways on a touchpad.
 
-The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings` and `shape`.
+The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings`, `shape` and `assistant`.
 
 The action `notch` does by a key what the pointer does: `open`, `expand`, `shape` (from notch to island and back), `island`, `notch`, or the name of a tab:
 
@@ -63,8 +63,44 @@ arg = "expand"
 | `files` | the files used last |
 | `apps` | the applications of the launcher |
 | `call` | which application uses the microphone and for how long, and buttons that mute the microphone and the sound of the computer |
+| `assistant` | the conversation with the [assistant](#the-assistant), a field to write in and a button to speak |
 
 `lyrics` is on unless the key says `false`; the words are asked for only once the user opens them, and lrclib.net is told the title and the artist. The `call` tab sees what Windows tells. Who takes part, and hanging up, stay with the application of the call.
+
+## The assistant
+
+It is asked by voice or in writing, answers with a language model and can do things in Tessera: open a program of the Start menu or a web page, set the volume, start a timer, write a task down, and switch what plays, night light, do not disturb, the brightness, the wallpaper and a few more. It has no tool that deletes anything, runs a command line or reads files.
+
+The action `assistant` listens, and the island shows what it hears and then the answer; a click on it then opens the conversation. A question that was spoken is answered aloud. Done again, the action ends what is being said, or gives up the answer. Give it to a gesture, a button or a key:
+
+```toml
+[notch.gestures]
+hold = "assistant"
+
+[[key]]
+press = "ctrl+alt+space"
+action = "assistant"     # arg: "listen" (without one too), "stop", "new", "ask what time is it"
+```
+
+The tab `assistant` of the panel and the popup `assistant` hold the conversation, also without the island. They ask for the key of the account first; Windows keeps it encrypted in its Credential Manager, as `Tessera/Claude` or `Tessera/OpenAI`, and it never stands in the configuration. The button with the key, before the first question, forgets it.
+
+```toml
+[assistant]
+provider = "claude"     # "openai", or "ollama" for a model on this computer
+model = ""              # claude-opus-5-6 for Claude; the other two need a name
+url = ""                # another server with the same protocol, such as http://192.168.1.5:11434/v1
+speak = "spoken"        # "always" or "never"
+actions = true          # false: it answers and does nothing
+```
+
+What leaves the computer:
+
+- Nothing, before a key is given or `ollama` is chosen, and nothing while it is not asked.
+- The questions and answers of the conversation go to the provider; `new` begins another one. With them go the results of what the model has done: the time, what plays, the volume, the battery and the timer when it looks around, and the names of the programs of the Start menu when it looks for one that is not there.
+- Speech is written down by the recognizer of Windows, which sends the sound to Microsoft; it works once **Online speech recognition** is switched on in the settings of Windows, and for the languages Windows has speech for. Answers are read out by a voice on the computer.
+- Plain `http://` is used for servers of the local network only.
+
+The provider bills the account of the key. `claude-opus-5-6` is not available to organizations without the retention of data for 30 days; name another model there.
 
 ## The cat
 

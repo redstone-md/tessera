@@ -30,11 +30,12 @@ pub enum Preset {
     Clipboard,
     Settings,
     Shape,
+    Assistant,
 }
 
 impl Preset {
     #[cfg(test)]
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Timer,
         Self::Quiet,
         Self::NightLight,
@@ -46,6 +47,7 @@ impl Preset {
         Self::Clipboard,
         Self::Settings,
         Self::Shape,
+        Self::Assistant,
     ];
 
     /// The ones there are unless `buttons` says otherwise.
@@ -92,6 +94,12 @@ impl Preset {
             Self::Clipboard => ("clipboard", "Clipboard", "\u{e77f}", "notch clipboard"),
             Self::Settings => ("settings", "Settings", "\u{e713}", "popup settings"),
             Self::Shape => ("shape", "Notch or island", "\u{e7ad}", "notch shape"),
+            Self::Assistant => (
+                "assistant",
+                "Ask the assistant",
+                "\u{e99a}",
+                "assistant listen",
+            ),
         }
     }
 }

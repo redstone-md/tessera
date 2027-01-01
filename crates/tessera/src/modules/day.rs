@@ -18,10 +18,17 @@ mod store;
 mod tasks;
 mod water;
 
-use gpui::AppContext;
+use gpui::{App, AppContext};
 
 use crate::config::{PopupConfig, PopupPlace, WidgetSpec};
 use crate::module::{Module, WidgetRegistry};
+
+pub use parts::{field, focus_once, take};
+
+/// Writes `text` down as a task for today.
+pub fn add_task(text: &str, cx: &mut App) {
+    store::Day::change(cx, |file| file.add_task(text, parts::today()));
+}
 
 pub struct DayModule;
 

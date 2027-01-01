@@ -4,6 +4,7 @@
 //! The pill at the top edge, in a window of its own.
 
 mod pointer;
+mod talk;
 mod view;
 
 use std::rc::Rc;
@@ -21,6 +22,7 @@ use super::loudness::Loudness;
 use super::news::News;
 use super::readings::Readings;
 use super::{HEIGHT, IDLE_WIDTH, POPUP};
+use crate::assistant::Assistant;
 use crate::modules::call::Calls;
 use crate::modules::clock::follow_minutes;
 use crate::modules::media::Player;
@@ -40,6 +42,11 @@ pub(super) struct Pill {
     timer: Entity<Timer>,
     calls: Entity<Calls>,
     loudness: Option<Entity<Loudness>>,
+    assistant: Entity<Assistant>,
+    /// The bars of the microphone while the assistant listens.
+    voice: Entity<Loudness>,
+    /// Whether the assistant does something, which the pill shows.
+    talking: bool,
     left: Readings,
     right: Readings,
     form: Form,
@@ -55,7 +62,7 @@ pub(super) struct Pill {
     /// Whether the press was held, so that its end is no click.
     was_held: bool,
     wheel: Turning,
-    _changes: [Subscription; 3],
+    _changes: [Subscription; 4],
 }
 
 /// The frame of a window of `size` logical pixels at the middle of the
@@ -104,7 +111,7 @@ impl Pill {
             give_way(native, cx);
         }
         let (player, timer) = (Player::shared(cx), Timer::shared(cx));
-        let calls = Calls::shared(cx);
+        let (calls, assistant) = (Calls::shared(cx), Assistant::shared(cx));
         let motion = cx.global::<Theme>().motion;
         let mut this = Self {
             native,
@@ -112,11 +119,15 @@ impl Pill {
                 cx.observe(&player, |this: &mut Self, _, cx| this.follow(cx)),
                 cx.observe(&timer, |_, _, cx| cx.notify()),
                 cx.observe(&calls, |_, _, cx| cx.notify()),
+                cx.observe(&assistant, |this, _, cx| this.follow_assistant(cx)),
             ],
             player,
             timer,
             calls,
             loudness: None,
+            assistant,
+            voice: cx.new(|_| Loudness::of_voice()),
+            talking: false,
             left: Readings::default(),
             right: Readings::default(),
             form: Form::Small,
@@ -217,7 +228,7 @@ impl Pill {
     /// Shows `news` for a moment; not while the card is open, and the
     /// answer is whether it does.
     pub(super) fn tell(&mut self, news: News, cx: &mut Context<Self>) -> bool {
-        if matches!(self.form, Form::Card(_)) {
+        if self.talking || matches!(self.form, Form::Card(_)) {
             return false;
         }
         let stay = news.stay();

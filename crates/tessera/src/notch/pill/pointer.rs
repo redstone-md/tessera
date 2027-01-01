@@ -12,6 +12,8 @@ use super::Pill;
 use crate::notch::card::Card;
 use crate::notch::config::Expand;
 use crate::notch::form::Form;
+use crate::notch::gestures::Order;
+use crate::notch::news::News;
 use crate::popup::Popups;
 
 /// How long the pointer rests on the pill before it grows, and is away
@@ -61,6 +63,9 @@ impl Pill {
 
     pub(super) fn hover(&mut self, hovered: bool, cx: &mut Context<Self>) {
         self.hovered = hovered;
+        if self.talking {
+            return;
+        }
         let grown = matches!(self.form, Form::Card(_));
         match hovered {
             true if grown => self.turning_form = None,
@@ -103,6 +108,10 @@ impl Pill {
     pub(super) fn click(&mut self, event: &ClickEvent, cx: &mut Context<Self>) {
         self.pressing = None;
         if std::mem::take(&mut self.was_held) {
+            return;
+        }
+        if self.talking || matches!(self.form, Form::News(News::Talk { .. })) {
+            Order::of("notch assistant").run(cx);
             return;
         }
         let gestures = &self.config.gestures;

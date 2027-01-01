@@ -73,11 +73,20 @@ impl Pill {
         match &self.form {
             Form::Small => face.element(theme),
             Form::Card(card) => card.clone().into_any_element(),
-            Form::News(news) => div()
-                .size_full()
-                .px(px(PADDING))
-                .child({ news.element(theme) }.unwrap_or_else(|| self.piece(theme, cx)))
-                .into_any_element(),
+            Form::News(news) => {
+                div()
+                    .size_full()
+                    .px(px(PADDING))
+                    .flex()
+                    .items_center()
+                    .child(
+                        div().flex_1().min_w_0().h_full().child(
+                            { news.element(theme) }.unwrap_or_else(|| self.piece(theme, cx)),
+                        ),
+                    )
+                    .children(self.hears(cx).then(|| self.voice.clone()))
+                    .into_any_element()
+            }
         }
     }
 }

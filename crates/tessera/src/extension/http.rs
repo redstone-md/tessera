@@ -16,6 +16,9 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 /// The most of a response body that is read.
 const BODY_LIMIT: u64 = 1 << 20;
 
+/// The most of an answer to Tessera itself that is read.
+const ANSWER_LIMIT: u64 = 8 << 20;
+
 /// How many redirects a download follows.
 const DOWNLOAD_REDIRECTS: u32 = 5;
 
@@ -74,6 +77,34 @@ pub fn send(request: &HttpRequest) -> Result<HttpResponse, String> {
         status: response.status().as_u16(),
         body,
     })
+}
+
+/// Sends `request` for Tessera itself and waits for as long as `wait` for
+/// the response, whatever its status. Plain HTTP goes to servers of the
+/// local network only, and redirects are not followed, so that a key in
+/// the headers stays with the server it is for.
+pub fn exchange(
+    request: Request<Vec<u8>>,
+    wait: Duration,
+) -> Result<ureq::http::Response<Vec<u8>>, String> {
+    let plain = request.uri().scheme_str() == Some("http");
+    if plain {
+        let (host, port) = (request.uri().host(), request.uri().port_u16());
+        check_local(&format!(
+            "{}:{}",
+            host.unwrap_or_default(),
+            port.unwrap_or(80)
+        ))?;
+    }
+    let agent = agent(0, plain);
+    let request = { agent.configure_request(request) }
+        .timeout_global(Some(wait))
+        .build();
+    let (parts, mut body) = agent.run(request).map_err(describe)?.into_parts();
+    let body = { body.with_config().limit(ANSWER_LIMIT) }
+        .read_to_vec()
+        .map_err(describe)?;
+    Ok(ureq::http::Response::from_parts(parts, body))
 }
 
 /// What is at the address `url`, if it is no longer than `limit`.
