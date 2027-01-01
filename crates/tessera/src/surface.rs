@@ -26,15 +26,21 @@ use crate::motion::Spring;
 use crate::panel::Arranging;
 use crate::platform::{
     AppWindow, DisplayKey, EdgeBand, EdgeReservation, EdgeSpan, HidingClaim, NativeSurface,
-    ScreenEdge, ScreenRect, SmallBirth, pointer_on_own_window,
+    ScreenEdge, ScreenRect, SmallBirth, WindowEvents, pointer_on_own_window,
 };
 use crate::popup::Popups;
 use crate::theme::Theme;
 use crate::theme_scope::ThemeScope;
 use crate::ui::release_hover;
+use crate::waiting::Pace;
 
-/// How often a surface looks whether an application fills its display.
-const FILLED_CHECK: Duration = Duration::from_millis(300);
+/// How a surface looks whether an application fills its display. Windows
+/// does not tell when a window takes the whole display by itself, as a
+/// browser does for a video, so the patience is short.
+const FILLED: Pace = Pace {
+    apart: Duration::from_millis(200),
+    patience: Duration::from_millis(600),
+};
 
 /// How often a surface that hides looks where the pointer is.
 const POINTER_CHECK: Duration = Duration::from_millis(100);
@@ -151,9 +157,11 @@ pub fn bar_theme(mut theme: Theme, floating: Option<bool>) -> Theme {
 /// its display, as a game shown full screen does, and come back above them
 /// afterwards. Ends with the view `cx` makes.
 pub fn give_way<V: 'static>(native: NativeSurface, cx: &mut Context<V>) {
+    WindowEvents::watch();
     cx.spawn(async move |view: WeakEntity<V>, cx: &mut AsyncApp| {
         let mut below = false;
         while view.upgrade().is_some() {
+            let seen = WindowEvents::generation();
             let filled = native.display_is_filled();
             // Said again each time while it is below: what raises the
             // window meanwhile must not leave it over the game.
@@ -161,7 +169,7 @@ pub fn give_way<V: 'static>(native: NativeSurface, cx: &mut Context<V>) {
                 below = filled;
                 native.keep_above(!below);
             }
-            cx.background_executor().timer(FILLED_CHECK).await;
+            FILLED.rest(seen, cx.background_executor()).await;
         }
     })
     .detach();

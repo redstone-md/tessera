@@ -7,25 +7,26 @@ use std::path::Path;
 use std::time::Duration;
 
 use gpui::{
-    AppContext, AsyncApp, Context, FontWeight, IntoElement, ParentElement, Pixels, Render, Styled,
-    WeakEntity, Window, div, px,
+    AppContext, Context, FontWeight, IntoElement, ParentElement, Pixels, Render, Styled, Window,
+    div, px,
 };
 
 use crate::module::{Module, WidgetRegistry};
 use crate::motion::Spring;
-use crate::platform::{AppWindow, AppWindowId, WindowEvents};
+use crate::platform::{AppWindow, AppWindowId};
 use crate::theme::Theme;
 use crate::ui::{one_line, pill};
+use crate::waiting::Pace;
 
 /// How wide the widget gets at most, in logical pixels, unless the layout
 /// says otherwise.
 const WIDTH: f32 = 260.;
 
-/// How often it is asked whether something happened to a window.
-const CHECK_INTERVAL: Duration = Duration::from_millis(150);
-
-/// After how many quiet checks the window in front is looked at anyway.
-const PATIENCE: u32 = 14;
+/// How the window in front is followed.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(100),
+    patience: Duration::from_secs(2),
+};
 
 pub struct FocusedModule;
 
@@ -96,27 +97,7 @@ struct Focused {
 impl Focused {
     fn new(naming: Naming, width: Pixels, cx: &mut Context<Self>) -> Self {
         let motion = cx.global::<Theme>().motion;
-        let patience = if WindowEvents::watch() { PATIENCE } else { 1 };
-        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            let mut seen = WindowEvents::generation();
-            let mut quiet = 0;
-            loop {
-                cx.background_executor().timer(CHECK_INTERVAL).await;
-                let now = WindowEvents::generation();
-                quiet += 1;
-                if now == seen && quiet < patience {
-                    if this.upgrade().is_none() {
-                        break;
-                    }
-                    continue;
-                }
-                (seen, quiet) = (now, 0);
-                if this.update(cx, Self::look).is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
+        PACE.follow(cx, Self::look);
         let mut this = Self {
             naming,
             width,

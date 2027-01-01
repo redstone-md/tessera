@@ -59,6 +59,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, PCWSTR, w};
 
 use super::{AppWindow, AppWindowId, IconPixels, ScreenRect, ShellEvent, ShellHost};
+use crate::waiting::Signal;
 
 /// The messages of `ITaskbarList`, as `WM_USER` plus these.
 const ACTIVATE_TAB: u32 = 50;
@@ -180,7 +181,7 @@ pub struct TaskbarState {
 }
 
 static STATES: Mutex<Option<HashMap<isize, TaskbarState>>> = Mutex::new(None);
-static GENERATION: AtomicU64 = AtomicU64::new(0);
+static GENERATION: Signal = Signal::new();
 /// Counts the buttons added and removed, apart from everything else told.
 static TABS: AtomicU64 = AtomicU64::new(0);
 /// The hidden window, as a number; zero until it is made.
@@ -229,9 +230,15 @@ impl TaskbarList {
         }
     }
 
+    /// Waits until an application told something since the generation was
+    /// `seen`.
+    pub async fn past(seen: u64) {
+        GENERATION.past(seen).await;
+    }
+
     /// A number that changes whenever an application told something.
     pub fn generation() -> u64 {
-        GENERATION.load(Ordering::Relaxed)
+        GENERATION.count()
     }
 
     /// A number that changes whenever an application added or removed the
@@ -276,7 +283,7 @@ fn change(window: isize, change: impl FnOnce(&mut TaskbarState)) {
     let mut states = locked(&STATES);
     let state = states.get_or_insert_with(HashMap::new).entry(window);
     change(state.or_default());
-    GENERATION.fetch_add(1, Ordering::Relaxed);
+    GENERATION.tell();
 }
 
 /// Forgets a window that is gone.
@@ -286,7 +293,7 @@ fn forget(window: AppWindowId) {
         .as_mut()
         .and_then(|states| states.remove(&window.raw()));
     if removed.is_some() {
-        GENERATION.fetch_add(1, Ordering::Relaxed);
+        GENERATION.tell();
     }
 }
 
@@ -663,7 +670,7 @@ fn given_icon(icon: isize) -> Option<GivenIcon> {
     }?;
     Some(GivenIcon {
         pixels: Arc::new(pixels),
-        stamp: GENERATION.fetch_add(1, Ordering::Relaxed) + 1,
+        stamp: GENERATION.tell(),
     })
 }
 

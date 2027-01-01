@@ -65,6 +65,7 @@ use super::ScreenRect;
 use super::app_windows::executable_of;
 use super::appbar::{self, Request};
 use super::icon::IconPixels;
+use crate::waiting::Signal;
 use balloon::NIF_REALTIME;
 
 /// The class of the window Windows gives its Bluetooth icon for.
@@ -460,7 +461,7 @@ impl Icons {
             }
             _ => return false,
         }
-        self.generation += 1;
+        self.renew();
         true
     }
 
@@ -477,8 +478,14 @@ impl Icons {
             }
         }
         if changed {
-            self.generation += 1;
+            self.renew();
         }
+    }
+
+    /// Says that the icons changed.
+    fn renew(&mut self) {
+        self.generation += 1;
+        CHANGED.tell();
     }
 
     /// Forgets the icons whose window `exists` denies.
@@ -493,7 +500,7 @@ impl Icons {
             keep
         });
         if self.entries.len() != before {
-            self.generation += 1;
+            self.renew();
         }
         let entries = &self.entries;
         self.places
@@ -742,6 +749,9 @@ impl Target {
     }
 }
 
+/// Told when the icons changed.
+static CHANGED: Signal = Signal::new();
+
 static ICONS: OnceLock<Mutex<Icons>> = OnceLock::new();
 
 /// How many requests for the keyboard wait for a reader.
@@ -806,6 +816,16 @@ impl Tray {
     pub fn icons() -> (u64, Vec<TrayIcon>) {
         let icons = icons();
         (icons.generation, icons.shown())
+    }
+
+    /// Waits until the icons changed since [`Self::changes`] was `seen`.
+    pub async fn past(seen: u64) {
+        CHANGED.past(seen).await;
+    }
+
+    /// How often the icons changed.
+    pub fn changes() -> u64 {
+        CHANGED.count()
     }
 
     /// The number that grows whenever the icons change.

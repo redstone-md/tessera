@@ -60,10 +60,17 @@ use crate::platform::{
 use crate::shell::KnownDisplays;
 use crate::theme::Theme;
 use crate::ui::spread::{between, center, holds, reach};
+use crate::waiting::{Pace, Signal, either};
 use crate::workspaces::Workspaces;
 
-/// How often it is checked whether something happened to the windows.
-const CHECK_INTERVAL: Duration = Duration::from_millis(100);
+/// How tiling follows the windows.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(100),
+    patience: Duration::from_millis(2000),
+};
+
+/// Told when the windows are to be arranged at once.
+static NUDGED: Signal = Signal::new();
 
 /// How often the windows are looked at even though nothing was heard of
 /// them: a window that stops being maximized, for one, goes unannounced.
@@ -493,7 +500,7 @@ impl Tiler {
         this.config = config.clone();
         this.knobs = knobs;
         config.check();
-        this.nudged = true;
+        this.nudge();
         let running = cx.global::<TilingMode>().enabled;
         if running == config.enabled {
             Self::run(cx);
@@ -512,7 +519,7 @@ impl Tiler {
         } else if !WindowEvents::watch() {
             report!("Windows does not report window changes, so tiles follow them late");
         }
-        this.nudged = true;
+        this.nudge();
         cx.set_global(mode);
         // The keys of tiling by default are left to other programs while
         // tiling is off, when they would do nothing.
@@ -553,7 +560,7 @@ impl Tiler {
                             this.held.remove(&id);
                             if this.managed.contains(&id) {
                                 this.ended.push(id);
-                                this.nudged = true;
+                                this.nudge();
                             }
                         }
                     }
@@ -576,6 +583,7 @@ impl Tiler {
             let mut seen = None;
             let mut looked = Instant::now();
             loop {
+                let (happened, nudged) = (WindowEvents::generation(), NUDGED.count());
                 let ticked = cx.update(|cx| Self::tick(task, &mut seen, &mut looked, spring, cx));
                 let Ok(Some(tick)) = ticked else {
                     break;
@@ -601,7 +609,13 @@ impl Tiler {
                         break;
                     }
                 }
-                cx.background_executor().timer(tick.pause).await;
+                match tick.pause {
+                    Some(pause) => cx.background_executor().timer(pause).await,
+                    None => {
+                        let rest = PACE.rest(happened, cx.background_executor());
+                        either(rest, NUDGED.past(nudged)).await;
+                    }
+                }
             }
         })
         .detach();
@@ -665,7 +679,13 @@ impl Tiler {
         if !(mode.enabled || moving || waiting || write.is_some()) {
             return None;
         }
-        let pause = if moving { FRAME } else { CHECK_INTERVAL };
+        // What is put off while a window is dragged, or until it is written,
+        // comes without anything being told.
+        let put_off = mode.enabled && due && !arranging;
+        let pause = match moving {
+            true => Some(FRAME),
+            false => (put_off || waiting).then_some(PACE.apart),
+        };
         Some(Tick { pause, write, scan })
     }
 
@@ -818,7 +838,7 @@ impl Tiler {
         let configured = this.config.place(&seen.name, seen.workspace).layout;
         let tiles = tiles_of(&mut this.places, &mut this.kept, seen);
         tiles.chosen = (choice != configured).then_some(choice.clone());
-        this.nudged = true;
+        this.nudge();
         this.note();
         let enabled = cx.global::<TilingMode>().enabled;
         // The widgets of every display look again.
@@ -1474,6 +1494,12 @@ impl Tiler {
         Some(self.written.clone())
     }
 
+    /// Has the windows arranged now.
+    fn nudge(&mut self) {
+        self.nudged = true;
+        NUDGED.tell();
+    }
+
     /// Whether the directory of layout files is to be looked at now.
     fn layouts_due(&mut self) -> bool {
         let due = self
@@ -1520,7 +1546,7 @@ impl Tiler {
         }
         self.layouts_stamp = Some(scan.stamp);
         self.library = Library::with(scan.layouts);
-        self.nudged = true;
+        self.nudge();
         true
     }
 
@@ -1548,7 +1574,7 @@ fn scan_changed(directory: &Path, known: Option<u64>) -> Option<declarative::Sca
 /// What a look at the windows came to.
 struct Tick {
     /// How long until the next look.
-    pause: Duration,
+    pause: Option<Duration>,
     /// What is kept, to be written.
     write: Option<String>,
     /// The layout files are to be read where they changed since they were

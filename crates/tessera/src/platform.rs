@@ -50,7 +50,7 @@ pub use win32::{
     Drive, DriveKind, EdgeReservation, FILES_APP, FILES_NAME, FileClipboard, FileWork, Hdr, Hotkey,
     Hotkeys, IconPixels, InputLanguage, KeyRecording, Link, Media, MediaCommand, MemoryLoad,
     Modifiers, NativeSurface, Network, NetworkTraffic, Notification, Notifications, NowPlaying,
-    Pace, PairedDevice, Passage, Place, Position, PowerAction, PowerPlan, ProcessorLoad, Recorded,
+    PairedDevice, Passage, Place, Position, PowerAction, PowerPlan, ProcessorLoad, Recorded,
     RecycleBin, ScreenBrightness, ScreenEdge, ScreenRect, SearchIndex, Shortcut, SmallBirth,
     TakenKeys, Taskbar, Thumbnail, Tray, TrayButton, TrayIcon, Typing, Veil, VideoState,
     VirtualDesktops, Vpn, VpnState, Wifi, WifiNetwork, WifiReach, WifiSecurity, WindowEvents,

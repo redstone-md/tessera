@@ -40,6 +40,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, PWSTR};
 
 use super::{DisplayKey, NativeSurface, ScreenRect};
+use crate::waiting::Signal;
 
 /// Identifies a top-level window for as long as it exists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -391,7 +392,7 @@ pub fn pointer_at() -> Option<(i32, i32)> {
 static WATCHING: AtomicU64 = AtomicU64::new(0);
 
 /// Counts what happened to windows since `WindowEvents::watch`.
-static HAPPENED: AtomicU64 = AtomicU64::new(0);
+static HAPPENED: Signal = Signal::new();
 
 /// Tells when the list of application windows may have changed, so that it
 /// is read again only then.
@@ -455,9 +456,15 @@ impl WindowEvents {
         WATCHING.load(Ordering::Relaxed) != 0
     }
 
+    /// Waits until something happened to a window since the generation
+    /// was `seen`.
+    pub async fn past(seen: u64) {
+        HAPPENED.past(seen).await;
+    }
+
     /// A number that changes whenever something happened to a window.
     pub fn generation() -> u64 {
-        HAPPENED.load(Ordering::Relaxed)
+        HAPPENED.count()
     }
 }
 
@@ -482,7 +489,7 @@ unsafe extern "system" fn happened(
     // preconditions.
     let style = unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) } as u32;
     if style & WS_CHILD.0 == 0 {
-        HAPPENED.fetch_add(1, Ordering::Relaxed);
+        HAPPENED.tell();
     }
 }
 
@@ -510,7 +517,7 @@ unsafe extern "system" fn happened_own(
         marks.retain(|mark| mark.hwnd != raw);
     }
     drop(marks);
-    HAPPENED.fetch_add(1, Ordering::Relaxed);
+    HAPPENED.tell();
 }
 
 /// A window of Tessera that is listed among the application windows; see
@@ -599,7 +606,7 @@ impl AppWindow {
         marks.retain(|other| other.hwnd != mark.hwnd && alive(other).as_bool());
         marks.push(mark);
         drop(marks);
-        HAPPENED.fetch_add(1, Ordering::Relaxed);
+        HAPPENED.tell();
     }
 
     /// Whether the window is one of Tessera's that is listed, as those of

@@ -40,12 +40,9 @@ mod looks;
 mod served;
 
 use std::collections::HashSet;
-use std::future::Future as _;
 use std::path::{Path, PathBuf};
-use std::pin::{Pin, pin};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::task::Poll;
 use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::Context as _;
@@ -72,6 +69,7 @@ use crate::platform::{
     display_at, display_frames, light_mode, memory_held, user_locale,
 };
 use crate::theme::Theme;
+use crate::waiting::either;
 use crate::workspaces::Workspaces;
 
 /// How long one step of a fade stays on the screen.
@@ -346,18 +344,6 @@ fn poster_still(
         &adjust.as_video_shows(),
     );
     Some(render_image(still(&fitted, STILL_LONGEST)))
-}
-
-/// Waits for `duration`, or until `poke` gets something or is closed.
-async fn nap(duration: Duration, poke: &async_channel::Receiver<()>, cx: &AsyncApp) {
-    let mut timer = cx.background_executor().timer(duration);
-    let mut poked = pin!(poke.recv());
-    std::future::poll_fn(|context| {
-        let done = Pin::new(&mut timer).poll(context).is_ready()
-            || poked.as_mut().poll(context).is_ready();
-        if done { Poll::Ready(()) } else { Poll::Pending }
-    })
-    .await;
 }
 
 /// A still of what a display shows, where stills are kept.
@@ -666,7 +652,7 @@ impl Wallpaper {
             } else {
                 DISPLAY_CHECK
             };
-            nap(pause, &poked, cx).await;
+            either(cx.background_executor().timer(pause), poked.recv()).await;
         }
     }
 
@@ -938,7 +924,6 @@ impl Wallpaper {
         presence.animate_to(1.);
         loop {
             cx.background_executor().timer(FRAME).await;
-            crate::platform::Pace::quicken();
             let now = presence.value_at(Instant::now()).clamp(0., 1.);
             let now = if presence.is_settled() { 1. } else { now };
             video.advance(now);
@@ -1170,7 +1155,6 @@ impl Wallpaper {
         let mut shown = 0.;
         while shown < 1. {
             cx.background_executor().timer(FRAME).await;
-            crate::platform::Pace::quicken();
             let mut now = presence.value_at(Instant::now()).clamp(shown, 1.);
             if presence.is_settled() {
                 now = 1.;

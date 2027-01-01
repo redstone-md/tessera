@@ -67,6 +67,7 @@ mod time_zones;
 mod tip;
 mod tray_settings;
 mod ui;
+mod waiting;
 mod wallpaper;
 mod window_actions;
 mod window_menu;
@@ -111,7 +112,6 @@ fn main() {
         report!("Tessera runs already");
         return;
     }
-    platform::Pace::keep();
     // Decided before anything is opened; as the shell of the session
     // Tessera finds no taskbar of Explorer to hide.
     let shell = platform::shell_mode();
