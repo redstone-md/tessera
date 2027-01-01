@@ -71,6 +71,10 @@ A registry offers a pack as an `[[icon_pack]]` entry with the manifest and every
 
 [`registry/icon-packs/line`](../registry/icon-packs/line) is a pack to start from: line icons for a few common programs and kinds of files, drawn in the colors of the theme, and a folder in its own colors whose front the theme paints through a mask next to it.
 
+## The packs of this repository
+
+Besides **Line**, the registry offers seven packs of 70 icons each, for about 190 programs and 90 kinds of files: **Tiles**, **Rounds**, **Shade**, **Smoke**, **Duo**, **Neon** and **Stamp**. [`registry/icons/packs.py`](../registry/icons/packs.py) draws them by a rule: `catalog.py` says which symbol and colors a program or a kind of file has, `styles.py` how each pack draws around it. The symbols are those of [Phosphor Icons](https://phosphoricons.com) under the MIT license, whose notice stands in every manifest; no marks of the makers of programs are drawn. A new program is a line in `catalog.py`, a new look a class in `styles.py`.
+
 ## What is not done
 
 - No pack has been tried on a running shell: the lookup, the masks and the drawing of SVG files were tried in tests only, and the sample pack's SVG files with resvg outside Tessera.

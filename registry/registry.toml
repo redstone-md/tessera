@@ -208,12 +208,12 @@ wasm_sha256 = "fd397d0c5a77f4f5c221c2617ed94783c0f634bef3a079f4954b8781ceddabad"
 [[theme]]
 id = "void"
 name = "Void"
-description = "Flat bars without fields behind the widgets, small and quiet, after the desktops of tiling window managers."
-version = "1.1.2"
+description = "A tiling desktop on Void Linux: near black, its greens, square corners and a monospaced font."
+version = "1.2.0"
 file = "themes/void.toml"
-sha256 = "253907e5c6892a491142201952ef0a8e81f42c61b35c2b2d5dbc1b37298850ff"
+sha256 = "62c2a694920753a81f2828033d5c93fb1695c0e65b98ca2177380dd025cd1998"
 preview = "previews/void.jpg"
-preview_sha256 = "9621c6c8e5944bd6148441bc3cef28aa01a1c5bba6a2ec57d0ca0c70fe8ed6a9"
+preview_sha256 = "d65856e05b165afa7c801c40b75376801467bcb5601be8f6a49e69b5f67e61bd"
 
 [[theme]]
 id = "expressive"
@@ -339,9 +339,9 @@ preview_sha256 = "a9a37fc3245005c5ac03b0171605bd8a57bf676f331708f3c3c28c3e194187
 id = "terminal"
 name = "Terminal"
 description = "Phosphor green on black in a monospaced font; for those who live in a shell."
-version = "1.0.1"
+version = "1.1.0"
 file = "themes/terminal.toml"
-sha256 = "e47b596bc341918d010952500f555aefa01d49a196f0dd3ad3ae1bcc74e28e10"
+sha256 = "0f700a3257ee28a6141dfe109e0bd84179b7fa394d08c09d93dce1e24a17b294"
 preview = "previews/terminal.jpg"
 preview_sha256 = "3d8638c0a39fab8288ce1bdd677cc84396469a71d653d42950ddc763055ffe82"
 
@@ -419,41 +419,71 @@ preview_sha256 = "76fc0a7c3efe9b85ca6385cc2090e1b26c7a52b2c795e9160a99638b346873
 id = "macos"
 name = "macOS Light"
 description = "The light look of a Mac: neutral greys, a calm blue and a roomy dock."
-version = "1.0.0"
+version = "1.1.0"
 file = "themes/macos.toml"
-sha256 = "9f710c81a2eb71220a4c18f1b3fdc5354df77cee527ac9cfe49c169a0bfe9c94"
+sha256 = "53b935831721ac8eb354dd2023ce9084f8757eae7404123a9f3026d5238c3e53"
 preview = "previews/macos.jpg"
-preview_sha256 = "2126c09aabe1387e869c95f76ee6f223f166b0c890fc2343ac50db2f0a2f2842"
+preview_sha256 = "0d6d791aeacd00d10346cdfa52e0545c8ec0026f1fba9ece99a02c6bff233a6c"
 
 [[theme]]
 id = "macos-dark"
 name = "macOS Dark"
 description = "The dark look of a Mac: soft charcoal, a bright blue and a roomy dock."
-version = "1.0.0"
+version = "1.1.0"
 file = "themes/macos-dark.toml"
-sha256 = "87e1d225f2541fad2b06e6f22ac53872a182be6f5d1aa68c248ca5f839633529"
+sha256 = "1174221e3a22b022271056c0f9ce883adb35c95ca2c8e29eb7a77ef6f57f4166"
 preview = "previews/macos-dark.jpg"
-preview_sha256 = "92fe5e49b0d944b3418a342518ef49d38d95562636ec807ed308f18a392cec7f"
+preview_sha256 = "6f675f988b093b1c32e8983891529be0918934dad9bfcc5325c14afc55b2e2d8"
 
 [[theme]]
 id = "fluent"
 name = "Fluent Dark"
 description = "At home on Windows 11: slate greys, small corners and a light blue."
-version = "1.0.0"
+version = "1.1.0"
 file = "themes/fluent.toml"
-sha256 = "a4b51d4b774118293c5fb930eee1a5a9bae35067acc1b41fb002ec57a1ae42d6"
+sha256 = "c0495aff15cfa4e67a1e044c0ad9ce9fa9c6badcd2313b021ed5a13a75055b00"
 preview = "previews/fluent.jpg"
-preview_sha256 = "0083b207386fb10d8bb39bdd5517b7643e82afe51fe0c6f50f8e04e9d4113da5"
+preview_sha256 = "caeb375914868e5fd3c36010f848a22d25829c8fad4c94dc11a169c5d9e00799"
 
 [[theme]]
 id = "fluent-light"
 name = "Fluent Light"
 description = "Windows 11 by day: pale grey, white cards and a clear blue."
-version = "1.0.0"
+version = "1.1.0"
 file = "themes/fluent-light.toml"
-sha256 = "1477e39e6d49eeb69194a5bfa29c5a33dc640ae5e3d50b0839d5df56f06c3255"
+sha256 = "15ccb896e2c619821d2c49d719b157b71b2ee84088e9347efea14b69b4a0b15d"
 preview = "previews/fluent-light.jpg"
-preview_sha256 = "3ea61f80e1acc9a868d05323524df9e2e78ca4f6f1b3f909f125b118ef4abded"
+preview_sha256 = "c0ad7d397800e94db178bfaecfc3d2ae403e450975f7ef322991db8aa51f6c2d"
+
+[[theme]]
+id = "adwaita"
+name = "Adwaita"
+description = "The dark look of GNOME: neutral greys, round cards and a clear blue."
+version = "1.0.0"
+file = "themes/adwaita.toml"
+sha256 = "a2884cb46cefd6041f154ebd3423a689c69fb9b7ab95b3906cc710955b8d1282"
+preview = "previews/adwaita.jpg"
+preview_sha256 = "f279caec37367bd789f3ecde2b02e21b3e461a8ab1b9977ff5d9d178a8b67fb6"
+
+[[theme]]
+id = "breeze"
+name = "Breeze"
+description = "The dark look of KDE Plasma: cool charcoal, small corners and a sky blue."
+version = "1.0.0"
+file = "themes/breeze.toml"
+sha256 = "cfa2d39d760ea4b22b9bd62c5cdc7a007cb0c3ab8635bbfc3019c1f0e0821afd"
+preview = "previews/breeze.jpg"
+preview_sha256 = "1e733291be173dc0e32b1744bed9e35e5a1f444a9d5b207af07270b518f50f99"
+
+[[theme]]
+id = "greybird"
+name = "Greybird"
+description = "The dark look of Xfce: plain greys, hardly round and a soft blue."
+version = "1.0.0"
+file = "themes/greybird.toml"
+sha256 = "96162d36817f534e9396fefa5e94f172741818728e715b8fa18521106edb67fa"
+preview = "previews/greybird.jpg"
+preview_sha256 = "9d5d6f8264d72a5cadc0666befb431563704437afae0bffbfa65a63026fe69b5"
 
 [[theme]]
 id = "fjord"
@@ -571,6 +601,580 @@ files = [
 preview = "icon-packs/line.png"
 preview_sha256 = "095dc3de5cd59768fea7ca5ec195be60ce77ca8bc038ddfc209638a653f5d316"
 
+[[icon_pack]]
+id = "tiles"
+name = "Tiles"
+description = "White symbols on rounded squares lit from above; at home in a dock."
+version = "1.0.0"
+manifest = "icon-packs/tiles/icon-pack.toml"
+manifest_sha256 = "ad8d55461c4df23c3d7021dcc1e94b40e19df54819f12fcb8bf1962b0e81f812"
+files = [
+    { path = "apps/archive.svg", sha256 = "fa2abfd9bee71d07ce6f41beb4d0f9fdf4bc659b8c39def8983566527b568bb0" },
+    { path = "apps/assistant.svg", sha256 = "b7092e66013febdc051b3f41400c7ccac763f5ce820e8874c1c5492b3df662c5" },
+    { path = "apps/audio-editor.svg", sha256 = "32cd83331f37d4ed5593b1ac8dd3a22c8c3bf1a50f0b9c866334533c580541fe" },
+    { path = "apps/blocks.svg", sha256 = "b36a114dddffff2bb044f5d8e0ddab6b975443600a315c7c3905aca6e10d2a88" },
+    { path = "apps/broadcast.svg", sha256 = "4ff782519c47024b68a7481d6e647f8f463a6bc5b9ff1851ab68797e6320a71e" },
+    { path = "apps/browser.svg", sha256 = "b53b6c3f6296e374937249a7845d5162017fda54f859d6d873b325ab6928737e" },
+    { path = "apps/calculator.svg", sha256 = "87c6cfde7f2d41237ca5672691eda9d6d788a73af1674aab14afc613aded6ec1" },
+    { path = "apps/calendar.svg", sha256 = "61b06a755b9770c632b4f060891c4f2da111967f871e7fb4ef7f474326201f22" },
+    { path = "apps/camera.svg", sha256 = "b2f449b558491b4a7c3e1d9e666d71a5106c63cd0c91ab2e47b83e6ef8a0b472" },
+    { path = "apps/chat.svg", sha256 = "3f19df963830843f892ec22473e6976f67db029c6a99ed96fd7d985018810536" },
+    { path = "apps/clock.svg", sha256 = "a6ace6970468b09e89f640a8ed5740de41e62b079e2f17dc9857892a445373e6" },
+    { path = "apps/cloud.svg", sha256 = "918e5772adbca75bfcefa5e334ffbb620d10d07ce35e39d7602f849039828e05" },
+    { path = "apps/code.svg", sha256 = "6dcfc80d23a24306598716b26ed4006980e570c6efada803ca45663ba6815b14" },
+    { path = "apps/containers.svg", sha256 = "bf14606639d0c0f9a7919e576cd4aca6412b8986331c16f53d600652692c7514" },
+    { path = "apps/database.svg", sha256 = "15019801c22f468d766c540f69ec869d032275d1a9b0d4369a66ef0bea56360f" },
+    { path = "apps/downloads.svg", sha256 = "3d803b92b8c658d01d5b65ac5b89e2363a6b8e680342776d7cec43bc9de6cbc5" },
+    { path = "apps/drawing.svg", sha256 = "ff5489b26b6ce186781919027a22c05e2f0d841a9ede924281baf68b6f1244df" },
+    { path = "apps/files.svg", sha256 = "7f8bdb221bd0a55f320f2dc29a0acfd06b47f40b1f50b191a4b4fdb605ca2f20" },
+    { path = "apps/film.svg", sha256 = "2b22d30f16c9b12e89bdaf09071fc40f52ae381a7914033c300840fc533f037f" },
+    { path = "apps/fox-browser.svg", sha256 = "58855aed81cc360f0a9bfad1720051f9d7a330fd319fa5bbecc0eeda82d3cbb9" },
+    { path = "apps/games.svg", sha256 = "7cd8946f473f4c5bbaa6d84c29430ccf965dfa9a830c791972a431a46a6e5ee2" },
+    { path = "apps/git.svg", sha256 = "d13aa2926427acb85def3a6b26d59d51404a686a65e87a5a7ba08d0e55f848b9" },
+    { path = "apps/image-editor.svg", sha256 = "eca7c4e428ffe3a751f133775c43f8989abced4603d8304bebbc1165310362ba" },
+    { path = "apps/machines.svg", sha256 = "a0309e7bc6d8cf60f38e36c7ea1a08ac1c2717327bfe27b2e795fbc32e037ef9" },
+    { path = "apps/mail.svg", sha256 = "d3a66f272035451dd866d573ca26233af07a839b70351a66f526ef055cd7cdee" },
+    { path = "apps/maps.svg", sha256 = "133b2446688694637ca8ab0d414b2a297e8df6c0515b7b9d6918be284de2d5b9" },
+    { path = "apps/meeting.svg", sha256 = "ef500ffbb48a057f26905afd759a6495be307248aae273cce1577fc42aafd348" },
+    { path = "apps/messenger.svg", sha256 = "7c3f262bc3c65f9e8d83a9417ee18530695eab8341db8c68d4b7b96defb1bea6" },
+    { path = "apps/modeling.svg", sha256 = "c8d1a5a925527830be998e799aba23071d76272cb6cc24518c4970a508710de2" },
+    { path = "apps/monitor.svg", sha256 = "d60b1a6add6f6ba804547dcdf1b25e8cc9c652bbb21e64c35be03d0d41398de3" },
+    { path = "apps/music.svg", sha256 = "c4866998b7122dfaa8552c1047f9890a53a1e6dce9b0497e5c6d8af6b5cc740f" },
+    { path = "apps/notes.svg", sha256 = "cc338cc8d4e0d360b301d10a17588f34ddae86832f009802491445d9fb285b8a" },
+    { path = "apps/paint.svg", sha256 = "c131917e61f0b912c0f543583bf36b129ef2a915d397812daea1178c9a7de14a" },
+    { path = "apps/passwords.svg", sha256 = "eff6e34a38256ae8850895b889e7106a49db84c052448bd1f040a587130a3a20" },
+    { path = "apps/phone-chat.svg", sha256 = "3cb92a5e55cc1da989216f6d50f79d08b65d68c759ed6f03f47ae3365c4d3a7b" },
+    { path = "apps/photos.svg", sha256 = "6fbb6dcb31d0f4f853c380c4ae366468d16bb4e9b0948eff40481d31ee8eacaf" },
+    { path = "apps/player.svg", sha256 = "3d4d5fc088f4e1527494cab7e4d304a79215690b55a5734a7477b4a7dd3ede59" },
+    { path = "apps/reader.svg", sha256 = "da3f752848bb17af7b4d16fec56075eb5ddf3cb82c792b21671919ab8ac6d8a9" },
+    { path = "apps/recorder.svg", sha256 = "771fc1fef4b9119788b3c9a5ee1f2916d45a5f7604e8ac5251b2f57822cd52dc" },
+    { path = "apps/registry.svg", sha256 = "2401ee18dc390a12dfb3197550dae5dbf4ba0ef8f1526a1da35dafa939fdbc79" },
+    { path = "apps/security.svg", sha256 = "873ceaaaa0a172de2e1500b828347b3fb89b1c2a57866870791b1582bfe796bb" },
+    { path = "apps/settings.svg", sha256 = "97bd93caab6e378b64c32c39ea97fbc833dd42362e78225615b9b3721b17a4a3" },
+    { path = "apps/sheets.svg", sha256 = "ff9dcab0bf29af0ebbc093c7e8442034bb7702200a6e0f2ca750d4303e562f36" },
+    { path = "apps/slides.svg", sha256 = "d87b938468a9835b0f5a09e24fbd06609db227a364b3442fa9613a99eb0552e2" },
+    { path = "apps/snip.svg", sha256 = "b90599d1d7f1c28d97b08e51905db54a31c18aede23875ce325edb7ca024623f" },
+    { path = "apps/store.svg", sha256 = "86e208dcf624e40863f893e708787da2e3015beff50d14314b6914fe30108b1c" },
+    { path = "apps/studio.svg", sha256 = "48ba1ae39bc642c710d6ad042ad3538c8734bc05fb3de066cd5ebb8b62bedfbc" },
+    { path = "apps/tasks.svg", sha256 = "c8c5ed5571319c8d21f2435798122e46a119f78641775e71395db221d031758d" },
+    { path = "apps/terminal.svg", sha256 = "f7219314887850fbf3ef307f1dae56dc093a1ff300eb1ef807f7f82a8bc8d824" },
+    { path = "apps/translate.svg", sha256 = "ebc7ce07add460df0e3f35d2613663d6ce61b2a16191e1fa65aa86c68e497bd2" },
+    { path = "apps/weather.svg", sha256 = "e048c8ec6bb1ff9f62647f0e9ee36099882c7684aecdf3827c8b21766505efc4" },
+    { path = "apps/writer.svg", sha256 = "674c15304ef49a2142cef50e88a776abe3273f0117b8615b7b1d30ae178c6d14" },
+    { path = "files/archive.svg", sha256 = "fd34d4fe380f63a95be8e9a8b3091261c430596cf70d7eb7545cfc7c4c0e2031" },
+    { path = "files/code.svg", sha256 = "ddff8f1e159db344758361e70c3aff7f79bd611e750aec36712dc7c15edb60bb" },
+    { path = "files/disk.svg", sha256 = "87c49c8bbc9e0b7359c5494f2359b7c73ce378d09a7b27da8d4d75e42a9c00a8" },
+    { path = "files/document.svg", sha256 = "5e57e4b73bb955bb5007a22efcb6d371e731e8c0b5f36f7f19e7b1c642aae180" },
+    { path = "files/drive.svg", sha256 = "c2263065e057237fc4b88c65595fa4665320bf83f5f9e0863b8ecec569e00ea9" },
+    { path = "files/folder.svg", sha256 = "2d5c6edba44ba6cf1523308ada4a82594bb0ec30bb154843f00f6c136ec7613f" },
+    { path = "files/font.svg", sha256 = "c39fe3983fe36a6959c46b758be2526c89549fad757dfbb6f2df6af4a7944941" },
+    { path = "files/markdown.svg", sha256 = "974dc9ba75907c300e50fdc70bd486c20339ef5a776fea1c9eb88b50800b64da" },
+    { path = "files/music.svg", sha256 = "9e76d2d0d911821e3cb7d406757b95aa0294b6121338e0902a4bd2a5663b7238" },
+    { path = "files/pdf.svg", sha256 = "cd5a3e68de250f9624781b4d85c7939b36a602ac7b841b071802b293943fc68f" },
+    { path = "files/picture.svg", sha256 = "b1aeda8d4b1e7f69ffb1009523ca227f5476975ef2b274a8eb92836eb1ccc0b7" },
+    { path = "files/recycle-bin-empty.svg", sha256 = "3dd8c1490f228268479bbc8aa271859a15210862fd65084028deff941d8e055d" },
+    { path = "files/recycle-bin-full.svg", sha256 = "c7df04e4269a95716e6e1960aa1e32b531e05eee6a40fdfce939bfe0883edfdd" },
+    { path = "files/setup.svg", sha256 = "4d39c67c17069e1efd2be989c5a866bc27ceb9bd6dca959001bb74c582e70941" },
+    { path = "files/sheet.svg", sha256 = "f3946dc98030e23b8094c10cddc281c68ba5a1b66547422ead58ac89c3820509" },
+    { path = "files/slides.svg", sha256 = "5d3dd348f31720dc00ffd321fa9357ed2c1e72c0bda0ef0afd47e8c10f8a9192" },
+    { path = "files/text.svg", sha256 = "7c8105b3c84919e585feab9bf5963af0d3997e5415f9b9ab11c5323c8cb38263" },
+    { path = "files/video.svg", sha256 = "434f7161be3920a8a622c8a5934a5e8420811194535e4dcc96a36aeade8db5bc" },
+]
+preview = "icon-packs/tiles.png"
+preview_sha256 = "476a29ef89216e8f2e739bd4acd6e597bd11ce7016f0e527360a8d8c3b27851c"
+
+[[icon_pack]]
+id = "rounds"
+name = "Rounds"
+description = "Deep symbols on pale circles, soft and light."
+version = "1.0.0"
+manifest = "icon-packs/rounds/icon-pack.toml"
+manifest_sha256 = "dda67704cd37e92d8660fc25bf4c1fc2c29e05ddb2e11003e035af87a761aa11"
+files = [
+    { path = "apps/archive.svg", sha256 = "e792ca0573ff39a24921fa949003522e7bff8abf95b91a4c4b9e32a4276cdcd9" },
+    { path = "apps/assistant.svg", sha256 = "669d28918ae05353d8cc72e775d3101bb05ff5bf629542413ec886ae18f2b60d" },
+    { path = "apps/audio-editor.svg", sha256 = "45fe7aeac59b3f5d1e6adf3129f52d916870d98adb977dc396f4bc42c8d6a74a" },
+    { path = "apps/blocks.svg", sha256 = "408516b5f297ab8b7629409442b9640c6057d1a11aeae6d18b3022ee2e4e41fa" },
+    { path = "apps/broadcast.svg", sha256 = "d4a1eb1b70cbb6165b0544a2138266275c829ffdeea0b877e099b9beca20c38d" },
+    { path = "apps/browser.svg", sha256 = "77eccc4c361e23d82a70523b3aee4fe54b0b6e98fe1b64d811c40d683f57d49d" },
+    { path = "apps/calculator.svg", sha256 = "a0708ae1535b6ca40fa0731c165578e4c503c639cde37dfc78c4b04893e2f89c" },
+    { path = "apps/calendar.svg", sha256 = "128131aeecad245fb1058c5b261d69570e681aa2335bdc56e516f193cb845b66" },
+    { path = "apps/camera.svg", sha256 = "4dd8d5d98aa8e9f987669243f073fbee1f31526b49fba19f0bd15372f8858f82" },
+    { path = "apps/chat.svg", sha256 = "d423928baef66d0dbd915cee813a81b593cc05afafe6ed74f82f49704d1ff531" },
+    { path = "apps/clock.svg", sha256 = "c264efb6d1f4546a06b1db220ab0d86538cc68aa75199d2382ba87aff18e3ac5" },
+    { path = "apps/cloud.svg", sha256 = "ca79bf7db5a273b46ce3f0489d122567f3ddb8f57ace166564de65d3cc6513a6" },
+    { path = "apps/code.svg", sha256 = "a6e5a9e8cd93c72ccd7527e1cc076461f0067f1de02e9b1031d8fcc422d169b1" },
+    { path = "apps/containers.svg", sha256 = "2d4dbfc8b239ca5f19483567923ad058611d7ccd867b6a480cb559b7a79ab12d" },
+    { path = "apps/database.svg", sha256 = "53632c8929aa7d6715b20eaa40e24947858d4c1bb4fddc60db35b3bfff8ccf75" },
+    { path = "apps/downloads.svg", sha256 = "3efff323fb823c92ba5e61b6d7225ba7c7e4efe7ec13670a801901c6ee80fd32" },
+    { path = "apps/drawing.svg", sha256 = "e8ae46b678a533b5480296a613882458c7b4d30cd475bafdc425b4e49f703ef5" },
+    { path = "apps/files.svg", sha256 = "65050f83519b6a889adb081e8623a16fe0a2cf2c595a3166fbd3d820cb1e1c8c" },
+    { path = "apps/film.svg", sha256 = "ad28cd23beed7a4be8a7e9f6ba79a9e2ffe5de2f0b8b0a5e3cfea3d80643132c" },
+    { path = "apps/fox-browser.svg", sha256 = "95cb84f550fea4eede72a259994371a8199fc184f4c1b9a4220a795e6ef44ae0" },
+    { path = "apps/games.svg", sha256 = "8c1242e8f5587ca777fad202ec9d6d7d3f7daf03364690d3ee95d38f56bfa27c" },
+    { path = "apps/git.svg", sha256 = "2f0e269fa2e54344280969327b8e90cb92187e5d0553749ca85ea9dd00cc4e4c" },
+    { path = "apps/image-editor.svg", sha256 = "ceec3fa8394b35d457ee09d93efe822905cb98cdd6f338c35f46dd948486071c" },
+    { path = "apps/machines.svg", sha256 = "1edd82e41b0c50732a715c112d184617b209d8a2c30f44b9abe3ea34e9fe3b8b" },
+    { path = "apps/mail.svg", sha256 = "97ce9e2dd9efd6de08576a2f6b57a10456378542f92519cf867f4087530d9a3e" },
+    { path = "apps/maps.svg", sha256 = "f05096e849f07dfda1c34c8463f11c60064927a2424bcf08fa48f46056de86ac" },
+    { path = "apps/meeting.svg", sha256 = "d7589fea94ef266bfacd119b7a18a174a01c2369324e6d34d82b9d3ae861476d" },
+    { path = "apps/messenger.svg", sha256 = "52497b1c60c79b9f2eb9ee14251ec0325d271a06077fd437fe0f844c345b6bf9" },
+    { path = "apps/modeling.svg", sha256 = "fe06cfe743108f4f7dc4632c8b9f1a62ca023f5757e7d228bca4ad1f4beade04" },
+    { path = "apps/monitor.svg", sha256 = "b01a1a93349f963dfdc379480e4b4793f707fd6515afe027efd10a7435f510a3" },
+    { path = "apps/music.svg", sha256 = "453a12775168d6be2e7a19dbf581c292d7f3a16aba1f462c8ae9e32b26003463" },
+    { path = "apps/notes.svg", sha256 = "5f27e26d14c92723a1387f7371caaa9e65b33a2f718d0a8c905f2d35f4c5f938" },
+    { path = "apps/paint.svg", sha256 = "107594010e640ceade8a332e353a25aaa1522184b84ff1777f292f03a4c5400c" },
+    { path = "apps/passwords.svg", sha256 = "831bab1a2eeddd4b7f6fe1099b821ebebdc22eac5dfa1b56839174f7f3bd2d62" },
+    { path = "apps/phone-chat.svg", sha256 = "0035a6169fc620355ab494057f20cad2b43b9400e2a1b955c71c6f8f1cd8e2dc" },
+    { path = "apps/photos.svg", sha256 = "42a41e9a120a04652e5f515a2b23def1cb052fcb27fbfe18917a70a896116b07" },
+    { path = "apps/player.svg", sha256 = "40c79ca9c2a34bc91c84732d8c5349dd779ce6b901d2e874acc7a908a224f303" },
+    { path = "apps/reader.svg", sha256 = "23ec42f9310c464ff10f651784b15524a2144fd9bb2a3f34f4f3c56ed5aefe86" },
+    { path = "apps/recorder.svg", sha256 = "4bc7a0a694680ad67152a2c772381cb9734dc2ceefccf0b0ff4edd36599b9336" },
+    { path = "apps/registry.svg", sha256 = "4ca61c3e1e507aff4aa1131f82a8a32ea73b31055e24415fd3e3cd01928231ae" },
+    { path = "apps/security.svg", sha256 = "213c01e4bac348b3a86ecd340d3940d2bfa012b861452ff14bfda0ddfc953488" },
+    { path = "apps/settings.svg", sha256 = "70611ac273f3e109688bd9a9d9efb0aaaa6dbd2db649e7d627dc42a5cf42a3f6" },
+    { path = "apps/sheets.svg", sha256 = "7c3f8c7377463ae8c83fee6920caccb9cc315ff8f8859269785f5a67bef12d42" },
+    { path = "apps/slides.svg", sha256 = "72bea49494597e2162d2098688c15145bb73ebda9c14d27636858b97ecdad7bd" },
+    { path = "apps/snip.svg", sha256 = "abdbb47ee6f00ee2e6188f2114277b89c733f30714e9188ec212acda75e5b6c7" },
+    { path = "apps/store.svg", sha256 = "5b7a6ca4b41126f353811e6366a4869f5f089e2369023448fe35c161c2a5a5e9" },
+    { path = "apps/studio.svg", sha256 = "6f7e3e698f287e5f5498b77f31e4e3e6a7e975010652a93c4b7892c163f791ad" },
+    { path = "apps/tasks.svg", sha256 = "a253fbbdf7725fd6d5e12eebbe9689d21f4f9c50be557306c5eb681d945c8095" },
+    { path = "apps/terminal.svg", sha256 = "72d15b9991e930c71b5669b9972c68cafd2c3cd7e22ca1c261656e639eaf11ae" },
+    { path = "apps/translate.svg", sha256 = "22dfaffdfa8a5942504e3b936e92676857265c1e84887436a93308b72d48e5e2" },
+    { path = "apps/weather.svg", sha256 = "b8d88405d366a0fb9944aaeabcfdd17a6a012b4eb8175713485a95433d7f044c" },
+    { path = "apps/writer.svg", sha256 = "c1f7e44a3ad6f84007c223059265c9a0a0ec3c4b40450eaca97824ea262c1a11" },
+    { path = "files/archive.svg", sha256 = "fd34d4fe380f63a95be8e9a8b3091261c430596cf70d7eb7545cfc7c4c0e2031" },
+    { path = "files/code.svg", sha256 = "ddff8f1e159db344758361e70c3aff7f79bd611e750aec36712dc7c15edb60bb" },
+    { path = "files/disk.svg", sha256 = "87c49c8bbc9e0b7359c5494f2359b7c73ce378d09a7b27da8d4d75e42a9c00a8" },
+    { path = "files/document.svg", sha256 = "5e57e4b73bb955bb5007a22efcb6d371e731e8c0b5f36f7f19e7b1c642aae180" },
+    { path = "files/drive.svg", sha256 = "817d4c362e9ebd5f85a2dfb36035d481411a1d508fe945ca6db02b175f400017" },
+    { path = "files/folder.svg", sha256 = "2d5c6edba44ba6cf1523308ada4a82594bb0ec30bb154843f00f6c136ec7613f" },
+    { path = "files/font.svg", sha256 = "c39fe3983fe36a6959c46b758be2526c89549fad757dfbb6f2df6af4a7944941" },
+    { path = "files/markdown.svg", sha256 = "974dc9ba75907c300e50fdc70bd486c20339ef5a776fea1c9eb88b50800b64da" },
+    { path = "files/music.svg", sha256 = "9e76d2d0d911821e3cb7d406757b95aa0294b6121338e0902a4bd2a5663b7238" },
+    { path = "files/pdf.svg", sha256 = "cd5a3e68de250f9624781b4d85c7939b36a602ac7b841b071802b293943fc68f" },
+    { path = "files/picture.svg", sha256 = "b1aeda8d4b1e7f69ffb1009523ca227f5476975ef2b274a8eb92836eb1ccc0b7" },
+    { path = "files/recycle-bin-empty.svg", sha256 = "0e944e80b14ba30d9e8c8317b93218b4fa1b5c4f21023c4be1daba3008af0ae4" },
+    { path = "files/recycle-bin-full.svg", sha256 = "458b004111fae3c311d14311b80705d4deb02fb948bba03a6f14f4a4a41c0e90" },
+    { path = "files/setup.svg", sha256 = "4d39c67c17069e1efd2be989c5a866bc27ceb9bd6dca959001bb74c582e70941" },
+    { path = "files/sheet.svg", sha256 = "f3946dc98030e23b8094c10cddc281c68ba5a1b66547422ead58ac89c3820509" },
+    { path = "files/slides.svg", sha256 = "5d3dd348f31720dc00ffd321fa9357ed2c1e72c0bda0ef0afd47e8c10f8a9192" },
+    { path = "files/text.svg", sha256 = "7c8105b3c84919e585feab9bf5963af0d3997e5415f9b9ab11c5323c8cb38263" },
+    { path = "files/video.svg", sha256 = "434f7161be3920a8a622c8a5934a5e8420811194535e4dcc96a36aeade8db5bc" },
+]
+preview = "icon-packs/rounds.png"
+preview_sha256 = "d857ab78b86b5325a00a657010b5c0d4f38be7f09f67b488c5c9e7c90f631c66"
+
+[[icon_pack]]
+id = "shade"
+name = "Shade"
+description = "Flat squares with long shadows, for a panel of bright programs."
+version = "1.0.0"
+manifest = "icon-packs/shade/icon-pack.toml"
+manifest_sha256 = "640350961268e18c50a9c7e913847fbab93be72e95e4b41d646db4d6c1ae5e74"
+files = [
+    { path = "apps/archive.svg", sha256 = "7f0f067cbb41af4472612ba380af37a8c71cd533a4e1f32cacf79857dce4c19d" },
+    { path = "apps/assistant.svg", sha256 = "df31409c5fe147e5225acc68985a86765c1f41954541c0a5477f76980b7f7bd8" },
+    { path = "apps/audio-editor.svg", sha256 = "6a281c35e4b6cc7b55cfb60800ac5ef84484051e056cf112dd36d6845b1e7f0f" },
+    { path = "apps/blocks.svg", sha256 = "173ebe4b97458f36c72362ffbdca4743120083313338842a00a3ceb4e230f598" },
+    { path = "apps/broadcast.svg", sha256 = "9eb37d3d88180e3ef48585e5c14925d358a75f059d221acd481c7d90451c3750" },
+    { path = "apps/browser.svg", sha256 = "b9d5130f2911756543f5f4dc03cb854609db0ac61c9c7441418e1aab7c22ed4c" },
+    { path = "apps/calculator.svg", sha256 = "40e4afc703cd227a7b2110a67f4ba262ad10d5f730846772334692cdef66cfaf" },
+    { path = "apps/calendar.svg", sha256 = "4d7eefd69083fa4840af2962e38c16296d2370aa775f88e0914fab1d8306230b" },
+    { path = "apps/camera.svg", sha256 = "374a64c737871fe089bad85c2aebed187c5ffa22b64b67ef042c3a091242e668" },
+    { path = "apps/chat.svg", sha256 = "0c21c00abea02c93987860866f8cd661a3cee0ad0ddc853d3c361a84b7483fa4" },
+    { path = "apps/clock.svg", sha256 = "c14a78249001d5f7d3c3ef19991bd9fbcd7438c57d05248881d24f53c07e5feb" },
+    { path = "apps/cloud.svg", sha256 = "e216ae256bfd79c17bdff15e3c277a9166868b71501cea31a9eaaf899a449c9b" },
+    { path = "apps/code.svg", sha256 = "df67f27f252af0f5ad4f06dd2b3ee1385450f830af0e5df70dbd0f4a62b27efa" },
+    { path = "apps/containers.svg", sha256 = "3446ba88e02d8616a0fb960578d9ce7360d87e7371f68d044e9d1818c87f8e07" },
+    { path = "apps/database.svg", sha256 = "2e7055121544a88efd58a400214d6663e564a98ce58beaadcf2a535ee038c8aa" },
+    { path = "apps/downloads.svg", sha256 = "b9b621bb8364f7d20ee30fef14f1ca93252720b45ffb21f99f0dd47f41b5ee92" },
+    { path = "apps/drawing.svg", sha256 = "e4ddd6922e6533a61c2f8356b9d73e50d731c8e2cdd04a3d87fdb8531e6823e6" },
+    { path = "apps/files.svg", sha256 = "55978e408b67edf81c522d14a901e4c7b98e20480165ff686391078ca5f79ac9" },
+    { path = "apps/film.svg", sha256 = "4b77c2c1d639080c548b7ea01eff37278ac7084edbd350c6ba36da82f755985e" },
+    { path = "apps/fox-browser.svg", sha256 = "42478fc1a6b98c46faf00291a85d07c819544aaebe4a311efcb776810ca12bc7" },
+    { path = "apps/games.svg", sha256 = "9a37ef484d712048e5a5ce814d09994c6f2ab61a52c396f2079baeea139a5f98" },
+    { path = "apps/git.svg", sha256 = "c038651f11c188bb674e263cfb1eccf1c578a07ab50bce5a33838f69173c83ae" },
+    { path = "apps/image-editor.svg", sha256 = "5ba1d95959715b7f1edf8eb9c716b342f2722e537d5f742d856ca73a523e5eb8" },
+    { path = "apps/machines.svg", sha256 = "2470876127b1a20c6818c3aeaeac95143580dc13c14243f82bec50ad99043ed3" },
+    { path = "apps/mail.svg", sha256 = "179a8f9529fac12450ab3842bf7056d06023abbca40dd43bcd5836287e9aa074" },
+    { path = "apps/maps.svg", sha256 = "6546376ae0c14aa871645bb7a5891f3b0ec392d2d21032bd37291b077828cacd" },
+    { path = "apps/meeting.svg", sha256 = "dee9eff9a9d65059567bfe81a0df69d414f2c7f472ac594125ec6b54ecb35a5b" },
+    { path = "apps/messenger.svg", sha256 = "21a5d5363d11147e134a42548c00bbf4b8732c1dd4342019e4d217a3d0108c07" },
+    { path = "apps/modeling.svg", sha256 = "a94bd21d416b44eb4f2d3f68efa1fa3d22747a878aaef5adea339fcc03307685" },
+    { path = "apps/monitor.svg", sha256 = "efcfa5528ef726cdf82539cea19384cc9ce242bf87674a6b135748a9f7780ab9" },
+    { path = "apps/music.svg", sha256 = "26416da42d3b2379e2299e0a227e02b173d819010c7e8fe444b9a60774d25cf0" },
+    { path = "apps/notes.svg", sha256 = "8b97a2fe00c6f87a1d7b0355769c4593865d0ff24854a5d5e2107cea9ecb84c2" },
+    { path = "apps/paint.svg", sha256 = "31e34cf750df6e7a398e64d145be45184e77fb1b9c0a9f45cc433f27b8092527" },
+    { path = "apps/passwords.svg", sha256 = "c6d1b2899331e776d8f0d959edd99a804443b051e7cc698e9d9b4ce412e5fa96" },
+    { path = "apps/phone-chat.svg", sha256 = "2da37f4c3be01eb1fc97fb1a09ebf1243081309607fcf016927da5bc8890653b" },
+    { path = "apps/photos.svg", sha256 = "7e211fa8886d7ddd845eb5da3f1d70f88479e89e1db0c40f779ae17da403e657" },
+    { path = "apps/player.svg", sha256 = "bfac0afacb3305da14d7242d594004001f8a9ec508996b3ee35e0625fb5253b1" },
+    { path = "apps/reader.svg", sha256 = "dd8e46c8fbef02ad99ab9e235377ab21b5e942149165dbefd8a1f4ea89ff61b0" },
+    { path = "apps/recorder.svg", sha256 = "ea592ca8106041a7cfc9c6dc7218d639f127684b9031cbd251af098b6eede698" },
+    { path = "apps/registry.svg", sha256 = "4c18d58b53518416b5ee82da9aceb75a6bdb4985562152bd49ddb12011b12481" },
+    { path = "apps/security.svg", sha256 = "6d15b4b9329da4d38c9f0dc5dc1c3be1bc0f9db6f32737ad5c06375f3da3715a" },
+    { path = "apps/settings.svg", sha256 = "836986a9fc58c103d291a87afb6a2a3d1c8bc7a9f4e6b16bb9847751072d87ad" },
+    { path = "apps/sheets.svg", sha256 = "54ed60932b4e2e858bc9517c51f1bb01cd7407b99b562c1f22e504e2da303f9d" },
+    { path = "apps/slides.svg", sha256 = "6e48ef4ec136fcf4556997cd1cb2883e2644b655a8d43871bade7b9a7af136c3" },
+    { path = "apps/snip.svg", sha256 = "6f361ac00cfe76b778be3667b66e1e733f6338f8db4678ef4a09e142ad38160a" },
+    { path = "apps/store.svg", sha256 = "5b35602b943feaa87f9e8b3107c9b0ff1b7a951c192fe68fcdc546bfa27d1ecb" },
+    { path = "apps/studio.svg", sha256 = "079f682bb89409547274b903c3ea06c83c9a496fbcb6eee1ce2d5033afb532ff" },
+    { path = "apps/tasks.svg", sha256 = "2be93b5459ddf2825ac2f52e2c82083ea961178891b2064b570266408208e697" },
+    { path = "apps/terminal.svg", sha256 = "385316c3252ce34a647a28af11368db861f7dd239d55a2531ed94fe8fd9b2733" },
+    { path = "apps/translate.svg", sha256 = "b69fd15b140748a54e837f186b41d334e4f08b7e46112143a15c3b26837e7115" },
+    { path = "apps/weather.svg", sha256 = "a1ba91979a5407441907b0a3f0aae36134e5d57fd167c4aa308b838d30d870d7" },
+    { path = "apps/writer.svg", sha256 = "68adb8de96e8842baf07c12ae01da150f7fa9a55b40d37657e0f9afb505e800f" },
+    { path = "files/archive.svg", sha256 = "fd34d4fe380f63a95be8e9a8b3091261c430596cf70d7eb7545cfc7c4c0e2031" },
+    { path = "files/code.svg", sha256 = "ddff8f1e159db344758361e70c3aff7f79bd611e750aec36712dc7c15edb60bb" },
+    { path = "files/disk.svg", sha256 = "87c49c8bbc9e0b7359c5494f2359b7c73ce378d09a7b27da8d4d75e42a9c00a8" },
+    { path = "files/document.svg", sha256 = "5e57e4b73bb955bb5007a22efcb6d371e731e8c0b5f36f7f19e7b1c642aae180" },
+    { path = "files/drive.svg", sha256 = "dbcbff98b6ae9d85085b2fedefafc4bc9058cded7a74504bdc858262b5072f77" },
+    { path = "files/folder.svg", sha256 = "2d5c6edba44ba6cf1523308ada4a82594bb0ec30bb154843f00f6c136ec7613f" },
+    { path = "files/font.svg", sha256 = "c39fe3983fe36a6959c46b758be2526c89549fad757dfbb6f2df6af4a7944941" },
+    { path = "files/markdown.svg", sha256 = "974dc9ba75907c300e50fdc70bd486c20339ef5a776fea1c9eb88b50800b64da" },
+    { path = "files/music.svg", sha256 = "9e76d2d0d911821e3cb7d406757b95aa0294b6121338e0902a4bd2a5663b7238" },
+    { path = "files/pdf.svg", sha256 = "cd5a3e68de250f9624781b4d85c7939b36a602ac7b841b071802b293943fc68f" },
+    { path = "files/picture.svg", sha256 = "b1aeda8d4b1e7f69ffb1009523ca227f5476975ef2b274a8eb92836eb1ccc0b7" },
+    { path = "files/recycle-bin-empty.svg", sha256 = "670ce2bce1556b0a5f35ca10cae6ea2e08a824cb557308824be0020b4cfe6bf0" },
+    { path = "files/recycle-bin-full.svg", sha256 = "615ac8e4435bd547197ba09522c2a5708585dd2568a8d7235b0edd77c18a1ae7" },
+    { path = "files/setup.svg", sha256 = "4d39c67c17069e1efd2be989c5a866bc27ceb9bd6dca959001bb74c582e70941" },
+    { path = "files/sheet.svg", sha256 = "f3946dc98030e23b8094c10cddc281c68ba5a1b66547422ead58ac89c3820509" },
+    { path = "files/slides.svg", sha256 = "5d3dd348f31720dc00ffd321fa9357ed2c1e72c0bda0ef0afd47e8c10f8a9192" },
+    { path = "files/text.svg", sha256 = "7c8105b3c84919e585feab9bf5963af0d3997e5415f9b9ab11c5323c8cb38263" },
+    { path = "files/video.svg", sha256 = "434f7161be3920a8a622c8a5934a5e8420811194535e4dcc96a36aeade8db5bc" },
+]
+preview = "icon-packs/shade.png"
+preview_sha256 = "a4f8dcc7e0019a83c1cf953d7b8527ea0c4af023ff189d78b6d62907c2bbb169"
+
+[[icon_pack]]
+id = "smoke"
+name = "Smoke"
+description = "Colored symbols on plates of dark glass."
+version = "1.0.0"
+manifest = "icon-packs/smoke/icon-pack.toml"
+manifest_sha256 = "9545d71d20f8a187481dba1a5603b704196f3f85e3a4c92243cdd9d7f61f95f9"
+files = [
+    { path = "apps/archive.svg", sha256 = "a789d32ffc00f6b14727171a6698e0172cfe1cc822d5dda72e47d80f9b56c663" },
+    { path = "apps/assistant.svg", sha256 = "3788eb22b91ad8a4857deade3af9b873c1dc03813c219418989c8a609cda2fd0" },
+    { path = "apps/audio-editor.svg", sha256 = "95db4629cb5796d9394b07ebb50b75ba913847217a73c885a1dba21df5964dc2" },
+    { path = "apps/blocks.svg", sha256 = "6af7fdf3103d989e71d610bfe245fcc7a45492bdeeb6c8cb127f2376cebed255" },
+    { path = "apps/broadcast.svg", sha256 = "310760bdfe02bdf2cef6cc79c40cc37f96866c2bf51495350753173f5f3c3088" },
+    { path = "apps/browser.svg", sha256 = "99828cf6aea14db056ea58ac6a7ee29f5f3ddf824f7c28a54aec29f5c303daff" },
+    { path = "apps/calculator.svg", sha256 = "7419080d49d83d3ec9d25814a80b4b1dc2dfb5bbba48fd819cdbf9e85d65d365" },
+    { path = "apps/calendar.svg", sha256 = "50aa40541f15ece1b8aafb641c75e6c896f8732c0ca1c58b8aa8012c30927121" },
+    { path = "apps/camera.svg", sha256 = "5e38e4ba5440e0a565bf302cd86a57448a938aea58916f404f490b88291a3d7a" },
+    { path = "apps/chat.svg", sha256 = "70f1888b8ffceeda1b9ab2e06e3663baaaaf9dc7de56170148baf06dc2a27b19" },
+    { path = "apps/clock.svg", sha256 = "3e23b6dbf457060a4f9dfb8b1444f9e4e7f7678250c529ae40b406b27dfa7567" },
+    { path = "apps/cloud.svg", sha256 = "1c172f096076df6bb2ce97788cf38b8233aa3c2dcd7ab60d619ae02fac1d998d" },
+    { path = "apps/code.svg", sha256 = "ef8fd6e5333f11ce84592d5e895513680ced17e007b1e2685bbfead6218335cc" },
+    { path = "apps/containers.svg", sha256 = "0ada7adf29126d69c6b3dccf2686eb8fb60d8d3027860eccabd6b6fd8ce50503" },
+    { path = "apps/database.svg", sha256 = "f0d1b602ec2a97e9b938c177a115ac78926a375287347c846019e11d6fcc1ec3" },
+    { path = "apps/downloads.svg", sha256 = "4ebe6c4828f8e8d25a9b154e8c6ac24927773583c0bf53282053b363f8932c54" },
+    { path = "apps/drawing.svg", sha256 = "abbe6e56e7b3a16a12336231ea80448c423709f8994773b30d86a9d762510ccd" },
+    { path = "apps/files.svg", sha256 = "43a354e1739053f6b3ff569ba733cd13c0fa157931e6d56fdceb0f72af2c405f" },
+    { path = "apps/film.svg", sha256 = "a45748fe48412ac295e2d93ada3727c4d35d5ca4392493e1fbd1cf5911d7e2cb" },
+    { path = "apps/fox-browser.svg", sha256 = "7377d4bca78e088cdf9c19e3dbedf487648f77ee472a3403eb6aa1befa0ff92e" },
+    { path = "apps/games.svg", sha256 = "cb8b623a5fc719f3143847e73c69ccd23b40e876a6828b5ec1a45fd2ab3bff33" },
+    { path = "apps/git.svg", sha256 = "3e1cc72a7a0fd6ff1c77b7bf19f91083afcdd0423499d6d2bfcbf4228c8edd5f" },
+    { path = "apps/image-editor.svg", sha256 = "a2801abd4a83ffdf591eed4ff38ae58a0473c4ad3a9429d67c8ae12f94edd2d1" },
+    { path = "apps/machines.svg", sha256 = "4d2a4aefd90b65c25e30bc4480e3bbd8321af339c12fef1945a059a115ac577d" },
+    { path = "apps/mail.svg", sha256 = "4cfeaeaedd86bc2780c3682758f0251761a7e47c592dc2d5b9a07eb93473f676" },
+    { path = "apps/maps.svg", sha256 = "fb363a2f76373e533128b4d667a18f28b659c4779751a52286a08ab07efbf9b6" },
+    { path = "apps/meeting.svg", sha256 = "815e889bc878bf4f22cef41286ee54370824d5def8b191448ce8d825a8923262" },
+    { path = "apps/messenger.svg", sha256 = "dd5a2269505ee8845fac9bd42f76d564b8e5cdb1dda4d68b78b51531552e412b" },
+    { path = "apps/modeling.svg", sha256 = "c980a2df4512730c6632daf27b864b774f20d0af17ed01128f8697292911aa7c" },
+    { path = "apps/monitor.svg", sha256 = "98fd534c48c5a5b4b5b2ae3fc63eb89e18b457108f3b10c68a7385eb07a6a8a0" },
+    { path = "apps/music.svg", sha256 = "4e64d3bb65d07e82b378bdc4a2c50f3b469ad48c295d6c1d3cb145d3d02265f2" },
+    { path = "apps/notes.svg", sha256 = "8447dfbc8630dec8558ab891abf651829ee841f9225595af5a7d522fa0ea5d46" },
+    { path = "apps/paint.svg", sha256 = "3c37515b888be508223eee8b290a6b20f65959c6aeb512072f3ec18013e94bbd" },
+    { path = "apps/passwords.svg", sha256 = "e379272f4360b7b9e9bbc8bc1564050005b3543e3e2af9fdf1b7287c569069dc" },
+    { path = "apps/phone-chat.svg", sha256 = "68fb3209ab63f272160df07765312c4ed57896f8bfd18423b54cf5d0c636ee46" },
+    { path = "apps/photos.svg", sha256 = "f9194eea187279ad0383c92f4dca994d55387f9fc59fa19a452b77386923e5f1" },
+    { path = "apps/player.svg", sha256 = "6a0fbd0f76adc2a5ee928262c80071638d85ff4b31fb8b482a7bc6c073c638a2" },
+    { path = "apps/reader.svg", sha256 = "e5c0dc528442de4f1e3fe6d481dcb7c532b3a88b3ebe4ea69bbeeeaf61440185" },
+    { path = "apps/recorder.svg", sha256 = "9c2f46f646d662276042f631ec2da6f8e4973c7948a71ade7108f8c9478dc5e6" },
+    { path = "apps/registry.svg", sha256 = "dfb5d09d6f6e2c346c53e382cefd8c86c18247c529e631be5caf23e53373fe96" },
+    { path = "apps/security.svg", sha256 = "b334a620a29007a214a8a063464e5b55d47a147c341e944414cd751cd2fcfa9e" },
+    { path = "apps/settings.svg", sha256 = "8658353f72c869fb63885800c2365aa53ebe0644dd434341b68b0b3f52eb9717" },
+    { path = "apps/sheets.svg", sha256 = "fb05b7020b4e1895fab0e1a1cf939f8bb34945096ab334284a10c9ade51d3ab7" },
+    { path = "apps/slides.svg", sha256 = "15c1c2b62f9ca8a6939dcef5123ce18327ddf929492552b12fe36d83daf559de" },
+    { path = "apps/snip.svg", sha256 = "d3a8bde5080c507ab442cdb494d0fb18d6a1ea8cca300b4e71fe5e1da9dbc580" },
+    { path = "apps/store.svg", sha256 = "48de1e949e3e54d7ca144b70e79934f9fe05459a758d22402a7fc7b3823ced82" },
+    { path = "apps/studio.svg", sha256 = "99adca7b2eb78f11dd18179fb713a33fc7711c94f97065e8308fae56440cc21f" },
+    { path = "apps/tasks.svg", sha256 = "4cad85c9226fdfad00ccfe5631795cd6554614a4446a68fd55f548f5fc864806" },
+    { path = "apps/terminal.svg", sha256 = "bfe9a5036883bd0cfe67a0b4d7a19bbc044446f6894e04d72ceaa1f160c925e9" },
+    { path = "apps/translate.svg", sha256 = "7f35b78f3c56f3c1f050730c33d77b10aa975d95436726806b326e2ec6618e0a" },
+    { path = "apps/weather.svg", sha256 = "f4191c2fa22a7ccdc41d9a2d7f55822aa538d179b89fa06c31caa0ebf3915032" },
+    { path = "apps/writer.svg", sha256 = "4a2926454a1ae0b456953b65c2f4ff1513d3d9cbe034ba0ddc808caa40be2411" },
+    { path = "files/archive.svg", sha256 = "3f2d332af8fc774c862e44f7cf8a0841f2db05c1521efcc91875045c894a8d98" },
+    { path = "files/code.svg", sha256 = "97a88f9d24c39e63fc628359511c8223db63ebc7200406c73d5f386c7711b4b2" },
+    { path = "files/disk.svg", sha256 = "9060ce8fe6868733daef34183c9330a27028a31f00ad432ff4ffc3cce28ea93d" },
+    { path = "files/document.svg", sha256 = "fda29761f0367617919a468bc122756259e468f692c16e1b54cd7e4ad54acc75" },
+    { path = "files/drive.svg", sha256 = "b67f2ae3491864488e7d5c0c2c69f0f8a016f9a9854464a6ce3766028767f2f6" },
+    { path = "files/folder.svg", sha256 = "2d5c6edba44ba6cf1523308ada4a82594bb0ec30bb154843f00f6c136ec7613f" },
+    { path = "files/font.svg", sha256 = "a649421f509ce984b301d885fd6760454fcbb11a755d5f2502df16f41dfd43fc" },
+    { path = "files/markdown.svg", sha256 = "8d4136baae69c55f46a391bd11f8865df2468299662a4392a73a73b15162f3db" },
+    { path = "files/music.svg", sha256 = "47e31ef5709821d17ce689f22b4e3f546efd6d79b643692225d88750953fd5fb" },
+    { path = "files/pdf.svg", sha256 = "4fb347b0616c25a452fdbe9d9c4c431c716c270e10b875948e5f97a3c17a5847" },
+    { path = "files/picture.svg", sha256 = "9ddb47d4e9053b815a8ea544816f2f34bfd5e8e5d0fb257fcf7fc32a17cd0b3f" },
+    { path = "files/recycle-bin-empty.svg", sha256 = "ff3ccb8fd208479bcedc06e2e86e5113d073ec12ae0a392de2c9ac4bded82b83" },
+    { path = "files/recycle-bin-full.svg", sha256 = "c6e22bd62039ea36a5218a6b75070fd388bb60a1078f83b096e3a8a5442305ff" },
+    { path = "files/setup.svg", sha256 = "9fcf1523f06ed74642aeb5292d6d92abda83bc49bc9fb72a8fdac57aa3a7c495" },
+    { path = "files/sheet.svg", sha256 = "65e6802f4a30924a142e3060adc430efba034bd621eac517f2a5a391b84a56dd" },
+    { path = "files/slides.svg", sha256 = "50010cf888217965c8f67a1d8db88effe244ad8b82a690668c1272a621c060a3" },
+    { path = "files/text.svg", sha256 = "2599c96f1ac22ff82d7151bc23b2d68302b758195a5819d3c41890b8bf77ecc6" },
+    { path = "files/video.svg", sha256 = "496fa547b4a80d3f06a7138162964de4240e4f873970ea9027681d80860cb7d0" },
+]
+preview = "icon-packs/smoke.png"
+preview_sha256 = "7ceacf1f442eee7bbf854f67aa2a0f8e9948c01de25ffcc035f79eaf7cc18cb2"
+
+[[icon_pack]]
+id = "duo"
+name = "Duo"
+description = "Symbols in two strengths of one color, without plates."
+version = "1.0.0"
+manifest = "icon-packs/duo/icon-pack.toml"
+manifest_sha256 = "bc5103bdcff59803d8f097c84616a9052dd590a588f1c5be08adbf9e848bc885"
+files = [
+    { path = "apps/archive.svg", sha256 = "1a26b8739abc91088059c29c7d53b3746da46af29bb05f26bf7772f36435f916" },
+    { path = "apps/assistant.svg", sha256 = "dc7173bd685167fb713258463239511b504d87fbf901fc4856efc728c026df77" },
+    { path = "apps/audio-editor.svg", sha256 = "6360b390c0deb40e6490aa68100cbac38be5deda0385da47b4ab9c204358e51d" },
+    { path = "apps/blocks.svg", sha256 = "89a05d1e1ab82c2c24bf1b0e80ffc2c90573c992760784c490e8a0a3e9e191cd" },
+    { path = "apps/broadcast.svg", sha256 = "ea390328eb71cc36fa3e5469e18b76810ee872b89f2632d93a9363c7407490c0" },
+    { path = "apps/browser.svg", sha256 = "1e6b975904890bb8c267189d11709a5b04afbac5ddb864efeedf092734bffe05" },
+    { path = "apps/calculator.svg", sha256 = "244203bd204d5bad3a9f58722c07327423facb1718e8220fed0ef23c222d49e4" },
+    { path = "apps/calendar.svg", sha256 = "a6748b2030f646944ce7f5c667c751313299922d72dc7528b2d064da0af0f327" },
+    { path = "apps/camera.svg", sha256 = "1c61e6c38ccebcbde70915b4683b2e5186c5285255903623b5746a60dbbcc6a6" },
+    { path = "apps/chat.svg", sha256 = "8ad3d5301fc75ac9f2171599c8865237d45233dc7bbee270b249cc4bb69860a6" },
+    { path = "apps/clock.svg", sha256 = "31258eac8fd58ddc71f3564aa84ca5c66d74f68a7c06c243e1c8d44da94c5209" },
+    { path = "apps/cloud.svg", sha256 = "cf179bbc8f9e793fa4363cc0c2ba63a2f9132c02d195431399ef8fd9181623b0" },
+    { path = "apps/code.svg", sha256 = "cd70d51c7caceadf83d67bb595d8a525968e17b84fb9e29987631b18de825cfc" },
+    { path = "apps/containers.svg", sha256 = "9048a57005b74a2f4fab65a99a02d4e953e0c00301f1ea509f0bd5761a49830a" },
+    { path = "apps/database.svg", sha256 = "a0918fa51bee0248c5105fbcafe0d4b2ffd755344ee25331e1e143ebf7d57af3" },
+    { path = "apps/downloads.svg", sha256 = "8111c27c468b7924cad5eee6db8d4220c6af1c2a35d72b48950c4cdb0e5159dc" },
+    { path = "apps/drawing.svg", sha256 = "403a076ae81248672d894404e4f09241987c782001d520ac284dc2a491dccafe" },
+    { path = "apps/files.svg", sha256 = "e9ee77809c22c66815387d60fff43b132b9ddae62823b5d010853495090ec184" },
+    { path = "apps/film.svg", sha256 = "0c1e039befa7fe473abcb49fb0800562ff3efbd48bd4e00cdb69b15e4ac836dc" },
+    { path = "apps/fox-browser.svg", sha256 = "de6803d5e1db10bd77cb0c5092914be47731d2172e243518678f963f0d906423" },
+    { path = "apps/games.svg", sha256 = "f1864e5172d254b69a19700fdcdf457a835ba6fbb44ec7e7ca7a11c5656e0faa" },
+    { path = "apps/git.svg", sha256 = "6677c6586669992c9b8ad68962cec747c85b2a0909e3b2d605d8cadd21fe73e2" },
+    { path = "apps/image-editor.svg", sha256 = "c6eb1e5be32aef99b84eecacf32846b27d9932cb019aac78247acb6606cb6986" },
+    { path = "apps/machines.svg", sha256 = "1a35a525e3057587ae45b32873506bc7ee82aada7e44ca0753b999f0e0f28bc4" },
+    { path = "apps/mail.svg", sha256 = "de8d4b4b3af5ef004a00adf68533ae4c4da166aec85f0516ecd11be87c6664f9" },
+    { path = "apps/maps.svg", sha256 = "6307f1a02c6a153f47eb29c9f51a7f43a619315ff3bcfcea64a4efa282dc7e63" },
+    { path = "apps/meeting.svg", sha256 = "914c71f8661d6dcda9e4c036c9c9fb07c44a0f437051cef13b422b4e2b68dc1c" },
+    { path = "apps/messenger.svg", sha256 = "0b98e023b295d8dfdaf94bb8e81bc98beedd300ad7fc148042dde8a861310c6c" },
+    { path = "apps/modeling.svg", sha256 = "23e471bb3acb19575bea7a4efb39cee787a6b4f85d25ee131ff32554a97439e7" },
+    { path = "apps/monitor.svg", sha256 = "28a609c51dfe19ad94c7e693d1f199cd0c37eca13bc6dd8b098e60caaf8d6946" },
+    { path = "apps/music.svg", sha256 = "8d8513e2236f548ad5837d078e7fa6dfa0a73765701bb0e077f8ea5690c6627e" },
+    { path = "apps/notes.svg", sha256 = "1cdd797309511eddc1a8c132b21bc5f4d6e9126dfe1f80e0066d5caa6713235b" },
+    { path = "apps/paint.svg", sha256 = "567ecf9ae50f952a500380b6a8257644845d392cc67ebd61ad0016dc4e91e7a7" },
+    { path = "apps/passwords.svg", sha256 = "c018b8f31e74522e39c142ece94666f89c79da8b61a1358bc26fc437e0f4f96d" },
+    { path = "apps/phone-chat.svg", sha256 = "8b2c1525e4d214082761901541ac447c5c6d83b59cec7d0f6d749c3f7865b677" },
+    { path = "apps/photos.svg", sha256 = "a9c9fb5857390f86fc3547f951b2d62d9aa295920d59e8c61d3a8e08442ca13b" },
+    { path = "apps/player.svg", sha256 = "f6c37090f3056d5140a151c9a593cd4b2af1d91d728865b385ac8c40a3cc3bfd" },
+    { path = "apps/reader.svg", sha256 = "9a36a340e01181273b1157f44aaf32785ec989daafab881e795b2b3b7865b9a7" },
+    { path = "apps/recorder.svg", sha256 = "08efc02770cc12a462a1b5240d2bc07214cec5756dbd5739f7162ec667f478da" },
+    { path = "apps/registry.svg", sha256 = "ef4ebc7a6f13f70d62e5b8e2707f37910b700f31d19d86c28c45942a5808156f" },
+    { path = "apps/security.svg", sha256 = "a20e0678b3923efafc7bad0d1167f2664ffc32374939d29560a62d9d779a5b76" },
+    { path = "apps/settings.svg", sha256 = "6763828955ebde57ffa2e483c61980e9b5b7e217c27f8ff51248825ff315cec9" },
+    { path = "apps/sheets.svg", sha256 = "fbdbd33579e5d2c8ae733bd6338476fbaad418808f03cce2bdbdaee105bb15be" },
+    { path = "apps/slides.svg", sha256 = "4f9ae3878b87b3c65da2f87b57b4c649afdeb8687ce8c3344672ab7ed430aaa5" },
+    { path = "apps/snip.svg", sha256 = "2dec0d518c0b31e909f75adccfb6d687e214bd6b142d4ccac58b9d62e04f95b7" },
+    { path = "apps/store.svg", sha256 = "72821d3805ad4d60c10dbac318fb68aef0bedc2583477710ce6982d4a4c91684" },
+    { path = "apps/studio.svg", sha256 = "4a2bf2f1f30a85b23b14bb2fcf8708664a41565d729adc3e56de250a3311a0e8" },
+    { path = "apps/tasks.svg", sha256 = "df7c09adf4b80f63f218dbaaaa89d9d49f913614abcf27ffc015bebcab459364" },
+    { path = "apps/terminal.svg", sha256 = "dc24e9ff9ceaaf2a2bf3e58a178857eb8ac87d0d37210cd2eec939f121f7d7a8" },
+    { path = "apps/translate.svg", sha256 = "76410015b723eb9ee718941786d250ee925c76d39831f3b2957cd54e366a2ce3" },
+    { path = "apps/weather.svg", sha256 = "c24866abb7c8f622f3f9f75de67ea1aa673a93a54df4c24b5ab8273714831440" },
+    { path = "apps/writer.svg", sha256 = "4f3e98099434805ae061622c28aa66b8f8c08f26529b5df6c4919f29ecccc296" },
+    { path = "files/archive.svg", sha256 = "a07b3f4a8ffb1f52dd88a2b0ab1333ee6f3b61292bdb2255b7ad00a081dc0a57" },
+    { path = "files/code.svg", sha256 = "3571119f080adb546f4d6da4c3034afe3dd5de3e2188c07f74e3a9b67e6ea630" },
+    { path = "files/disk.svg", sha256 = "f3d82a35eded71cbcef507fd1ed669c0818df57e5c37f92bb0267c5f7defed56" },
+    { path = "files/document.svg", sha256 = "31679aa5f63a6674300a65f456181738cd8f7540ed51c26c290ec159e8a77de4" },
+    { path = "files/drive.svg", sha256 = "7f78b00c81d5b895cc8c03d2c0588d8b2cf2bb2b765f0db8cbb0d41e6499a255" },
+    { path = "files/folder.svg", sha256 = "e9ee77809c22c66815387d60fff43b132b9ddae62823b5d010853495090ec184" },
+    { path = "files/font.svg", sha256 = "4e430f5d1700b5f19699e732d0ce31e25470a25bb53088c6453cdebc1f2bbaef" },
+    { path = "files/markdown.svg", sha256 = "bcbcf9ee4e31b9fc58865fdd3a240e3bdf661cea3861384a9754d98545280505" },
+    { path = "files/music.svg", sha256 = "1bc35fe42a140178efaafdad170119aa0b1bb29f7c48a714b4db1fd49589f981" },
+    { path = "files/pdf.svg", sha256 = "ba4f94f34de0024221896c7ff1ac754fc99fece5e2f6ed2d50c487ff5db1877a" },
+    { path = "files/picture.svg", sha256 = "1dae8bc8b16060d6879c8bf8b91c89db2ceb78a3284ecf30d2ee37510e894026" },
+    { path = "files/recycle-bin-empty.svg", sha256 = "fbc960d6a15bdfdb6d0633a87e196826f7ac71fd4a4febda3179d2a41115894e" },
+    { path = "files/recycle-bin-full.svg", sha256 = "72ba93136ef5243c85dd31049870beae46ecb59c9d44c546d2e2e81f51198881" },
+    { path = "files/setup.svg", sha256 = "6b2803052e82f4b396e694e3d6453ce49c09f6e80785b8a80d45bb79e573b0b2" },
+    { path = "files/sheet.svg", sha256 = "b332763b0e6c13981cc2265a9f2b2205bdbbe37124ae33ca157f7bd80904dcdf" },
+    { path = "files/slides.svg", sha256 = "26b45b1eb98ad89dd5ea96063681e131fa4115f0f2db3b74992937c22e8f493b" },
+    { path = "files/text.svg", sha256 = "97322c872c3fc12bd60261844fdb8438c7e6aa345877f9b0e4f6f0d25c373b19" },
+    { path = "files/video.svg", sha256 = "9b151bd896723a8175d5d3bf7b841f6b1b3d5ffd39201010dc4164511d433288" },
+]
+preview = "icon-packs/duo.png"
+preview_sha256 = "6339463b78596ef1dbd34a1ef97cf87b2a044dbb1b59fa54d15180ae63d2247d"
+
+[[icon_pack]]
+id = "neon"
+name = "Neon"
+description = "Tubes of light with a glow, for dark bars."
+version = "1.0.0"
+manifest = "icon-packs/neon/icon-pack.toml"
+manifest_sha256 = "b9bee8306fbc0c5d3611e069b184c03a1b2e71ce7918e7e1782f0a5ff1f48945"
+files = [
+    { path = "apps/archive.svg", sha256 = "570922b45d74d20dfb52713a501f138d2aadc0ccedc9f08eccb45ef66e5ffd4c" },
+    { path = "apps/assistant.svg", sha256 = "4767738d31dee7889830a85944f334fb6f853a7b30c5a03e1171bf7c7c703d85" },
+    { path = "apps/audio-editor.svg", sha256 = "9e912533d35050109d50b4bb1e44b5efb7ce023d490ee79dea6d7a3cab228fc7" },
+    { path = "apps/blocks.svg", sha256 = "33a5b0644f301e593dd608bd04762db4ac06063d0d3ba7f57bb7f3becf7fb841" },
+    { path = "apps/broadcast.svg", sha256 = "5ef63c0c30526b64dd091f7fb84697b8c633e4718d45255418ec7a2369470fdc" },
+    { path = "apps/browser.svg", sha256 = "91d2df17a2139423dd39fb1f11ad2bca61586b7fce4585f9aedf94afc21bbf85" },
+    { path = "apps/calculator.svg", sha256 = "78da436611c3cfd4fd6af61c72eee4ce23418fe1b4caa6f0da2878469983eb52" },
+    { path = "apps/calendar.svg", sha256 = "0042e84bc75d676d135c872adf21e7c52f3f8f4fb39f6293912c15b12f3bdc25" },
+    { path = "apps/camera.svg", sha256 = "a916b6851bac90970c535b3f094155decdac6a3bb1597ed68df3803199d42266" },
+    { path = "apps/chat.svg", sha256 = "d5b2758807bd4b8bf9015b42365f97cdd012ff95441ae6d0869a1ff7ceacf30b" },
+    { path = "apps/clock.svg", sha256 = "f55878b651c047bdd86fad38ed450f45a08d34ed8470724c59830f72e5068d54" },
+    { path = "apps/cloud.svg", sha256 = "8b9c8548e199277336a9265aa6cda4f2d173d758a3f8234bec070ecba6c637ff" },
+    { path = "apps/code.svg", sha256 = "9a1860a49ed15249cbf3749e8c1734faaeb51d72e0d65065c53a595bdbc2c045" },
+    { path = "apps/containers.svg", sha256 = "3806ad582dfde104b8400ad442ba4b96a2c2a6c70ac71baa3e003017abe47f54" },
+    { path = "apps/database.svg", sha256 = "45526da13f79d611329c15e104b2c89ee56e99f4d36c1b7ad3cd3d014f21f1f0" },
+    { path = "apps/downloads.svg", sha256 = "38068bac93bf0ca14e334a45044521e35fa688f535e985d3e37cdce6c07b43f7" },
+    { path = "apps/drawing.svg", sha256 = "a52f802a740bf2cedd59f9ef4dc1fa22c31c9cbeff2f067712d8069d87f9fb8f" },
+    { path = "apps/files.svg", sha256 = "e998831c610ad87f68c74907646c2c44ceaa39169591e10adac7f68e223ba8cc" },
+    { path = "apps/film.svg", sha256 = "e849248f37e68fd3c30cf0af0b72a4745206183f22518d360393681cedd64329" },
+    { path = "apps/fox-browser.svg", sha256 = "ca378d44cddd2645ef9736653458b81d3e4e44938359b3c86f7cee99b2b15812" },
+    { path = "apps/games.svg", sha256 = "04c7c85f58bbb5f9fad37f580596975df39a99000983995ca7f1db27c4c3871e" },
+    { path = "apps/git.svg", sha256 = "242ee8ae74ef1d0386525e64aa1412bea5fb67dbf5acc6ef9fd5ff3275273d83" },
+    { path = "apps/image-editor.svg", sha256 = "ed1db79f2a380e132d35c5d73132e3058d794f81efd0e99554fa38a1ad11de59" },
+    { path = "apps/machines.svg", sha256 = "52ccea9215b74fd8f516e5976f2109b673803764804805844b6f33744881d1e1" },
+    { path = "apps/mail.svg", sha256 = "0033b08e78e1d58209814a6dc14d6a564ac70a54972747b9ba2d493fbca91627" },
+    { path = "apps/maps.svg", sha256 = "b1b2c1e78aeb73777ff26bc80244698891cc5d7acf7d85e19d5b4082a2d8fcc0" },
+    { path = "apps/meeting.svg", sha256 = "5a479d53ada6ff69088b62c88f9eebff548c909c72fa73e7049576d7ca623e54" },
+    { path = "apps/messenger.svg", sha256 = "34811af5cbe16f8b3bd82d5cd396b5def336ae1de530bab3a33f39da1cd986d5" },
+    { path = "apps/modeling.svg", sha256 = "436b7cf947289c6481c5e2dc50214247f37c51905f170cc027422cbc59cae2fc" },
+    { path = "apps/monitor.svg", sha256 = "c582fe7f06ae14cb279e88b52d130f37af8b5c7b4f1619b3fc5e03f407c886fb" },
+    { path = "apps/music.svg", sha256 = "cf7ab8d2511ce9564ed3a12fa014c17abd2eed543fdb10f22b49cdb7c0163d78" },
+    { path = "apps/notes.svg", sha256 = "b167eddaba7e08fd1ab1ef997a378df21a69cb219f9cdd388115314483fdc82e" },
+    { path = "apps/paint.svg", sha256 = "faa392d5c4ce4ee38f47003a5400fd14802eb63010aa4a5bab393cc73bc0ea1c" },
+    { path = "apps/passwords.svg", sha256 = "3a35fbe6b4f270dc37e34d15c2921db81e7ac960022d658b8b71569eace549c4" },
+    { path = "apps/phone-chat.svg", sha256 = "8dbbb2940fb3069939876eed40164e93d2ffa92e32ea8e769e7d1c99a324149b" },
+    { path = "apps/photos.svg", sha256 = "8105e4d5fa9b1bf92ec8329847bf842ac47fb369659158b5acc4d39d7bc9478c" },
+    { path = "apps/player.svg", sha256 = "9d5032d43926e04458d2bc06ff273a63c4de6ff3250f8cc70faa232a79e101a2" },
+    { path = "apps/reader.svg", sha256 = "039ba21f9d72583a8d83f58fa42d3430bf8f64909c51eae61e468c8105a60b74" },
+    { path = "apps/recorder.svg", sha256 = "5a7c75a17241941e2e3caaa07cf7d43f64c6a447617b9603a26a985b7697e9e7" },
+    { path = "apps/registry.svg", sha256 = "6ff7d1de3f5e061292fc7fdd551824695af43104de1b09d962675477de78f6a5" },
+    { path = "apps/security.svg", sha256 = "2428f9103d0e4ec7e3b1dc74cd6bfca7f398377ed6fab12ab46fa48cb6d88214" },
+    { path = "apps/settings.svg", sha256 = "c3e035a3e877adf35ef17c74312a077a9a730227b0f43820f170d3c7fb1095a1" },
+    { path = "apps/sheets.svg", sha256 = "d3af3a19e88b73cb08ca219ddd2216f297802568cf7ccf3bb92cbeb201f088e0" },
+    { path = "apps/slides.svg", sha256 = "4de190d78ef20f9d1436cd9e969714c03f596cb483fb39b00f7f29c3f0168008" },
+    { path = "apps/snip.svg", sha256 = "2e9a5ab4579f8ca16744e6470d2a46fa5d3fb5c27b4e13230abb2c7e7a80951b" },
+    { path = "apps/store.svg", sha256 = "4f668b80de98e149e190c23086bc6c1984ff09b68488a910d5f9988ef8bf1870" },
+    { path = "apps/studio.svg", sha256 = "84278ac1d9169220e73c1106e0da7f13791b185b68efbdb7d9debfd23447031c" },
+    { path = "apps/tasks.svg", sha256 = "5f9efe1c15ebc2f4327a6835be58ffcb611281e16dc2ae294f47a33307c79da4" },
+    { path = "apps/terminal.svg", sha256 = "3fd844858bc7a5f6045e746fff69b218abeb12f6f7fcddeb14e998204ef19f49" },
+    { path = "apps/translate.svg", sha256 = "5d60d093fb205dcc62557b8a57ead09bc8cb883422dc1dcb7fc8e12dc0df909e" },
+    { path = "apps/weather.svg", sha256 = "293d4762b0e415facce4aadb1f485cc4dab498d62d323dc62e94ff3f5720bd3f" },
+    { path = "apps/writer.svg", sha256 = "941788c33e865be3a925f0639370e9cd912f6595fdc84b16e39cfc6811679205" },
+    { path = "files/archive.svg", sha256 = "0b4fa1c7174e19514db0cab52809d5c5db5baf6d0c8727ce393e4db6d2130961" },
+    { path = "files/code.svg", sha256 = "20eb88d4e593e4dea84ec79860cfb12f2371d7f2ab05d6e68fe9be42605b166a" },
+    { path = "files/disk.svg", sha256 = "04682660f903bb51d2f0ea71beb26ebce50e479eeeb2afe4dfd852df96e1fbe5" },
+    { path = "files/document.svg", sha256 = "b51ffab1a3d0cc9a7bcb1d8236f00eee1e5cdcad5b44028aa7a155275a076f0c" },
+    { path = "files/drive.svg", sha256 = "85a30117f0d202340d201bead593576b06118740a65b8ce6836b2adc9f032121" },
+    { path = "files/folder.svg", sha256 = "e998831c610ad87f68c74907646c2c44ceaa39169591e10adac7f68e223ba8cc" },
+    { path = "files/font.svg", sha256 = "0296e6f9a3bf94cceb87fbaa50df0abb0a93ac848b95668b7b5e7ae0485a40c0" },
+    { path = "files/markdown.svg", sha256 = "fb2520b6a0ac8515fedf084c405cadfb206b2b884d753a00f9a3a6efad601ca1" },
+    { path = "files/music.svg", sha256 = "355105b6d8fd5f4607b83838934680afeca2b513fbea3ab0cf8edb660b38f445" },
+    { path = "files/pdf.svg", sha256 = "237b397d1faeb1e74d319dc270e52c60213e7bd422a7c630587849247a1ef260" },
+    { path = "files/picture.svg", sha256 = "20c778c3e6864418fb5397625f831c05879985df5972ba2a077d1044d54ae12b" },
+    { path = "files/recycle-bin-empty.svg", sha256 = "d883d85c39d6fcc8b75ba705523d89e0c7839a96a3dfca3e36c864fd8d5d495b" },
+    { path = "files/recycle-bin-full.svg", sha256 = "0f34491829dbde8841ce7914d1f4253b670aa87d668a2a2ea648ba888418f5c6" },
+    { path = "files/setup.svg", sha256 = "f82ad7521dd16f823a44bc9cbeac237b5bb0fad905d20dc5915f7f545be92280" },
+    { path = "files/sheet.svg", sha256 = "077b4949e1a27040041f2827feac00b15fe778e40642a52b7e712ba074a34aaa" },
+    { path = "files/slides.svg", sha256 = "f7ecbfd5d1ae335c9122d9bba8915abadbcf9ed39c0b90a0f4b5518fd3bb8266" },
+    { path = "files/text.svg", sha256 = "7d3a11e9178a5184decf3549f14de550f69d63d68826f3a9daa5915318c2ef7b" },
+    { path = "files/video.svg", sha256 = "ef9f6569e0256e8b8bf257f783fea6a3b97283aa86d5f76f8548a60df632f619" },
+]
+preview = "icon-packs/neon.png"
+preview_sha256 = "7086aebdb0381f2529de42d8b174a6f3d796415d7df7faafacb9d514f4740c7c"
+
+[[icon_pack]]
+id = "stamp"
+name = "Stamp"
+description = "Solid plates with the symbols cut out, in the color of the theme."
+version = "1.0.0"
+manifest = "icon-packs/stamp/icon-pack.toml"
+manifest_sha256 = "c3d3e9ff562134e7a07a948784435778cbc5ef6da8a3d618b49b2462d041d99e"
+files = [
+    { path = "apps/archive.svg", sha256 = "9f71fc259f332dcd9074bdef9ad4987c5d8276e4c14f6e20b708ff6a172ab817" },
+    { path = "apps/assistant.svg", sha256 = "ee75075df648475b5ebf8982fcae1ce41a464d4dcb957dfc2e8166e4ccb63b31" },
+    { path = "apps/audio-editor.svg", sha256 = "767a93ef8c15de0488571dc19bf1c0effc68d11362fce7c36581b3613957f251" },
+    { path = "apps/blocks.svg", sha256 = "1f01ef12d8fa7332cafa9f0639165911657608c3b95c5eaad40f16ae1defba70" },
+    { path = "apps/broadcast.svg", sha256 = "df2bea3e30f269cd814ed6c751c82ff8ee1aa148c2a3b1fb383bd7028d1e9700" },
+    { path = "apps/browser.svg", sha256 = "62e64e979b5a24d085b6ae1c67468e95f37bc559d1f012d99c88fe92d8dcc19c" },
+    { path = "apps/calculator.svg", sha256 = "47c681bb325e10f1cd89b9cf4845226f17cb1186e2e7156832db509377a47685" },
+    { path = "apps/calendar.svg", sha256 = "07545b89e894693758fa412a792fb33b98becb8e76151c1ea5db96bc6a41f34c" },
+    { path = "apps/camera.svg", sha256 = "60c2cef35579c3193272958cfb762f20f0ac9b20a37783050bbcf09b6089b54b" },
+    { path = "apps/chat.svg", sha256 = "b10a51097e57d65a1841d0601fe9209ec0c3e28ec5360071e553d54ee055da56" },
+    { path = "apps/clock.svg", sha256 = "b849536465958367a7a45c0f97ad11816cb877c4f6e293af16892dce7693b601" },
+    { path = "apps/cloud.svg", sha256 = "0757dd1786be18696319891e35b1af895612acd73b6232552d82075cea2c417c" },
+    { path = "apps/code.svg", sha256 = "0a91c62513d7226a2417276eae807bfd823bad1dd22ead387c9ed42dd76e6ee1" },
+    { path = "apps/containers.svg", sha256 = "d189bec263a12f2c1240128c2b5c1157ed8cd24178c93b410f3fe87b3955f58a" },
+    { path = "apps/database.svg", sha256 = "211c00adeb102cc1579e1b9e44276d9703cc54d7eaebc3c76c9f53791e038352" },
+    { path = "apps/downloads.svg", sha256 = "45aeaae087109d32b2f6396959e173dbd18c3e4bacecbe22a7837178f5e697eb" },
+    { path = "apps/drawing.svg", sha256 = "5703132460da7dab2dce1854a2b3c473dcd5d416097a5076bb171b2b1301a45f" },
+    { path = "apps/files.svg", sha256 = "37240d9ab8a7c9ded3e74664c222f27a8ee25c8421f3870c4c7ee115f3bfa493" },
+    { path = "apps/film.svg", sha256 = "0615d2da14d216f266d7c4e89f3af31fdb2a52c70c3502c62ad144d9277117d2" },
+    { path = "apps/fox-browser.svg", sha256 = "05228057bda8636d7b1269daf164ce66e567d23e8da503b11936f21c008dee2d" },
+    { path = "apps/games.svg", sha256 = "24a0c9d5c2d676fc4d5d36b954f676249088f6a4fd8de2e66fd01ded8b34f008" },
+    { path = "apps/git.svg", sha256 = "bb8b855140f051363b1e47e21d2c7c3f825be3ff136220df751de98b0fb9c1c6" },
+    { path = "apps/image-editor.svg", sha256 = "2ef90b3297b4606793184b007ccccd02dad831972168bad3a0cba40c4a7c7de5" },
+    { path = "apps/machines.svg", sha256 = "dde808f971e0408259c72635442f4e911f6d0af6b467c9ca1036aaaef26dd2a9" },
+    { path = "apps/mail.svg", sha256 = "5b9521d8473241e1a9d1bafd6e8016a23f792388ec1dadb09e39b93c76571f23" },
+    { path = "apps/maps.svg", sha256 = "e7bb788c725ebe033db37ab2a82f170d3647a06ec1bc2fc45a04352a4c5870a0" },
+    { path = "apps/meeting.svg", sha256 = "588f8d7a0af94588a6efcd7666d9eb9cb270cf92cf651cdb671651e1c1e68a0f" },
+    { path = "apps/messenger.svg", sha256 = "ebc14d384ca42174647d6c76e5899e31601d5612e2e39ccb775c60cab3105285" },
+    { path = "apps/modeling.svg", sha256 = "3eb19fb6b3fbc11467291e9d078e38997b7fa56abd6694490b2776d1908f6b4e" },
+    { path = "apps/monitor.svg", sha256 = "bc9a62ac04ffd5e8f48c75b7bb798a806091266deffeccf5b9fe5095d9f17dcc" },
+    { path = "apps/music.svg", sha256 = "f98691541e65324d0c628a6ffa9f39ab929cf198d841463f916e986c06724cde" },
+    { path = "apps/notes.svg", sha256 = "bb19898f4709446b0d970b8ba70321517fe4cfab3d6dea6324258cab3eb6519b" },
+    { path = "apps/paint.svg", sha256 = "1a5e7a63191235794719ed4b69752985d0389e4c6c2b5503ee426169b3f8bac2" },
+    { path = "apps/passwords.svg", sha256 = "de8c03408a6e9120e107e2efe3ec4d321b5da83c265259cba1bb98f7924f024a" },
+    { path = "apps/phone-chat.svg", sha256 = "cdc98acfd6f8faf953419f564eef1fd76f7839db44eb10999785ee96b5f4f376" },
+    { path = "apps/photos.svg", sha256 = "5bb81d76a853a3e23d5bcfb639479af0bb29b7254145c2384c616a75235d48f3" },
+    { path = "apps/player.svg", sha256 = "0f2e68ae7b55efea135d226d3d6964d48a61bf9b311da30195398f5d4000b53e" },
+    { path = "apps/reader.svg", sha256 = "6562cc7131a3ef8ef6ff07e5f3c3cde5fece85986adb49022dbeccfd23a6a8e6" },
+    { path = "apps/recorder.svg", sha256 = "a6bcc6910c75bf06d1e34e9171575a5386a0400a67cac7ea87cd085ffb7cac98" },
+    { path = "apps/registry.svg", sha256 = "0f749969c0d96e8a8276e7fda65e1b0765f671fffe96ac5886b6adafb4293fd5" },
+    { path = "apps/security.svg", sha256 = "db1924981d2f0fa522988c96587f9bc40162fad81e2cd75bf6f3ebd150f137d9" },
+    { path = "apps/settings.svg", sha256 = "0a1fdf38f8d53906cb6eb31b1a16ae960dceef569e8c71ba3362f7646a9c94f9" },
+    { path = "apps/sheets.svg", sha256 = "c215365427b1456337a5806c1f666bf4d38876758d1feeab147a4755ad82547d" },
+    { path = "apps/slides.svg", sha256 = "5c099ad1d032f0d1e520420d64a99b8a3022345afe394ff0dea5f8d051229f17" },
+    { path = "apps/snip.svg", sha256 = "7d464dba680a67bb7f4fddc46b97d4c045bcf389755b560929d5b36fc3af754f" },
+    { path = "apps/store.svg", sha256 = "b6667b599cbcc6d161f6f6787d9e3dd4ba0a7944073ff6ea4b4d4d1c9eb9e2b8" },
+    { path = "apps/studio.svg", sha256 = "814b56be66063016e307996a21fc1098acc6fc08dc61a93fe956aef995cad67b" },
+    { path = "apps/tasks.svg", sha256 = "85b1813db6480dd93cd024e308b4d53205690256b188e97cd136cf18521bf9ca" },
+    { path = "apps/terminal.svg", sha256 = "002d48c456b2c5e7e2c733afd6707c4c1ba59e5d45ff9640ed4d44ca4acdf6bc" },
+    { path = "apps/translate.svg", sha256 = "90f22255dde2c8412700a37c2598b1bbd578418e32206a9b52175a8529ad6c9e" },
+    { path = "apps/weather.svg", sha256 = "eee2b589276204c8cd788d86b15e6b2f184d78979740b922b84d6ecd950e1c02" },
+    { path = "apps/writer.svg", sha256 = "4efab46c6e5f9a59cf109685d59edf3426f064216504b2a8921e0205706cdcda" },
+    { path = "files/archive.svg", sha256 = "f5bb709f0c02f21c981b9f4b9527d1538cd0bac27abab071df3e7abdd8ef77a3" },
+    { path = "files/code.svg", sha256 = "05be5e7a46523f6001512339affdb69979a148e6eb9e54c1f4ddc81ff06d50c9" },
+    { path = "files/disk.svg", sha256 = "8e103b2bf1d6647463a7abd17432afd0ceea2d1810ecbf12f3f9ffb8ff430f86" },
+    { path = "files/document.svg", sha256 = "56f46cc2fd908f892e9fd50aeb3b25cf4edb26457b24f4447b661cf308318681" },
+    { path = "files/drive.svg", sha256 = "66c561e47bbbb92bc1706f79b30517f59cbeeb33809a60bbd64f43f25ff88a6d" },
+    { path = "files/folder.svg", sha256 = "540e1924c8d438ee76cd882d286c141182f1c10c53692c2fc8621abc1309082a" },
+    { path = "files/font.svg", sha256 = "b30e100d36c84c4d9d63c4a8337059207412f7977b42e7de3ef1a0cb8f26a87f" },
+    { path = "files/markdown.svg", sha256 = "cbcf688cc3519131f1ea52fe1e1cced04f6702ad4293c1222ed106e19406b08d" },
+    { path = "files/music.svg", sha256 = "fd8ebb388cebc301e0ccfad135cbd984d1f820a9fbf6a32b851d9ca39141f70b" },
+    { path = "files/pdf.svg", sha256 = "74d55cd5b1e07c5e81801b932e80ca78212702c5e9ea1a670a9cec761b674461" },
+    { path = "files/picture.svg", sha256 = "e8bf180b33b892feaba86560d5a493557705d4aff459a6cdc683f8dd15733938" },
+    { path = "files/recycle-bin-empty.svg", sha256 = "e4581dc11f9defd00cf8ce2a25eca55608eca7e57cac14dffc01dde9f50c19f8" },
+    { path = "files/recycle-bin-full.svg", sha256 = "2e0f19c36033593390ce16032abe92b7c55a496e96f26a544fbc00eae7bd5b2f" },
+    { path = "files/setup.svg", sha256 = "e30d2d0abf4173e7670eb8e213026787a8d1df9380cd61fc7a3bd83b5bc3ae78" },
+    { path = "files/sheet.svg", sha256 = "f34fcca8578c4975d74d36693b8080a8157981361f803effa8f09bf0cf28ed38" },
+    { path = "files/slides.svg", sha256 = "b7f6681dda6f64f3c7af3beefbb3e48f17c5a19d72647b26b299b97b217ff368" },
+    { path = "files/text.svg", sha256 = "6b14e91545bd7571c8220109f4aca6302000306e968a1f07e3c21e44235688fb" },
+    { path = "files/video.svg", sha256 = "d8356ad83f8aace672b89b7c0a354d02d26409cb26a712fa746b7755fe7cdda9" },
+]
+preview = "icon-packs/stamp.png"
+preview_sha256 = "dcc32ba927eab235f82f0179ab8028f98b48e63d62ec5119c1cd9e0a5e39cf13"
+
 [[wallpaper]]
 id = "aurora"
 name = "Aurora"
@@ -635,21 +1239,21 @@ preview_sha256 = "8a3a44d098f0f12d327047daeae1367d93df9bc062ee0ec872ed0148283298
 id = "macos"
 name = "Silk"
 description = "Folds of pastel silk in morning light."
-version = "1.0.0"
+version = "1.1.0"
 file = "wallpapers/macos.jpg"
-sha256 = "ac4e787769352167e71d0aaac60a60b08e93753d5b1be0ef1b1ade0d108d0bf4"
+sha256 = "db620f6aef6183e85c6dffc69705b92c70b47cea3c03815df73988f6b8b6e624"
 preview = "wallpapers/macos.jpg"
-preview_sha256 = "ac4e787769352167e71d0aaac60a60b08e93753d5b1be0ef1b1ade0d108d0bf4"
+preview_sha256 = "db620f6aef6183e85c6dffc69705b92c70b47cea3c03815df73988f6b8b6e624"
 
 [[wallpaper]]
 id = "macos-dark"
 name = "Silk by night"
 description = "The same folds in violet and deep blue."
-version = "1.0.0"
+version = "1.1.0"
 file = "wallpapers/macos-dark.jpg"
-sha256 = "32742f1c8eb82b9c8b2561165fc19d21646e1a72e8a958149d0a2d8a136bfec6"
+sha256 = "b0da7d94ebd45a4d4f647a56e30caecfd2cbcae3bfa3995741b080778e150361"
 preview = "wallpapers/macos-dark.jpg"
-preview_sha256 = "32742f1c8eb82b9c8b2561165fc19d21646e1a72e8a958149d0a2d8a136bfec6"
+preview_sha256 = "b0da7d94ebd45a4d4f647a56e30caecfd2cbcae3bfa3995741b080778e150361"
 
 [[wallpaper]]
 id = "fjord"
@@ -680,6 +1284,66 @@ file = "wallpapers/dusk.jpg"
 sha256 = "942b643b85d3fd40bddc213e12149332726be905c06b6848e0f052d1693faff9"
 preview = "wallpapers/dusk.jpg"
 preview_sha256 = "942b643b85d3fd40bddc213e12149332726be905c06b6848e0f052d1693faff9"
+
+[[wallpaper]]
+id = "fluent"
+name = "Petals"
+description = "A fan of blue petals in the dark."
+version = "1.0.0"
+file = "wallpapers/fluent.jpg"
+sha256 = "5912c0e5053bd7ca3f3cdd64c4099a2c16936291ff1eb71c31949e797d7a8ff9"
+preview = "wallpapers/fluent.jpg"
+preview_sha256 = "5912c0e5053bd7ca3f3cdd64c4099a2c16936291ff1eb71c31949e797d7a8ff9"
+
+[[wallpaper]]
+id = "fluent-light"
+name = "Petals by day"
+description = "The same fan on a pale morning."
+version = "1.0.0"
+file = "wallpapers/fluent-light.jpg"
+sha256 = "9238bf0b3b1c3ce1bb7d9ee51579c22e9b73856b4257e23891b380100ced9f9c"
+preview = "wallpapers/fluent-light.jpg"
+preview_sha256 = "9238bf0b3b1c3ce1bb7d9ee51579c22e9b73856b4257e23891b380100ced9f9c"
+
+[[wallpaper]]
+id = "adwaita"
+name = "Honeycomb"
+description = "Glowing cells from deep blue to violet."
+version = "1.0.0"
+file = "wallpapers/adwaita.jpg"
+sha256 = "9d0f2e9e45a1ab2fe4bf283b6545fc0aed3d2129889e8d9ba4d8c01140c644f9"
+preview = "wallpapers/adwaita.jpg"
+preview_sha256 = "9d0f2e9e45a1ab2fe4bf283b6545fc0aed3d2129889e8d9ba4d8c01140c644f9"
+
+[[wallpaper]]
+id = "breeze"
+name = "Summits"
+description = "Bright facets on a charcoal sky."
+version = "1.0.0"
+file = "wallpapers/breeze.jpg"
+sha256 = "1462d647d58e657f3b73762f89d80d1df9481435e7fc0453f96cf749cd9e401b"
+preview = "wallpapers/breeze.jpg"
+preview_sha256 = "1462d647d58e657f3b73762f89d80d1df9481435e7fc0453f96cf749cd9e401b"
+
+[[wallpaper]]
+id = "greybird"
+name = "Ripples"
+description = "Calm discs of grey and blue."
+version = "1.0.0"
+file = "wallpapers/greybird.jpg"
+sha256 = "9d3c9b1c1a5f77d870e145b91bdb76360dd3f87209f23daafbeda70776c5c125"
+preview = "wallpapers/greybird.jpg"
+preview_sha256 = "9d3c9b1c1a5f77d870e145b91bdb76360dd3f87209f23daafbeda70776c5c125"
+
+[[wallpaper]]
+id = "void"
+name = "Contours"
+description = "The lines of a green height map on black."
+version = "1.0.0"
+file = "wallpapers/void.jpg"
+sha256 = "3928c21bc57b635757496061ae53dfb0f21d526c3234371b72feec1beb848672"
+preview = "wallpapers/void.jpg"
+preview_sha256 = "3928c21bc57b635757496061ae53dfb0f21d526c3234371b72feec1beb848672"
 
 [[tiling_layout]]
 id = "tall"
