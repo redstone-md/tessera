@@ -19,13 +19,13 @@
 
 <p align="center">
   <a href="https://github.com/redstone-md/tessera/releases/latest/download/tessera-setup.exe"><b>Download for Windows 11</b></a>
-  &nbsp;·&nbsp; <a href="https://redstone-md.github.io/tessera/">Website</a>
-  &nbsp;·&nbsp; <a href="https://redstone-md.github.io/tessera/ru/">Сайт на русском</a>
+  &nbsp;·&nbsp; <a href="https://tessera.but.red/">Website</a>
+  &nbsp;·&nbsp; <a href="https://tessera.but.red/ru/">Сайт на русском</a>
   &nbsp;·&nbsp; <a href="docs/FEATURES.md">Every feature</a>
 </p>
 
 <p align="center">
-  <a href="https://redstone-md.github.io/tessera/"><img src="assets/readme/mosaic.webp" width="760" alt="A desktop made of tiles that turn over from the Forest theme to Sandstone and to Synthwave"></a>
+  <a href="https://tessera.but.red/"><img src="assets/readme/mosaic.webp" width="760" alt="A desktop made of tiles that turn over from the Forest theme to Sandstone and to Synthwave"></a>
 </p>
 
 > [!NOTE]
@@ -155,9 +155,9 @@ Tabs, drag and drop, picture previews and deep search are next. See [docs/FEATUR
 
 Every theme sets colours, shapes, spacing, type and motion. Install them from **Settings → Themes**, or copy a file from [`themes/`](themes) to `%APPDATA%\tessera\themes\`. Each comes with a matching wallpaper in [`registry/wallpapers/`](registry/wallpapers).
 
-<a href="https://redstone-md.github.io/tessera/#themes"><img src="assets/readme/themes.webp" width="100%" alt="A wall of themes, among them Sandstone, Aurora, Paper, Glacier, Synthwave, Citrus, Ocean, High Contrast, Lilac, Ember and Matcha"></a>
+<a href="https://tessera.but.red/#themes"><img src="assets/readme/themes.webp" width="100%" alt="A wall of themes, among them Sandstone, Aurora, Paper, Glacier, Synthwave, Citrus, Ocean, High Contrast, Lilac, Ember and Matcha"></a>
 
-The [website](https://redstone-md.github.io/tessera/) puts any of them on with a click.
+The [website](https://tessera.but.red/) puts any of them on with a click.
 
 <details>
 <summary><b>All 32 themes</b></summary>

@@ -1,6 +1,6 @@
 # The website
 
-The page at <https://redstone-md.github.io/tessera/>, in English and Russian. It is built with [Volt](https://github.com/redstone-md/volt.rs) and [three.js](https://threejs.org) and published by [`site.yml`](../.github/workflows/site.yml) on every push to `main` that touches the page or what it shows.
+The page at <https://tessera.but.red/>, in English and Russian. It is built with [Volt](https://github.com/redstone-md/volt.rs) and [three.js](https://threejs.org) and published by [`site.yml`](../.github/workflows/site.yml) on every push to `main` that touches the page or what it shows.
 
 ```sh
 npm ci

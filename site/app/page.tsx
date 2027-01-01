@@ -3,7 +3,7 @@ import { LandingPage } from "@/features/page/LandingPage";
 
 export function generateMetadata({ locale }: { locale?: string }) {
   const { title, description } = contentFor(locale).meta;
-  const picture = "https://redstone-md.github.io/tessera/og.jpg";
+  const picture = "https://tessera.but.red/og.jpg";
   return {
     title,
     description,
