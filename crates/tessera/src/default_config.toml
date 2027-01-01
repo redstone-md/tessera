@@ -769,6 +769,15 @@
 #               Its keys where windows_keys is on: win+1 to win+9 (dock),
 #               win+shift+n (dock-new), win+ctrl+n (dock-cycle),
 #               win+alt+n (dock-menu) and win+t (dock-focus)
+#               Option magnify, such as 1.5: how many times as large an icon
+#               under the pointer grows, on a dock at the bottom. Option
+#               bounce, true: an icon jumps while its program starts.
+#               Option folders, such as ["Downloads", "trash"], stands them
+#               at the end
+#   "menu-bar"  the menus of the program in front; docs/MACOS.md says which
+#               programs show their own
+#   "control-center"  quick settings as tiles on a grid four cells wide; its
+#               option tiles is in docs/MACOS.md
 #   "tiling"    whether and how windows are tiled; a click goes on to the
 #               next layout, and after the last one to no tiling
 #   "appearance" a sun while Windows is light and a moon while it is
@@ -866,7 +875,10 @@
 #               often and what is recommended); tabs = true shows tabs that
 #               switch them, which "home" has unless tabs = false.
 #               tiles = "large" draws larger tiles. pinned names what is
-#               pinned to Start where no "apps" widget does
+#               pinned to Start where no "apps" widget does.
+#               filters = true puts chips under the field that narrow the
+#               results to one kind, and preview = true shows the chosen
+#               file beside them
 #               Files are also found by kind:, ext:, modified:>2026-01-01,
 #               size:>10MB, in:~/folder and content: words. A right click,
 #               the Menu key or Shift+F10 opens the menu of an application
@@ -1648,6 +1660,9 @@ content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", ra
 #                   the date
 #   "rings"         meters as rings; option show, a list of "cpu", "memory",
 #                   "gpu" and "disk", and drive, the drive of "disk"
+#   "dot-clock", "moon", "photos", "mood-board", "line-of-the-day",
+#   "now-playing", "tasks", "habits", "water", "notes", "book",
+#   "countdown"     described with the rest in docs/NOTCH-AND-CARDS.md
 # While the surfaces are arranged a card is dragged with the pointer, which
 # writes corner, x and y here.
 #
@@ -1656,6 +1671,11 @@ content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", ra
 # width = 260
 # height = 150
 # content = [{ widget = "clock", format = "%H:%M" }, "cpu", "memory"]
+
+# [notch] enabled = true hangs a black pill at the middle of the top edge:
+# what plays, a timer, a use of the microphone, and a panel of tabs on a
+# click. [cat] enabled = true has a cat walk on the dock. Their options are
+# in docs/NOTCH-AND-CARDS.md, and the settings switch both under Desktop.
 
 # [desktop] says how Tessera draws the icons of the desktop: the files of the
 # desktop folder of the user and of the one all users share, and This PC,
