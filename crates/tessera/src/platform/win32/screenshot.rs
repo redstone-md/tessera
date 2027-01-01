@@ -15,11 +15,6 @@ use std::path::PathBuf;
 use anyhow::{Context as _, Result, bail};
 use image::{ImageFormat, RgbaImage};
 use windows::Win32::Foundation::ERROR_SUCCESS;
-use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleBitmap,
-    CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC,
-    SRCCOPY, SelectObject,
-};
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_DWORD, RegSetKeyValueW};
 use windows::Win32::UI::Shell::{FOLDERID_Screenshots, KF_FLAG_CREATE, SHGetKnownFolderPath};
@@ -28,8 +23,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::w;
 
+use super::ScreenRect;
 use super::files::wide;
 use super::registry::registry_dword;
+use super::screen::copy_screen;
 
 /// Where Explorer keeps the number of the next screenshot.
 const EXPLORER: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer";
@@ -135,61 +132,12 @@ fn capture() -> Result<RgbaImage> {
     if width <= 0 || height <= 0 {
         bail!("there is no display to take a picture of");
     }
-    let mut bgra = vec![0_u8; width as usize * height as usize * 4];
-    // SAFETY: every object made here is selected out and deleted, and the
-    // device context of the screen released, before returning; the
-    // buffer has the size of the bitmap described to GetDIBits.
-    let copied = unsafe {
-        let screen = GetDC(None);
-        let memory = CreateCompatibleDC(Some(screen));
-        let bitmap = CreateCompatibleBitmap(screen, width, height);
-        let before = SelectObject(memory, bitmap.into());
-        // Layered windows, such as Tessera's own, are copied as well.
-        let blitted = BitBlt(
-            memory,
-            0,
-            0,
-            width,
-            height,
-            Some(screen),
-            left,
-            top,
-            SRCCOPY | CAPTUREBLT,
-        );
-        SelectObject(memory, before);
-        let mut header = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: width,
-                // Negative for rows from the top down.
-                biHeight: -height,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        let rows = match blitted {
-            Ok(()) => GetDIBits(
-                memory,
-                bitmap,
-                0,
-                height as u32,
-                Some(bgra.as_mut_ptr().cast()),
-                &raw mut header,
-                DIB_RGB_COLORS,
-            ),
-            Err(_) => 0,
-        };
-        let _ = DeleteObject(bitmap.into());
-        let _ = DeleteDC(memory);
-        ReleaseDC(None, screen);
-        rows
-    };
-    if copied != height {
-        bail!("the screen could not be copied");
-    }
+    let bgra = copy_screen(ScreenRect {
+        left,
+        top,
+        right: left + width,
+        bottom: top + height,
+    })?;
     RgbaImage::from_raw(width as u32, height as u32, opaque_rgba(bgra))
         .context("the picture of the screen has the wrong size")
 }
