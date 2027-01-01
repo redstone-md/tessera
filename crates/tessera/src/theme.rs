@@ -258,6 +258,12 @@ pub struct Motion {
 #[derive(Clone, Copy, Debug)]
 pub struct BarMetrics {
     pub pill_height: Pixels,
+    /// What the background of a bar is made of, where it is not what the
+    /// panels are made of.
+    pub color: Option<Hsla>,
+    /// The corner radius of the fields of the widgets, and of what lies
+    /// over one under the pointer.
+    pub radius: Pixels,
     /// Whether the widgets of a bar stand on it without a field of their
     /// own behind them.
     pub flat: bool,
@@ -286,6 +292,9 @@ pub struct DockMetrics {
     pub item_size: Pixels,
     pub icon_size: Pixels,
     pub indicator_height: Pixels,
+    /// How long the mark of an application is that runs but is not in
+    /// front; no less than it is high.
+    pub indicator_width: Pixels,
     pub indicator_active_width: Pixels,
 }
 
@@ -415,6 +424,8 @@ impl Default for Theme {
             },
             bar: BarMetrics {
                 pill_height: px(36.),
+                color: None,
+                radius: px(9999.),
                 flat: false,
             },
             dock: DockMetrics {
@@ -422,6 +433,7 @@ impl Default for Theme {
                 item_size: px(48.),
                 icon_size: px(32.),
                 indicator_height: px(4.),
+                indicator_width: px(0.),
                 indicator_active_width: px(16.),
             },
             calendar: CalendarMetrics { cell_size: px(36.) },
@@ -558,6 +570,11 @@ impl Theme {
         } else {
             fill
         }
+    }
+
+    /// What the background of a bar is made of.
+    pub fn bar_ground(&self) -> Hsla {
+        self.bar.color.unwrap_or(self.colors.surface_container)
     }
 
     /// Whether `text` is a theme file whose settings can be used. What of
@@ -903,10 +920,12 @@ impl Theme {
             "typography.label_size" => &mut self.typography.label_size,
             "typography.icon_size" => &mut self.typography.icon_size,
             "bar.pill_height" => &mut self.bar.pill_height,
+            "bar.radius" => &mut self.bar.radius,
             "dock.container_height" => &mut self.dock.container_height,
             "dock.item_size" => &mut self.dock.item_size,
             "dock.icon_size" => &mut self.dock.icon_size,
             "dock.indicator_height" => &mut self.dock.indicator_height,
+            "dock.indicator_width" => &mut self.dock.indicator_width,
             "dock.indicator_active_width" => &mut self.dock.indicator_active_width,
             "calendar.cell_size" => &mut self.calendar.cell_size,
             "slider.track_height" => &mut self.slider.track_height,
@@ -1174,6 +1193,8 @@ impl GlassOverrides {
 #[serde(deny_unknown_fields)]
 struct BarOverrides {
     pill_height: Option<f32>,
+    color: Option<String>,
+    radius: Option<f32>,
     flat: Option<bool>,
 }
 
@@ -1184,6 +1205,17 @@ impl BarOverrides {
             .and_then(|height| within(height, (0., LENGTH_LIMIT), "bar.pill_height", problems));
         if let Some(height) = height {
             bar.pill_height = px(height);
+        }
+        let radius = self.radius;
+        let radius =
+            radius.and_then(|radius| within(radius, (0., LENGTH_LIMIT), "bar.radius", problems));
+        if let Some(radius) = radius {
+            bar.radius = px(radius);
+        }
+        match self.color.as_deref().map(parse_color) {
+            Some(Ok(color)) => bar.color = Some(color),
+            Some(Err(error)) => problems.push(format!("`bar.color`: {error:#}")),
+            None => {}
         }
         if let Some(flat) = self.flat {
             bar.flat = flat;
@@ -1201,6 +1233,7 @@ length_overrides!(
         item_size,
         icon_size,
         indicator_height,
+        indicator_width,
         indicator_active_width,
     }
 );

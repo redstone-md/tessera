@@ -18,8 +18,8 @@ small = 12
 [spacing]            # tiny, small, medium
 [typography]         # family (an installed font), label_size, icon_size
 [motion.spatial]     # stiffness 20 to 5000, damping_ratio 0.2 to 2; also spatial_fast and effects
-[bar]                # pill_height, flat
-[dock]               # container_height, item_size, icon_size, indicator_height, indicator_active_width
+[bar]                # pill_height, flat, radius (the corners of the fields of the widgets; round as built in), color (the background of the bars, #rrggbb; that of the panels without it)
+[dock]               # container_height, item_size, icon_size, indicator_height, indicator_width (of the mark of a window not in front; as high as wide without it), indicator_active_width
 [calendar]           # cell_size
 [glass]              # opacity, 0 to 1: how much of the color of a panel lies over the wallpaper that shines through; 1 is no glass
 [menu]               # row_height, gap

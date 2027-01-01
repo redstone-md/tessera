@@ -98,7 +98,7 @@ pub fn pill(theme: &Theme) -> Div {
         .flex()
         .items_center()
         .gap(theme.spacing.small)
-        .rounded(theme.shape.full)
+        .rounded(theme.bar.radius)
         .bg(theme.on_bar(theme.colors.surface_container))
         .text_size(theme.typography.label_size)
         .text_color(theme.colors.on_surface)

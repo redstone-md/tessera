@@ -422,7 +422,7 @@ fn icon_button<V: IconHost>(
         .flex()
         .items_center()
         .justify_center()
-        .rounded(theme.shape.full)
+        .rounded(theme.bar.radius)
         .border_2()
         .border_color(match focused {
             true => theme.colors.primary,
@@ -1167,7 +1167,7 @@ impl TrayStrip {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.bar.radius)
             .border_2()
             .border_color(match focused {
                 true => colors.primary,
@@ -1327,7 +1327,7 @@ impl Render for TrayStrip {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.bar.radius)
             .bg(theme.on_bar(theme.colors.surface_container))
             .on_drag_move(
                 cx.listener(|this, event: &gpui::DragMoveEvent<TrayDrag>, window, cx| {
