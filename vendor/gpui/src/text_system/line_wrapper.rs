@@ -163,6 +163,56 @@ impl LineWrapper {
         line
     }
 
+    /// Truncates `text` to what stands on `max_lines` lines of `wrap_width`.
+    /// Lines that break between words leave room at their ends, so the
+    /// width of all of them together does not tell where the last one ends.
+    pub fn truncate_wrapped(
+        &mut self,
+        text: SharedString,
+        wrap_width: Pixels,
+        max_lines: usize,
+        truncation_suffix: &str,
+        runs: &mut Vec<TextRun>,
+    ) -> SharedString {
+        let mut starts = Vec::new();
+        let mut start = 0;
+        for line in text.split('\n') {
+            starts.push(start);
+            let fragments = [LineFragment::text(line)];
+            starts.extend(
+                self.wrap_line(&fragments, wrap_width)
+                    .map(|wrap| start + wrap.ix),
+            );
+            start += line.len() + 1;
+            if starts.len() > max_lines {
+                break;
+            }
+        }
+        let (Some(&last), Some(&next)) = (
+            starts.get(max_lines.saturating_sub(1)),
+            starts.get(max_lines),
+        ) else {
+            return text;
+        };
+        // What is cut ends with the suffix even where it would fit without.
+        let suffix_width = (truncation_suffix.chars())
+            .map(|c| self.width_for_char(c))
+            .fold(px(0.), |all, width| all + width);
+        let mut width = suffix_width;
+        let mut end = last;
+        for (ix, c) in text[last..next].char_indices() {
+            width += self.width_for_char(c);
+            if c == '\n' || width > wrap_width {
+                break;
+            }
+            end = last + ix + c.len_utf8();
+        }
+        let kept = text[..end].trim_end();
+        let result = SharedString::from(format!("{kept}{truncation_suffix}"));
+        update_runs_after_truncation(&result, truncation_suffix, runs);
+        result
+    }
+
     /// Any character in this list should be treated as a word character,
     /// meaning it can be part of a word that should not be wrapped.
     pub(crate) fn is_word_char(c: char) -> bool {
@@ -523,6 +573,22 @@ mod tests {
             "aa bbb cccc dddd......",
             "......",
         );
+    }
+
+    #[test]
+    fn test_truncate_wrapped() {
+        let mut wrapper = build_wrapper();
+        let mut perform_test = |text: &'static str, result: &'static str| {
+            let mut runs = generate_test_runs(&[text.len()]);
+            assert_eq!(
+                wrapper.truncate_wrapped(text.into(), px(72.), 2, "…", &mut runs),
+                result
+            );
+            assert_eq!(runs[0].len, result.len());
+        };
+        perform_test("aa bbb cccc ddddd eeee", "aa bbb cccc…");
+        perform_test("aa bbb cccc", "aa bbb cccc");
+        perform_test("aa\nbbb\ncccc", "aa\nbbb…");
     }
 
     #[test]
