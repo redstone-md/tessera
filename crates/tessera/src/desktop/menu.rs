@@ -25,12 +25,13 @@ use super::items::SortBy;
 use super::{DesktopModel, IconSize};
 use crate::actions::Actions;
 use crate::i18n::Language;
-use crate::menu::{MenuEntry, Menus};
+use crate::menu::{MenuEntry, Menus, grouped};
 use crate::module::WidgetRegistry;
 use crate::panel::{Arranging, rewrite};
 use crate::platform::{Launch, NewTemplate, RecycleBin, UndoJournal, VirtualKind, terminal};
 use crate::popup::PopupAnchor;
-use crate::shell_entries::{FileMenu, MenuTarget, ShellChoices, ShellEntries, one_kind, submenu};
+use crate::shell_entries::{FileMenu, MenuTarget, ShellChoices, ShellEntries, one_kind};
+use crate::theme::{Controls, Theme};
 
 /// Characters of the icon font.
 const ICON_OPEN: &str = "\u{e8e5}";
@@ -183,7 +184,8 @@ pub fn open_item_menu(
         }
     };
     let handle = window.window_handle();
-    let mut own = item_entries(model, handle, cx);
+    let own = item_entries(model, handle, cx);
+    let mac = as_on_a_mac(cx);
     let read = model.read(cx);
     let chosen = read.chosen();
     let kinds: Vec<(PathBuf, bool)> = { chosen.iter() }
@@ -208,7 +210,7 @@ pub fn open_item_menu(
         anchor,
     };
     if shell_items.is_empty() {
-        Menus::open(own, anchor, cx);
+        Menus::open(own.arranged(None, Vec::new(), mac), anchor, cx);
         return;
     }
     let asked = (shell_items, open_with, None);
@@ -216,15 +218,45 @@ pub fn open_item_menu(
         target,
         asked,
         extended,
-        move |shell| {
-            // Open with goes right after Open, as in Explorer.
-            let at = own.len().min(1);
-            own.splice(at..at, shell.open_with);
-            own.extend(shell.rest);
-            own
-        },
+        move |shell| own.arranged(shell.open_with, shell.rest, mac),
         cx,
     );
+}
+
+/// Whether the menus have the order of those of macOS, and not of Explorer.
+fn as_on_a_mac(cx: &App) -> bool {
+    cx.global::<Theme>().controls == Controls::MacOs
+}
+
+/// The desktop's own entries of the menu of the icons chosen, by what they
+/// are about.
+struct ItemEntries {
+    open: Vec<MenuEntry>,
+    /// What copies and shares the files.
+    hand_on: Vec<MenuEntry>,
+    /// What changes the icon itself.
+    change: Vec<MenuEntry>,
+    remove: Vec<MenuEntry>,
+    about: Vec<MenuEntry>,
+}
+
+impl ItemEntries {
+    /// The menu, with what the Shell adds: on a `mac` the bin is near the
+    /// top, and in Explorer it follows what copies.
+    fn arranged(
+        mut self,
+        open_with: Option<MenuEntry>,
+        rest: Vec<MenuEntry>,
+        mac: bool,
+    ) -> Vec<MenuEntry> {
+        self.open.extend(open_with);
+        if mac {
+            self.about.append(&mut self.change);
+            return grouped([self.open, self.remove, self.about, self.hand_on, rest]);
+        }
+        self.hand_on.append(&mut self.change);
+        grouped([self.open, self.hand_on, self.remove, self.about, rest])
+    }
 }
 
 /// The desktop's own entries of the menu of the icons chosen.
@@ -232,7 +264,7 @@ fn item_entries(
     model: &Entity<DesktopModel>,
     window: AnyWindowHandle,
     cx: &mut App,
-) -> Vec<MenuEntry> {
+) -> ItemEntries {
     let language = Language::of(cx);
     let weak = model.downgrade();
     let entry = |glyph: &'static str,
@@ -249,26 +281,27 @@ fn item_entries(
     let kinds: Vec<VirtualKind> = { chosen.iter() }
         .filter_map(|key| read.item(key)?.virtual_kind())
         .collect();
-    let mut entries = vec![entry(ICON_OPEN, "Open", |model, cx| model.open_chosen(cx))];
+    let open = vec![entry(ICON_OPEN, "Open", |model, cx| model.open_chosen(cx))];
+    let (mut hand_on, mut change, mut remove) = (Vec::new(), Vec::new(), Vec::new());
     if !paths.is_empty() {
-        entries.push(entry(ICON_CUT, "Cut", |model, _| {
+        hand_on.push(entry(ICON_CUT, "Cut", |model, _| {
             model.put_on_clipboard(true)
         }));
-        entries.push(entry(ICON_COPY, "Copy", |model, _| {
+        hand_on.push(entry(ICON_COPY, "Copy", |model, _| {
             model.put_on_clipboard(false)
         }));
-        entries.push(entry(ICON_SHARE, "Share", |model, cx| {
+        hand_on.push(entry(ICON_SHARE, "Share", |model, cx| {
             crate::files::Files::share(model.chosen_paths(), cx)
         }));
     }
-    entries.push(entry(ICON_LINK, "Create shortcut", |model, cx| {
+    change.push(entry(ICON_LINK, "Create shortcut", |model, cx| {
         model.make_shortcuts(cx)
     }));
     if let [_] = paths.as_slice()
         && chosen.len() == 1
     {
         let model = weak.clone();
-        entries.push(MenuEntry::new(
+        change.push(MenuEntry::new(
             ICON_RENAME,
             language.say("Rename"),
             move |cx| {
@@ -286,12 +319,12 @@ fn item_entries(
         ));
     }
     if !paths.is_empty() {
-        entries.push(entry(ICON_DELETE, "Delete", |model, cx| {
+        remove.push(entry(ICON_DELETE, "Delete", |model, cx| {
             model.delete(false, cx)
         }));
     }
     if kinds == [VirtualKind::RecycleBin] {
-        entries.push(MenuEntry::new(
+        remove.push(MenuEntry::new(
             ICON_DELETE,
             language.say("Empty the Recycle Bin"),
             |cx| {
@@ -306,10 +339,16 @@ fn item_entries(
             },
         ));
     }
-    entries.push(entry(ICON_PROPERTIES, "Properties", |model, _| {
+    let about = vec![entry(ICON_PROPERTIES, "Properties", |model, _| {
         model.properties()
-    }));
-    entries
+    })];
+    ItemEntries {
+        open,
+        hand_on,
+        change,
+        remove,
+        about,
+    }
 }
 
 /// Opens the menu of the desktop under `position` of `window`; what is
@@ -330,7 +369,8 @@ pub fn open_background_menu(
         }
     };
     let handle = window.window_handle();
-    let (mut own, after_new) = background_entries(model, anchor, at, cx);
+    let own = background_entries(model, at, cx);
+    let mac = as_on_a_mac(cx);
     let target = MenuTarget {
         host: model.downgrade(),
         window: handle,
@@ -338,65 +378,84 @@ pub fn open_background_menu(
         anchor,
     };
     let Some(folder) = model.read(cx).folder() else {
-        own.extend(after_new);
-        Menus::open(own, anchor, cx);
+        Menus::open(own.arranged(None, Vec::new(), mac), anchor, cx);
         return;
     };
     open_with_shell(
         target,
         (Vec::new(), None, Some(folder)),
         extended,
-        move |shell| {
-            own.extend(shell.new);
-            own.extend(after_new);
-            own.extend(shell.rest);
-            own
-        },
+        move |shell| own.arranged(shell.new, shell.rest, mac),
         cx,
     );
 }
 
-/// The desktop's own entries of the menu of the desktop: those before
-/// New, and those after it.
+/// The desktop's own entries of its menu, by what they are about.
+struct BackgroundEntries {
+    /// How the icons are shown.
+    view: Vec<MenuEntry>,
+    /// What puts something there, or takes that back.
+    make: Vec<MenuEntry>,
+    /// The cards and the wallpaper.
+    dress: Vec<MenuEntry>,
+    open: Vec<MenuEntry>,
+}
+
+impl BackgroundEntries {
+    /// The menu, with what the Shell adds: on a `mac` what makes something
+    /// is at the top and the view at the end.
+    fn arranged(
+        mut self,
+        new: Option<MenuEntry>,
+        rest: Vec<MenuEntry>,
+        mac: bool,
+    ) -> Vec<MenuEntry> {
+        self.make.splice(0..0, new);
+        match mac {
+            true => grouped([self.make, self.dress, self.view, self.open, rest]),
+            false => grouped([self.view, self.make, self.dress, self.open, rest]),
+        }
+    }
+}
+
+/// The desktop's own entries of the menu of the desktop.
 fn background_entries(
     model: &Entity<DesktopModel>,
-    anchor: PopupAnchor,
     at: Option<Spot>,
     cx: &mut App,
-) -> (Vec<MenuEntry>, Vec<MenuEntry>) {
+) -> BackgroundEntries {
     let language = Language::of(cx);
     let weak = model.downgrade();
     let config = model.read(cx).config();
     let folder = model.read(cx).folder();
-    let mut entries = vec![
-        submenu(
+    let mut view = vec![
+        MenuEntry::submenu(
             ICON_VIEW,
             language.say("View"),
             view_entries(config, language),
-            anchor,
         ),
-        submenu(
+        MenuEntry::submenu(
             ICON_SORT,
             language.say("Sort by"),
             sort_entries(&weak, config.sort, language),
-            anchor,
         ),
     ];
     let refresh = weak.clone();
-    entries.push(MenuEntry::new(
+    view.push(MenuEntry::new(
         ICON_REFRESH,
         language.say("Refresh"),
         move |cx| {
             refresh.update(cx, |model, cx| model.refresh(cx)).ok();
         },
     ));
+    let mut make = Vec::new();
     if DesktopModel::can_paste() {
         for (glyph, label, link) in [
             (ICON_PASTE, "Paste", false),
             (ICON_LINK, "Paste shortcut", true),
         ] {
             let model = weak.clone();
-            entries.push(MenuEntry::new(glyph, language.say(label), move |cx| {
+            make.push(MenuEntry::new(glyph, language.say(label), move |cx| {
                 model
                     .update(cx, |model, cx| {
                         model.place_new_at(at);
@@ -411,21 +470,20 @@ fn background_entries(
     let redo = UndoJournal::next_redo().map(|label| (ICON_REDO, label, true));
     for (glyph, label, again) in undo.into_iter().chain(redo) {
         let model = weak.clone();
-        entries.push(MenuEntry::new(glyph, language.say(label), move |cx| {
+        make.push(MenuEntry::new(glyph, language.say(label), move |cx| {
             model.update(cx, |model, cx| model.undo(again, cx)).ok();
         }));
     }
-    let mut after_new = Vec::new();
+    let mut dress = Vec::new();
     let widgets = widget_entries(cx, language);
     if !widgets.is_empty() {
-        after_new.push(submenu(
+        dress.push(MenuEntry::submenu(
             ICON_WIDGETS,
             language.say("Add widgets"),
             widgets,
-            anchor,
         ));
     }
-    after_new.push(MenuEntry::new(
+    dress.push(MenuEntry::new(
         ICON_ARRANGE,
         language.say("Arrange cards"),
         |cx| {
@@ -433,8 +491,9 @@ fn background_entries(
             cx.defer(|cx| Arranging::set(true, cx));
         },
     ));
-    after_new.extend(wallpaper_entry(cx, language));
-    after_new.push(MenuEntry::new(
+    dress.extend(wallpaper_entry(cx, language));
+    let mut open = Vec::new();
+    open.push(MenuEntry::new(
         ICON_DISPLAY,
         language.say("Display settings"),
         // Tessera's own popup, where it is there, as Windows' page needs
@@ -447,13 +506,13 @@ fn background_entries(
             None => Launch::new("ms-settings:display").start(),
         },
     ));
-    after_new.push(MenuEntry::new(
+    open.push(MenuEntry::new(
         ICON_PERSONALIZE,
         language.say("Personalize"),
         |_| Launch::new("ms-settings:personalization").start(),
     ));
     if let Some(folder) = folder {
-        after_new.push(MenuEntry::new(
+        open.push(MenuEntry::new(
             ICON_TERMINAL,
             language.say("Open in terminal"),
             move |cx| {
@@ -464,7 +523,12 @@ fn background_entries(
             },
         ));
     }
-    (entries, after_new)
+    BackgroundEntries {
+        view,
+        make,
+        dress,
+        open,
+    }
 }
 
 /// View: the sizes, the arrangement and whether the icons are shown, the

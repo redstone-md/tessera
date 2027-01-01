@@ -29,6 +29,10 @@ arg = "search"
 
 The widget `menu-bar`, at the start of a bar. A program with a menu bar of the classic kind, as Notepad++ or a program of the Win32 or WinForms kind has, shows its own menus there. Windows has no way to read the menus of any other program. For those the menus hold what nearly all of them understand by its keys: New window, Open, Save, Print, Undo, Copy, Paste, Find, Zoom. `program-menus = false` shows these for every program.
 
+## The menus
+
+With the controls of macOS a menu is there at once, marks the entry under the pointer with the accent and opens a further list beside it. In every style the arrow keys, Home, End, Enter, Esc and the first letter of an entry work. The menu of a program in the dock has its windows at the top and, as on a Mac, **Options** (Keep in the Dock, its file, ending it), **Show all windows**, **Hide**, which minimizes its windows, and **Quit**, which closes them.
+
 ## The Notification Center
 
 The widget `notification-center` stands on the desktop without a panel, in the popup of the same name that the clock opens. `widgets` names what stands under the notifications.

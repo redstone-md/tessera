@@ -16,7 +16,7 @@ use crate::bar_options::{add_bar, bar_options, edge_label, free_edges};
 use crate::config::edit::{ConfigFile, Place, Slot};
 use crate::config::{Config, SurfaceConfig};
 use crate::i18n::Language;
-use crate::menu::{MenuEntry, Menus};
+use crate::menu::{MenuEntry, Menus, grouped};
 use crate::module::WidgetRegistry;
 use crate::modules::{Settings, widget_choices};
 use crate::panel::{Arranging, rewrite};
@@ -58,42 +58,36 @@ impl BarMenu {
             return;
         };
         let bar = Self::bar_entries(surface, layout, &config, cx);
-        let mut entries = Vec::new();
-        match target {
+        let add = |slot, cx: &App| {
+            let widgets = Self::addable(surface, slot, cx);
+            MenuEntry::submenu(ICON_ADD, language.say("Add widget"), widgets)
+        };
+        let entries = match target {
             BarTarget::Widget {
                 place,
                 name,
                 editable,
             } => {
                 let choices = Self::choices(&name, &config, language);
-                entries.push(MenuEntry::heading(name));
-                if editable {
-                    entries.extend(choices);
-                    entries.extend(Self::moves(place, language));
-                    entries.push(MenuEntry::new(
-                        ICON_REMOVE,
-                        language.say("Remove widget"),
-                        move |cx| later(cx, move |file| file.remove(place)),
-                    ));
-                    entries.push(MenuEntry::submenu(
-                        ICON_ADD,
-                        language.say("Add widget"),
-                        Self::addable(surface, place.slot, cx),
-                    ));
+                let title = MenuEntry::heading(name);
+                let about = vec![
+                    Self::arrange(language),
+                    MenuEntry::submenu(ICON_BAR, language.say("Bar"), bar),
+                ];
+                if !editable {
+                    return Menus::open(grouped([vec![title], about]), anchor, cx);
                 }
-                entries.push(Self::arrange(language));
-                entries.push(MenuEntry::submenu(ICON_BAR, language.say("Bar"), bar));
+                let own = std::iter::once(title).chain(choices).collect();
+                let remove =
+                    MenuEntry::new(ICON_REMOVE, language.say("Remove widget"), move |cx| {
+                        later(cx, move |file| file.remove(place))
+                    });
+                let mut stands = Self::moves(place, language);
+                stands.extend([remove, add(place.slot, cx)]);
+                grouped([own, stands, about])
             }
-            BarTarget::Bar { slot } => {
-                entries.push(MenuEntry::submenu(
-                    ICON_ADD,
-                    language.say("Add widget"),
-                    Self::addable(surface, slot, cx),
-                ));
-                entries.push(Self::arrange(language));
-                entries.extend(bar);
-            }
-        }
+            BarTarget::Bar { slot } => grouped([vec![add(slot, cx), Self::arrange(language)], bar]),
+        };
         Menus::open(entries, anchor, cx);
     }
 

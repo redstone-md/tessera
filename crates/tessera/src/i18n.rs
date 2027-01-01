@@ -1713,6 +1713,8 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("New window", "Новое окно"),
     ("Unpin", "Открепить"),
     ("Pin to the dock", "Закрепить на доке"),
+    ("Keep in the Dock", "Оставить в Dock"),
+    ("Options", "Параметры"),
     ("Close window", "Закрыть окно"),
     ("Close all windows", "Закрыть все окна"),
     ("Window menu", "Меню окна"),
