@@ -238,6 +238,21 @@ impl Scene {
     }
 }
 
+/// Brings up to date the files of the themes of the scenes an earlier
+/// version of Tessera wrote and the user has not changed.
+pub fn renew_themes() {
+    let Some(directory) = config_dir().map(|directory| directory.join("themes")) else {
+        return;
+    };
+    for (name, text) in SCENES.iter().filter_map(|scene| scene.theme) {
+        let file = directory.join(name).with_extension("toml");
+        let earlier = fs::read_to_string(&file).is_ok_and(|held| is_one_of(&held, &EARLIER));
+        if earlier && let Err(error) = fs::write(&file, text) {
+            report!("{}: {error}", file.display());
+        }
+    }
+}
+
 /// Whether `held`, with the line ends of Unix, has one of the checksums
 /// `sums`.
 fn is_one_of(held: &str, sums: &[&str]) -> bool {

@@ -115,6 +115,7 @@ fn main() {
     // Decided before anything is opened; as the shell of the session
     // Tessera finds no taskbar of Explorer to hide.
     let shell = platform::shell_mode();
+    config::scenes::renew_themes();
     let mut config = Config::load();
     session::adjust(&mut config);
     // As the shell, the desktop window is made (waiting at most two
