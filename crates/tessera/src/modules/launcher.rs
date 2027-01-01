@@ -54,7 +54,7 @@ use crate::runners::{
     Answer, AnswerAction, COMMAND_KEY, History, Query, RunnerOptions, Runners, STRONG, app_key,
 };
 use crate::theme::Theme;
-use crate::ui::{icon, one_line, round_button};
+use crate::ui::{arriving, icon, one_line, round_button};
 
 use filters::Filter;
 use preview::{Preview, Shown};
@@ -1580,6 +1580,14 @@ impl Render for Launcher {
                 .into_any_element(),
             None => body,
         };
+        // What is shown comes in as it takes the place of something else,
+        // not with every letter.
+        let shown = match (browsing, self.at_home()) {
+            (false, _) => "launcher-found".to_owned(),
+            (true, true) => "launcher-at-home".to_owned(),
+            (true, false) => format!("launcher-{:?}-{:?}", self.view, self.group),
+        };
+        let body = arriving(SharedString::from(shown), body);
         div()
             .flex_1()
             .min_h(px(0.))

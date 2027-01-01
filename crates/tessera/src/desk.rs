@@ -33,6 +33,11 @@ const FOLLOW: Duration = Duration::from_millis(6);
 /// How much stronger the handle of a card is while it is held.
 const HELD: f32 = 2.;
 
+/// How much later each card comes than the one before it, as a share of
+/// its way, and how many of them wait for each other.
+const STAGGER: f32 = 0.3;
+const ONE_BY_ONE: usize = 8;
+
 /// The part of the display a card is put at.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -337,7 +342,9 @@ impl CardView {
         cx: &mut Context<Self>,
     ) -> Self {
         let motion = cx.global::<Theme>().motion;
-        let mut visibility = Spring::new(motion.spatial, 0.);
+        // The cards come one after another as the shell starts.
+        let waits = index.min(ONE_BY_ONE) as f32 * STAGGER;
+        let mut visibility = Spring::new(motion.spatial, -waits);
         visibility.animate_to(1.);
         Self::keep_placed(cx);
         Self {

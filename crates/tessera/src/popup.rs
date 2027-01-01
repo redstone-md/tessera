@@ -22,7 +22,7 @@ use crate::motion::Spring;
 use crate::platform::{DisplayKey, NativeSurface, ScreenEdge, ScreenRect, SmallBirth, Veil};
 use crate::surface::{edge_of, headroom_of};
 use crate::theme::Theme;
-use crate::ui::{outline_ring, release_hover};
+use crate::ui::{Arriving, arriving, outline_ring, release_hover};
 
 /// Transparent space around the panel of a floating window, which its
 /// motion moves through.
@@ -773,6 +773,15 @@ impl PopupView {
     }
 }
 
+/// `widgets` of a popup as they come in one after another, those after
+/// `after` others.
+fn arrived(widgets: &[AnyView], after: usize) -> impl Iterator<Item = Arriving> {
+    { widgets.iter().cloned().enumerate() }.map(move |(index, widget)| {
+        let order = after + index;
+        arriving(("popup-widget", order), widget).after(order)
+    })
+}
+
 impl Render for PopupView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         release_hover(window);
@@ -819,10 +828,10 @@ impl Render for PopupView {
                         .flex_col()
                         .gap(theme.spacing.medium)
                         .overflow_y_scroll()
-                        .children(self.content.iter().cloned()),
+                        .children(arrived(&self.content, 0)),
                 )
             } else {
-                let column = |widgets: &[AnyView]| {
+                let column = |widgets: &[AnyView], after: usize| {
                     div()
                         .when(!fits, |column| column.h_full())
                         .flex_1()
@@ -831,12 +840,12 @@ impl Render for PopupView {
                         .flex()
                         .flex_col()
                         .gap(theme.spacing.medium)
-                        .children(widgets.iter().cloned())
+                        .children(arrived(widgets, after))
                 };
                 panel
                     .flex_row()
-                    .child(column(&self.content))
-                    .child(column(&self.side))
+                    .child(column(&self.content, 0))
+                    .child(column(&self.side, self.content.len()))
             };
             match self.centered {
                 true => panel.top(px(RISE * (1. - visibility))),

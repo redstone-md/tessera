@@ -34,7 +34,7 @@ use crate::platform::{
 use crate::popup::Popups;
 use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{Chooser, Pick, choice_row};
+use crate::ui::{Chooser, Pick, arriving, choice_row};
 
 const ICON_OPEN: &str = "\u{e8a7}";
 const ICON_ADMIN: &str = "\u{e7ef}";
@@ -467,7 +467,7 @@ impl AppMenu {
         let placed = anchored()
             .position(at)
             .snap_to_window_with_margin(MARGIN)
-            .child(menu.clone());
+            .child(arriving("app-menu-arrival", menu.clone()).hanging());
         deferred(placed).with_priority(1).into_any_element()
     }
 }

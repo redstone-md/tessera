@@ -5,8 +5,8 @@
 //! that is chosen.
 
 use gpui::{
-    AnyView, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    AnyView, Context, ElementId, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
+    Render, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
 use super::{Notch, NotchTab};
@@ -19,7 +19,7 @@ use crate::modules::timer::Timer;
 use crate::platform::DisplayKey;
 use crate::popup::Popups;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon};
+use crate::ui::{InstantStates, arriving, icon};
 
 pub(super) struct NotchPanel {
     display: Option<DisplayKey>,
@@ -27,7 +27,17 @@ pub(super) struct NotchPanel {
     lyrics: bool,
     shown: Option<NotchTab>,
     widgets: Vec<AnyView>,
+    /// Counts the tabs shown so far, so that each slides in anew.
+    opened: usize,
+    /// How far beside its place what is on the tab starts: on the side
+    /// the tab is further along to.
+    side: f32,
 }
+
+const NAME_SLIDE: f32 = 8.;
+
+/// That distance, in logical pixels.
+const SLIDE: f32 = 32.;
 
 impl NotchPanel {
     pub(super) fn new(display: Option<DisplayKey>, cx: &mut Context<Self>) -> Self {
@@ -41,6 +51,8 @@ impl NotchPanel {
             lyrics: config.lyrics,
             shown: None,
             widgets: Vec::new(),
+            opened: 0,
+            side: 0.,
         };
         if let Some(first) = this.first(cx) {
             this.show(first, cx);
@@ -75,6 +87,15 @@ impl NotchPanel {
         if self.shown == Some(tab) {
             return;
         }
+        let place = |tab| self.tabs.iter().position(|other| *other == tab);
+        if let Some(before) = self.shown {
+            self.side = if place(tab) > place(before) {
+                SLIDE
+            } else {
+                -SLIDE
+            };
+        }
+        self.opened += 1;
         self.shown = Some(tab);
         cx.default_global::<Notch>().shown = Some(tab);
         let widgets = tab.widgets(self.lyrics);
@@ -118,7 +139,10 @@ impl Render for NotchPanel {
                 true => (colors.secondary_container, colors.on_surface),
                 false => (gpui::transparent_black(), colors.on_surface_variant),
             };
-            let name = lit.then(|| div().child(language.say(tab.title())));
+            let name = lit.then(|| {
+                let name = div().child(language.say(tab.title()));
+                arriving(("notch-tab-name", index), name).from(-NAME_SLIDE, 0.)
+            });
             div()
                 .id(("notch-tab", index))
                 .h(px(30.))
@@ -139,6 +163,13 @@ impl Render for NotchPanel {
             .tabs
             .is_empty()
             .then(|| language.say("Every tab is switched off"));
+        let widgets = { self.widgets.iter().enumerate() }.map(|(index, widget)| {
+            let id =
+                ElementId::NamedInteger("notch-widget".into(), (self.opened << 8 | index) as u64);
+            arriving(id, widget.clone())
+                .after(index)
+                .from(self.side, 0.)
+        });
         div()
             .size_full()
             .flex()
@@ -163,7 +194,7 @@ impl Render for NotchPanel {
                     .flex()
                     .flex_col()
                     .gap(theme.spacing.medium)
-                    .children(self.widgets.iter().cloned()),
+                    .children(widgets),
             )
     }
 }
