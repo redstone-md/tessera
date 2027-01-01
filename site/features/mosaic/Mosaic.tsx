@@ -45,7 +45,7 @@ export function Mosaic({ label }: { label: string }) {
   }, [still]);
 
   useEffect(() => {
-    scene?.show(picture).then(() => setReady(true), () => {});
+    scene?.show(picture).then((shown) => shown && setReady(true), () => {});
   }, [scene, picture]);
 
   useEffect(() => {
