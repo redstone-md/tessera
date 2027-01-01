@@ -16,6 +16,7 @@ use crate::config::{Config, config_dir};
 use crate::icon_packs::{self, IconPacks, PackIcon};
 use crate::platform::{FILES_APP, IconPixels, Shortcut, app_id_in};
 
+mod frame;
 pub mod own;
 
 /// Pixel size icons are prepared at; large enough for 200% scaling.
@@ -318,7 +319,7 @@ impl IconBudget {
 /// The icon the shell draws for the file, folder or shortcut at `path`.
 fn drawn_by_shell(path: &Path) -> Icon {
     let pixels = IconPixels::of_item(path, SOURCE_SIZE)?;
-    render_image(pixels.width, pixels.height, pixels.bgra)
+    icon_of_program(pixels)
 }
 
 /// The file name of `path`, as text.
@@ -370,6 +371,22 @@ pub fn icon_of_pixels(pixels: &IconPixels) -> Icon {
     render_image(pixels.width, pixels.height, pixels.bgra.clone())
 }
 
+/// An image of `pixels` as large as those of other programs: some icons
+/// are small ones in the middle of an empty square.
+pub fn icon_of_program(pixels: IconPixels) -> Icon {
+    let image = image::RgbaImage::from_raw(pixels.width, pixels.height, pixels.bgra)?;
+    let image = frame::without_margins(image);
+    let (width, height) = image.dimensions();
+    render_image(width, height, image.into_raw())
+}
+
+/// The logo of a program that the image file `bytes` hold, as large as
+/// those of others, scaled down to fit a square of `size` pixels.
+pub fn logo_of_bytes(bytes: &[u8], size: u32) -> anyhow::Result<Icon> {
+    let image = frame::without_margins(image::load_from_memory(bytes)?.into_rgba8());
+    Ok(prepared(image.into(), size))
+}
+
 /// Whether `path` names a shortcut file, which points at what it opens.
 pub fn is_link(path: &Path) -> bool {
     let extension = path.extension();
@@ -379,7 +396,7 @@ pub fn is_link(path: &Path) -> bool {
 /// The icon at `index` inside `file`.
 fn embedded(file: &Path, index: i32) -> Icon {
     let pixels = IconPixels::of_file(file, index, SOURCE_SIZE)?;
-    render_image(pixels.width, pixels.height, pixels.bgra)
+    icon_of_program(pixels)
 }
 
 /// The kinds of files that each have an icon of their own.
@@ -400,7 +417,7 @@ fn kind_of(path: &Path) -> PathBuf {
 /// The icon of the packaged application `id`.
 fn of_app(id: &str) -> Icon {
     let pixels = IconPixels::of_app(id, SOURCE_SIZE)?;
-    render_image(pixels.width, pixels.height, pixels.bgra)
+    icon_of_program(pixels)
 }
 
 fn render_image(width: u32, height: u32, bgra: Vec<u8>) -> Icon {

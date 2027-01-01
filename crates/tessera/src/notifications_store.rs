@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::badges::Badges;
 use crate::banners::{Banners, NotificationsConfig};
-use crate::icons::{Icon, icon_of_pixels, image_of_bytes};
+use crate::icons::{Icon, icon_of_program, logo_of_bytes};
 use crate::platform::{IconPixels, Notification, Notifications, Occupation, ShellThread};
 
 /// How often the notification center is read.
@@ -575,18 +575,13 @@ impl NotificationStore {
                 let id = app_id.clone();
                 let logo = cx.background_executor().spawn(async move {
                     let bytes = Notifications::logo(&id)?;
-                    image_of_bytes(&bytes, LOGO_PIXELS).ok().flatten()
+                    logo_of_bytes(&bytes, LOGO_PIXELS).ok().flatten()
                 });
                 let mut logo = logo.await;
                 if logo.is_none() {
                     let id = app_id.clone();
                     let icon = ShellThread::call(move || IconPixels::of_app(&id, LOGO_PIXELS));
-                    logo = icon
-                        .recv()
-                        .await
-                        .ok()
-                        .flatten()
-                        .and_then(|pixels| icon_of_pixels(&pixels));
+                    logo = icon.recv().await.ok().flatten().and_then(icon_of_program);
                 }
                 let Some(logo) = logo else {
                     continue;
