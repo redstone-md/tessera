@@ -50,7 +50,7 @@ pub(super) fn start_picture(theme: &Theme, popup: &PopupConfig) -> Div {
         PopupPlace::Center => screen
             .items_center()
             .child(panel.w(gpui::relative(0.8)).h(px(76.))),
-        PopupPlace::Top => screen.pt(px(12.)).child(panel.w(px(92.)).h(px(44.))),
+        PopupPlace::Top | PopupPlace::Edge => screen.pt(px(12.)).child(panel.w(px(92.)).h(px(44.))),
     }
 }
 

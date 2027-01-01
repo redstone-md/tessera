@@ -1,0 +1,9 @@
+# A dock of applications in the middle of the bottom edge and, beside it at
+# the corner, a small one with the connections and the time; the desktop is
+# left to its cards.
+[[surface]]
+edge = "bottom"
+thickness = 76
+center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher", magnify = 1.25, bounce = true, folders = ["Downloads", "trash"] }]
+end = ["update", "problems", "privacy", "tray", "battery", { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "clock", popup = "calendar", format = "%H:%M" }, { widget = "label", icon = "\ue713", popup = "settings" }]
+

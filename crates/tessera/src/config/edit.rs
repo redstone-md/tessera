@@ -438,6 +438,25 @@ impl ConfigFile {
         true
     }
 
+    /// Appends the cards of `cards`, as a configuration writes them.
+    pub fn add_cards(&mut self, cards: &str) -> bool {
+        let Ok(mut added) = cards.parse::<DocumentMut>() else {
+            return false;
+        };
+        let Some(Item::ArrayOfTables(added)) = added.remove("card") else {
+            return false;
+        };
+        let held = { self.document.entry("card") }
+            .or_insert_with(|| Item::ArrayOfTables(ArrayOfTables::new()));
+        let Some(held) = held.as_array_of_tables_mut() else {
+            return false;
+        };
+        for card in added {
+            held.push(card);
+        }
+        true
+    }
+
     /// Takes a card off the desktop.
     pub fn remove_card(&mut self, card: usize) -> bool {
         let cards = self.document.get_mut("card");

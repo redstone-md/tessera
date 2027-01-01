@@ -6,6 +6,8 @@
 
 use std::fs;
 
+use sha2::{Digest, Sha256};
+
 use super::arrangements::{DESKS, LAYOUTS, same_bars};
 use super::edit::ConfigFile;
 use super::{Config, config_dir};
@@ -23,7 +25,16 @@ pub struct Scene {
     desk: &'static str,
     /// `None` for the built-in theme.
     theme: Option<SceneTheme>,
+    /// The tables it switches on, such as `notch`.
+    extras: &'static [&'static str],
 }
+
+/// The checksums of the theme files earlier versions of Tessera wrote, with
+/// the line ends of Unix: macOS Light and macOS Dark of 0.7.0.
+const EARLIER: [&str; 2] = [
+    "9f710c81a2eb71220a4c18f1b3fdc5354df77cee527ac9cfe49c169a0bfe9c94",
+    "87e1d225f2541fad2b06e6f22ac53872a182be6f5d1aa68c248ca5f839633529",
+];
 
 macro_rules! theme {
     ($name:literal) => {
@@ -34,42 +45,69 @@ macro_rules! theme {
     };
 }
 
-pub const SCENES: [Scene; 6] = [
+pub const SCENES: [Scene; 9] = [
     Scene {
         name: "Tessera",
         layout: "Tessera",
         desk: "My day",
         theme: None,
+        extras: &[],
     },
     Scene {
         name: "macOS",
         layout: "macOS",
         desk: "Tiles",
         theme: theme!("macos"),
+        extras: &[],
+    },
+    Scene {
+        name: "macOS Dark",
+        layout: "macOS",
+        desk: "Tiles",
+        theme: theme!("macos-dark"),
+        extras: &[],
     },
     Scene {
         name: "Windows 11",
         layout: "Windows",
         desk: "Clock",
         theme: theme!("fluent"),
+        extras: &[],
     },
     Scene {
         name: "Neon",
         layout: "Island",
         desk: "Overview",
         theme: theme!("synthwave"),
+        extras: &[],
     },
     Scene {
         name: "Control room",
         layout: "Side dock",
         desk: "System",
         theme: theme!("graphite"),
+        extras: &[],
     },
     Scene {
         name: "Quiet",
         layout: "Focus",
         desk: "Clock",
         theme: theme!("forest"),
+        extras: &[],
+    },
+    Scene {
+        name: "Studio",
+        layout: "Bento",
+        desk: "Studio",
+        theme: theme!("rosewood"),
+        extras: &["notch", "cat"],
+    },
+    Scene {
+        name: "Board",
+        layout: "Bento",
+        desk: "Mood board",
+        theme: theme!("sandstone"),
+        extras: &["notch"],
     },
 ];
 
@@ -99,14 +137,17 @@ impl Scene {
             && same_bars(&own.surfaces, &config.surfaces)
     }
 
-    /// Has `file` show the scene. What is pinned stays; the cards and the
-    /// theme are replaced.
+    /// Has `file` show the scene. What is pinned stays, and so does what
+    /// the user switched on beside it; the cards and the theme are replaced.
     pub fn apply(&self, file: &mut ConfigFile) -> bool {
         file.set_theme(self.theme.map(|(name, _)| name));
-        file.set_layout(named(&LAYOUTS, self.layout)) && file.set_cards(named(&DESKS, self.desk))
+        file.set_layout(named(&LAYOUTS, self.layout))
+            && file.set_cards(named(&DESKS, self.desk))
+            && { self.extras.iter() }.all(|extra| file.set_in(extra, "enabled", Some(true.into())))
     }
 
-    /// Writes the file of the theme, unless the user has one of that name.
+    /// Writes the file of the theme, unless the user has one of that name
+    /// that is not just as an earlier version of Tessera wrote it.
     pub fn bring_theme(&self) -> Result<(), String> {
         let Some((name, text)) = self.theme else {
             return Ok(());
@@ -114,7 +155,8 @@ impl Scene {
         let directory = config_dir().ok_or("there is no configuration directory")?;
         let directory = directory.join("themes");
         let file = directory.join(name).with_extension("toml");
-        if file.exists() {
+        if file.exists() && !fs::read_to_string(&file).is_ok_and(|held| is_one_of(&held, &EARLIER))
+        {
             return Ok(());
         }
         fs::create_dir_all(&directory)
@@ -123,9 +165,25 @@ impl Scene {
     }
 }
 
+/// Whether `held`, with the line ends of Unix, has one of the checksums
+/// `sums`.
+fn is_one_of(held: &str, sums: &[&str]) -> bool {
+    let sum = Sha256::digest(held.replace('\r', ""));
+    let sum: String = sum.iter().map(|byte| format!("{byte:02x}")).collect();
+    sums.contains(&sum.as_str())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_theme_is_told_by_its_text_whatever_its_line_ends() {
+        let sums = ["fe9c2dadb34bee2ae03fc8fe25e26c64ce2f572a53a127db5d6e73899b64fc11"];
+        assert!(is_one_of("a = 1\nb = 2\n", &sums));
+        assert!(is_one_of("a = 1\r\nb = 2\r\n", &sums));
+        assert!(!is_one_of("a = 1\nb = 3\n", &sums));
+    }
 
     #[test]
     fn every_scene_is_told_from_the_others_once_it_is_applied() {

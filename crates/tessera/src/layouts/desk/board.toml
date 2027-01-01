@@ -1,0 +1,37 @@
+# Pictures of the user's own, a book and the habits of the week.
+[[card]]
+corner = "top-left"
+y = 64
+width = 440
+height = 210
+panel = false
+content = ["photos"]
+
+[[card]]
+corner = "top-left"
+y = 298
+width = 440
+height = 210
+content = [{ widget = "mood-board", count = 5 }]
+
+[[card]]
+corner = "top-right"
+y = 64
+width = 340
+height = 120
+panel = false
+content = [{ widget = "large-clock", size = 72, on_wallpaper = true }]
+
+[[card]]
+corner = "top-right"
+y = 208
+width = 340
+height = 152
+content = ["habits"]
+
+[[card]]
+corner = "top-right"
+y = 384
+width = 340
+height = 124
+content = ["book"]

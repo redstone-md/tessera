@@ -7,28 +7,33 @@
 use super::edit::PINNED;
 use super::{PopupConfig, SurfaceConfig, WidgetSpec};
 
-/// The layout of an arrangement: its own bars, the Start menu it opens
-/// and the popups they share.
+/// The layout of an arrangement: its own bars, the Start menu and the
+/// quick settings they open, and the popups every arrangement shares.
 macro_rules! layout {
     ($bars:literal, $start:literal) => {
+        layout!($bars, $start, "windows")
+    };
+    ($bars:literal, $start:literal, $quick:literal) => {
         concat!(
             include_str!(concat!("../layouts/", $bars, ".toml")),
             include_str!(concat!("../layouts/start/", $start, ".toml")),
-            include_str!("../layouts/popups.toml")
+            include_str!("../layouts/popups.toml"),
+            include_str!(concat!("../layouts/quick/", $quick, ".toml"))
         )
     };
 }
 
 /// The arrangements, by name: the surfaces and popups of a layout. The
 /// first is the built-in one.
-pub const LAYOUTS: [(&str, &str); 7] = [
+pub const LAYOUTS: [(&str, &str); 8] = [
     ("Tessera", layout!("tessera", "tessera")),
     ("Windows", layout!("windows", "home")),
-    ("macOS", layout!("macos", "grid")),
+    ("macOS", layout!("macos", "grid", "macos")),
     ("Void", layout!("void", "search")),
     ("Side dock", layout!("side", "categories")),
     ("Island", layout!("island", "home")),
     ("Focus", layout!("focus", "search")),
+    ("Bento", layout!("bento", "home")),
 ];
 
 /// The Start menus to choose from, by name: each the popup `launcher`.
@@ -46,13 +51,15 @@ pub const STARTS: [(&str, &str); 6] = [
 ];
 
 /// The sets of cards to lay on the desktop, by name; the first is none.
-pub const DESKS: [(&str, &str); 6] = [
+pub const DESKS: [(&str, &str); 8] = [
     ("Empty", ""),
     ("Clock", include_str!("../layouts/desk/clock.toml")),
     ("Tiles", include_str!("../layouts/desk/tiles.toml")),
     ("My day", include_str!("../layouts/desk/day.toml")),
     ("System", include_str!("../layouts/desk/system.toml")),
     ("Overview", include_str!("../layouts/desk/dashboard.toml")),
+    ("Studio", include_str!("../layouts/desk/studio.toml")),
+    ("Mood board", include_str!("../layouts/desk/board.toml")),
 ];
 
 /// The popup every Start button opens.
@@ -158,7 +165,12 @@ mod tests {
                         || start.and_then(toml::Value::as_str) == Some(popup)
                 })
             };
-            assert!(opens("settings"), "{name} does not open the settings");
+            // The menu of Tessera in a menu bar has the settings.
+            let menus = layout.widget("menu-bar").is_some();
+            assert!(
+                menus || opens("settings"),
+                "{name} does not open the settings"
+            );
             assert!(opens("launcher"), "{name} does not open the launcher");
             for (other, later) in &layouts[index + 1..] {
                 let same = same_bars(&layout.surfaces, &later.surfaces);

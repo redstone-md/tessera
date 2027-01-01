@@ -63,6 +63,20 @@ pub(super) fn with_cards(
     screen.child(room.children(cards))
 }
 
+/// The widget `name` from afar on a small panel.
+pub(super) fn widget_picture(theme: &Theme, name: &str) -> Div {
+    div()
+        .w(relative(0.62))
+        .h(relative(0.66))
+        .flex()
+        .items_center()
+        .justify_center()
+        .overflow_hidden()
+        .rounded(theme.shape.large / 4.)
+        .bg(theme.colors.surface_container)
+        .child(sketch(theme, name, theme.colors.on_surface))
+}
+
 /// What the widget `name` looks like from afar, its text in `ink`.
 fn sketch(theme: &Theme, name: &str, ink: Hsla) -> Div {
     let colors = theme.colors;
@@ -88,6 +102,52 @@ fn sketch(theme: &Theme, name: &str, ink: Hsla) -> Div {
             .items_center()
             .justify_center()
             .child(dot(4., colors.primary)),
+        "dot-clock" => { div().flex().flex_col().gap(px(2.)) }.children((0..3).map(|line| {
+            row(2.).children((0..9).map(move |at| {
+                let lit = (at + line) % 4 != 1;
+                dot(2., if lit { ink } else { ink.opacity(0.25) })
+            }))
+        })),
+        "now-playing" => row(4.)
+            .child(block(px(14.), px(14.), px(3.), colors.primary))
+            .child(
+                { div().flex().flex_col().gap(px(3.)) }
+                    .child(block(px(18.), px(3.), px(1.), ink))
+                    .child(block(px(12.), px(2.), px(1.), colors.on_surface_variant)),
+            ),
+        "tasks" | "habits" => { div().flex().flex_col().gap(px(3.)) }.children((0..3).map(|at| {
+            let color = if at == 0 {
+                colors.primary
+            } else {
+                colors.outline
+            };
+            row(3.)
+                .child(dot(4., color))
+                .child(block(px(18.), px(2.), px(1.), ink))
+        })),
+        "water" => row(2.).children((0..5).map(|cup| {
+            let color = if cup < 3 {
+                colors.primary
+            } else {
+                colors.outline
+            };
+            block(px(4.), px(10.), px(1.), color)
+        })),
+        "moon" => dot(16., ink.opacity(0.25))
+            .relative()
+            .child(dot(12., ink).absolute().right_0().top(px(2.))),
+        "photos" | "mood-board" => row(2.)
+            .child(block(px(14.), px(18.), px(2.), colors.primary))
+            .child(
+                { div().flex().flex_col().gap(px(2.)) }
+                    .child(block(px(10.), px(8.), px(2.), colors.tertiary))
+                    .child(block(px(10.), px(8.), px(2.), colors.outline)),
+            ),
+        "timer" | "countdown" => div()
+            .size(px(16.))
+            .rounded(px(8.))
+            .border_2()
+            .border_color(colors.primary),
         "rings" => row(3.).children([colors.primary, colors.tertiary, colors.primary].map(
             |color| {
                 { div().size(px(8.)).rounded(px(4.)) }

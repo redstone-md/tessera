@@ -234,7 +234,7 @@ impl Settings {
 }
 
 /// Tiles in `columns` of one width.
-fn grid(theme: &Theme, columns: u16) -> Div {
+pub(super) fn grid(theme: &Theme, columns: u16) -> Div {
     div()
         .grid()
         .grid_cols(columns)
