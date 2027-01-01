@@ -278,6 +278,12 @@ short-weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 
 # Settings: the key combinations.
 "Keys" = "Teclas"
+"Task View" = "Vista de tareas"
+"Windows of the program" = "Ventanas del programa"
+"Quick settings" = "Ajustes rápidos"
+"Hot corners" = "Esquinas activas"
+"Keys of a Mac" = "Teclas como en un Mac"
+"Alt does what Command does on a Mac" = "Alt hace lo que Command en un Mac"
 "Key combinations Tessera answers wherever they are pressed." = "Combinaciones de teclas a las que Tessera responde dondequiera que se pulsen."
 "No key combination is set." = "No hay ninguna combinación de teclas definida."
 "Combination" = "Combinación"

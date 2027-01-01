@@ -46,6 +46,7 @@ use crate::bar_options::{BarChange, BarSetting};
 use crate::config::arrangements::{DESKS, LAYOUTS, STARTS};
 use crate::config::edit::{CardLength, ConfigFile, DEEDS, Place, Slot};
 use crate::config::{Config, Displays, SurfaceConfig, WidgetSpec};
+use crate::corners::{Spot, deed_at};
 use crate::desk::{CardConfig, Corner};
 use crate::extension::registry::Kind as OfferKind;
 use crate::field::TextField;
@@ -140,6 +141,8 @@ enum Target {
     Key(&'static str),
     /// A key of a table.
     Table(&'static str, &'static str),
+    /// What a corner of every display does.
+    Corner(Spot),
     /// Whether the panel of the notch has a tab.
     Tab(NotchTab),
     /// Whether the card of the notch has a button.
@@ -1498,6 +1501,10 @@ impl Settings {
                     .try_fold(outer, |outer, name| outer.get(name))?
                     .get(key)
             }
+            Target::Corner(at) => {
+                let corners = &self.config.as_ref()?.corners;
+                return deed_at(corners, at).map(toml::Value::from);
+            }
             Target::Tab(tab) => {
                 let tabs = &self.config.as_ref()?.notch.tabs;
                 return Some(tabs.contains(&tab).into());
@@ -1551,6 +1558,9 @@ impl Settings {
         self.change(cx, |file| match target {
             Target::Widget(widget, key) => file.set_option(widget, key, value),
             Target::Table(table, key) => file.set_in(table, key, value),
+            Target::Corner(at) => {
+                file.set_corner(at, value.as_ref().and_then(toml_edit::Value::as_str))
+            }
             Target::Tab(_) => file.set_in("notch", "tabs", value),
             Target::Button(_) => file.set_in("notch", "buttons", value),
             Target::Key(key) => {

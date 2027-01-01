@@ -4,6 +4,8 @@
 //! Changes to the user's configuration file that leave the rest of it, its
 //! comments included, as the user wrote it.
 
+mod corners;
+
 use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;

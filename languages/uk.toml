@@ -278,6 +278,12 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 
 # Settings: the key combinations.
 "Keys" = "Клавіші"
+"Task View" = "Перегляд завдань"
+"Windows of the program" = "Вікна програми"
+"Quick settings" = "Швидкі налаштування"
+"Hot corners" = "Активні кути"
+"Keys of a Mac" = "Клавіші як на Mac"
+"Alt does what Command does on a Mac" = "Alt працює як Command на Mac"
 "Key combinations Tessera answers wherever they are pressed." = "Сполучення клавіш, на які Tessera відповідає, де б їх не натиснули."
 "No key combination is set." = "Сполучень клавіш не задано."
 "Combination" = "Сполучення"

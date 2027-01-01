@@ -26,6 +26,7 @@ mod keyboard;
 mod label;
 mod launcher;
 mod look;
+pub mod mac_keys;
 mod marketplace;
 pub mod media;
 mod menu_bar;
@@ -133,6 +134,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(wifi::WifiModule),
         Box::new(windows::WindowsModule),
         Box::new(windows_keys::WindowsKeysModule),
+        Box::new(mac_keys::MacKeysModule),
         Box::new(winx::WinxModule),
         Box::new(workspaces::WorkspacesModule),
         Box::new(overview::OverviewModule),

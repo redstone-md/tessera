@@ -14,8 +14,9 @@ use std::process::{Command, Stdio};
 use gpui::{App, AsyncApp, Global};
 
 use crate::actions::Actions;
-use crate::config::KeyConfig;
+use crate::config::{Config, KeyConfig};
 use crate::files::Files;
+use crate::modules::mac_keys;
 use crate::modules::windows::Docks;
 use crate::platform::{Commands, Hotkey, Hotkeys, Modifiers, TakenKeys, shell_mode};
 use crate::shell::Shell;
@@ -331,11 +332,39 @@ pub(crate) fn start_program(command: &[String]) {
     }
 }
 
+/// The keys that are in use beside the `[[key]]` entries of the user.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct KeySets {
+    /// Those the actions bind by default; `None` for when Tessera is the
+    /// shell.
+    windows: Option<bool>,
+    /// Those of a Mac.
+    mac: bool,
+}
+
+impl KeySets {
+    pub fn of(config: &Config) -> Self {
+        Self {
+            windows: config.windows_keys,
+            mac: config.mac_keys,
+        }
+    }
+
+    /// The entries of these sets, the first before the others where two
+    /// press the same keys.
+    fn entries(self, actions: &Actions) -> Vec<KeyConfig> {
+        let mac = self.mac.then(mac_keys::keys).into_iter().flatten();
+        let windows = self.windows.unwrap_or_else(shell_mode);
+        let windows = windows.then(|| actions.default_keys());
+        mac.chain(windows.into_iter().flatten()).collect()
+    }
+}
+
 /// The `[[key]]` entries in use.
 #[derive(Default)]
 pub struct Shortcuts {
-    /// The entries of the user and `windows_keys`, as last configured.
-    asked: (Vec<KeyConfig>, Option<bool>),
+    /// The entries of the user and the other sets, as last configured.
+    asked: (Vec<KeyConfig>, KeySets),
     config: Vec<KeyConfig>,
     /// What each entry does, or why it does nothing.
     deeds: Vec<Result<Deed, KeyTrouble>>,
@@ -376,7 +405,7 @@ impl Global for Shortcuts {}
 impl Shortcuts {
     /// Takes the combinations of `keys` and answers every combination
     /// Tessera holds from now on.
-    pub fn start(keys: &[KeyConfig], windows_keys: Option<bool>, cx: &mut App) {
+    pub fn start(keys: &[KeyConfig], sets: KeySets, cx: &mut App) {
         cx.set_global(Self::default());
         let presses = Hotkeys::presses();
         cx.spawn(async move |cx: &mut AsyncApp| {
@@ -402,7 +431,7 @@ impl Shortcuts {
         })
         .detach();
         Self::listen(cx);
-        Self::configure(keys, windows_keys, cx);
+        Self::configure(keys, sets, cx);
     }
 
     /// Answers the commands other starts of the program hand over.
@@ -428,13 +457,11 @@ impl Shortcuts {
     }
 
     /// Takes over the entries of a configuration that was read again, if
-    /// they are other than the ones before, with the keys the actions
-    /// bind by default where `windows_keys` asks for them (by default, when
-    /// Tessera is the shell).
-    pub fn configure(keys: &[KeyConfig], windows_keys: Option<bool>, cx: &mut App) {
-        let defaults = windows_keys.unwrap_or_else(shell_mode);
-        let asked = (keys.to_vec(), windows_keys);
-        let keys = Self::in_use(keys, defaults, Self::actions(cx));
+    /// they are other than the ones before, with the keys of
+    /// `sets`.
+    pub fn configure(keys: &[KeyConfig], sets: KeySets, cx: &mut App) {
+        let asked = (keys.to_vec(), sets);
+        let keys = Self::in_use(keys, sets.entries(Self::actions(cx)));
         let this = cx.global_mut::<Self>();
         this.asked = asked;
         if this.config == keys {
@@ -490,23 +517,20 @@ impl Shortcuts {
         let Some(this) = cx.try_global::<Self>() else {
             return;
         };
-        let (keys, windows_keys) = this.asked.clone();
-        Self::configure(&keys, windows_keys, cx);
+        let (keys, sets) = this.asked.clone();
+        Self::configure(&keys, sets, cx);
     }
 
-    /// The entries of the user, and after them, where `defaults`, the
-    /// keys the actions bind by default that press other keys than every
-    /// entry of the user does.
-    fn in_use(keys: &[KeyConfig], defaults: bool, actions: &Actions) -> Vec<KeyConfig> {
-        let pressed = |press: &str| Press::parse(press).and_then(|press| press.written());
+    /// The entries of the user, and after them those of `others` that press
+    /// other keys than every entry before them.
+    fn in_use(keys: &[KeyConfig], others: Vec<KeyConfig>) -> Vec<KeyConfig> {
+        let pressed = |key: &KeyConfig| Press::parse(&key.press).and_then(|press| press.written());
         let mut in_use = keys.to_vec();
-        if !defaults {
-            return in_use;
-        }
-        let taken: Vec<Option<String>> = keys.iter().map(|key| pressed(&key.press)).collect();
-        for key in actions.default_keys() {
-            let press = pressed(&key.press);
+        let mut taken: Vec<Option<String>> = keys.iter().map(pressed).collect();
+        for key in others {
+            let press = pressed(&key);
             if press.is_none() || !taken.contains(&press) {
+                taken.push(press);
                 in_use.push(key);
             }
         }
@@ -718,12 +742,17 @@ mod tests {
         let mut own = key(Some("launcher"), None, None);
         own.press = "shift+win+m".to_owned();
         let user = [own];
-        let presses = |defaults| -> Vec<String> {
-            let keys = Shortcuts::in_use(&user, defaults, &actions);
+        let presses = |windows, mac| -> Vec<String> {
+            let sets = KeySets {
+                windows: Some(windows),
+                mac,
+            };
+            let keys = Shortcuts::in_use(&user, sets.entries(&actions));
             keys.into_iter().map(|key| key.press).collect()
         };
-        assert_eq!(presses(false), ["shift+win+m"]);
-        assert_eq!(presses(true), ["shift+win+m", "win+d"]);
+        assert_eq!(presses(false, false), ["shift+win+m"]);
+        assert_eq!(presses(true, false), ["shift+win+m", "win+d"]);
+        assert!(presses(false, true).contains(&"alt+c".to_owned()));
     }
 
     fn key(popup: Option<&str>, tiling: Option<&str>, run: Option<&[&str]>) -> KeyConfig {

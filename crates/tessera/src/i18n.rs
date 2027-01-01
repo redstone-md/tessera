@@ -722,6 +722,15 @@ const RUSSIAN: &[(&str, &str)] = &[
     // Settings: what is said beside the choices.
     ("Off", "Выкл."),
     ("Keys", "Клавиши"),
+    ("Task View", "Обзор задач"),
+    ("Windows of the program", "Окна программы"),
+    ("Quick settings", "Быстрые настройки"),
+    ("Hot corners", "Активные углы"),
+    ("Keys of a Mac", "Клавиши как на Mac"),
+    (
+        "Alt does what Command does on a Mac",
+        "Alt работает как Command на Mac",
+    ),
     (
         "Key combinations Tessera answers wherever they are pressed.",
         "Сочетания клавиш, на которые Tessera отвечает, где бы их ни нажали.",

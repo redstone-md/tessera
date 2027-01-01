@@ -189,6 +189,8 @@ pub(super) static WINDOWS: Part = Part {
         ),
         topic("Workspaces", "\u{e737}", &[Piece::Card("Workspaces")]),
         topic("Keys", "\u{e765}", &[Piece::Keys]),
+        topic("Keys of a Mac", "\u{e144}", &[Piece::Card("Keys of a Mac")]),
+        topic("Hot corners", "\u{e744}", &[Piece::Card("Hot corners")]),
     ],
     below: &[],
 };

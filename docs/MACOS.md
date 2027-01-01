@@ -8,7 +8,7 @@
 | --- | --- |
 | The Apple menu | the mark of Tessera: about this PC, settings, the Microsoft Store, the task manager, sleep, restart, lock, sign out |
 | The name of the program and its menus | the same, at the start of the menu bar |
-| Spotlight, ⌘Space | the magnifier in the menu bar, Win+S where `windows_keys` is on, or a key of your own, below |
+| Spotlight, ⌘Space | the magnifier in the menu bar, Win+S where `windows_keys` is on, Alt+Space with the keys of a Mac |
 | Control Center | the switches in the menu bar: Wi‑Fi, Bluetooth, hotspot, focus, what plays, brightness, sound, dark mode, calculator, timer, screenshot |
 | Notification Center | the clock: the notifications, those of a program in one stack that a click spreads, over the calendar |
 | Launchpad | the first tile of the dock |
@@ -16,14 +16,27 @@
 | Mission Control | [Task View](CONFIGURATION.md#task-view) |
 | Finder | [the file manager of Tessera](CONFIGURATION.md#the-file-manager) |
 
-Alt+Space belongs to the window menu of Windows; a key in `config.toml` takes it for the search:
+## The keys
 
-```toml
-[[key]]
-press = "alt+space"
-action = "popup"
-arg = "search"
-```
+**Settings > Windows and keys > Keys of a Mac**, or `mac_keys = true` at the top of `config.toml`, has Alt do what Command does. Alt is where Command is on a keyboard of Apple.
+
+| Keys | What they do |
+| --- | --- |
+| Alt with A, B, C, F, I, K, L, N, O, P, R, S, T, U, V, W, X, Z, 0, +, − or , | the same with Ctrl in the window in front |
+| Alt+Shift with N, S, T or V; Alt+Shift+Z | the same with Ctrl+Shift; redo |
+| Alt+Space | the search |
+| Alt+Tab, Alt+` | the next window, the next window of the program |
+| Alt+Q, Alt+H, Alt+M | quits or hides the program, minimizes the window |
+| Ctrl+Up, Ctrl+Down | Task View, the windows of the program |
+| Alt+Shift+3; 4 or 5 | saves a picture of the displays; picks a part of them |
+| Ctrl+Alt+Space | the emoji of Windows |
+| Win+Alt+Esc | the task manager |
+
+These keys no longer open the menus of a program by their letters, and in a terminal Alt+C with nothing selected interrupts, as Ctrl+C does. A `[[key]]` that presses the same keys comes first. Win+L locks the session.
+
+## The hot corners
+
+**Settings > Windows and keys > Hot corners** gives each corner of the displays something to do. [`[[corner]]`](CONFIGURATION.md#snapping-window-rules-and-hot-corners) in `config.toml` takes any action, popup or program.
 
 ## The menu bar
 

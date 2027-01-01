@@ -6,6 +6,7 @@
 
 use super::island::ISLAND;
 use super::{Answer, Kind, Setting, Shown, Target};
+use crate::corners::Spot;
 
 /// Something that is off without its key.
 pub(super) const OFF_UNLESS: Kind = Kind::Switch {
@@ -58,7 +59,37 @@ const fn of_search(
     setting(card, title, target, Shown::Always, OFF_UNLESS)
 }
 
+const fn of_corner(title: &'static str, at: Spot) -> Setting {
+    let deeds = Kind::Choice(&[
+        ("Nothing", Answer::Unset),
+        ("Task View", Answer::Text("taskview")),
+        (
+            "Windows of the program",
+            Answer::Text("present-windows app"),
+        ),
+        ("Desktop", Answer::Text("desktop")),
+        ("Start menu", Answer::Text("start")),
+        ("Search", Answer::Text("search")),
+        ("Notifications", Answer::Text("notification-center")),
+        ("Quick settings", Answer::Text("quick-settings")),
+        ("Screenshot", Answer::Text("screenshot")),
+    ]);
+    let card = "Hot corners";
+    setting(card, title, Target::Corner(at), Shown::Always, deeds)
+}
+
 pub(super) const EXTRAS: &[Setting] = &[
+    setting(
+        "Keys of a Mac",
+        "Alt does what Command does on a Mac",
+        Target::Key("mac_keys"),
+        Shown::Always,
+        OFF_UNLESS,
+    ),
+    of_corner("Top left", Spot::TopLeft),
+    of_corner("Top right", Spot::TopRight),
+    of_corner("Bottom left", Spot::BottomLeft),
+    of_corner("Bottom right", Spot::BottomRight),
     setting(
         "Cat",
         "Cat that walks on the dock",

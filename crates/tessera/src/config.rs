@@ -833,6 +833,10 @@ pub struct Config {
     /// as Win+D for `desktop`, are bound to them where no `[[key]]` uses
     /// the same keys; `None` binds them only when Tessera is the shell.
     pub windows_keys: Option<bool>,
+    /// Whether the keys of a Mac are in use, with Alt for Command, where no
+    /// `[[key]]` uses the same keys.
+    #[serde(default)]
+    pub mac_keys: bool,
     /// The key combinations that open a popup, change the tiling or start
     /// a program.
     #[serde(default, rename = "key")]
