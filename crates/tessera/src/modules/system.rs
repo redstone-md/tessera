@@ -33,6 +33,9 @@ use crate::theme::Theme;
 use crate::ui::{icon, pill, wave_meter};
 
 mod rings;
+mod watched;
+
+pub use watched::{Watchable, Watched};
 
 /// How wide the value is, in label sizes: room for "100%", so that the
 /// pill keeps its width while the value changes.

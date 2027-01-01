@@ -44,7 +44,7 @@ mod runner;
 mod session;
 mod settings;
 mod settings_parts;
-mod sound;
+pub mod sound;
 mod spacer;
 mod start;
 mod startup;
