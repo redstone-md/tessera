@@ -5,12 +5,17 @@
 //! while an application offers something, and `media-controls`, the title
 //! with its picture, buttons to skip and pause, to shuffle and repeat where
 //! the player lets them, the position, and a choice between the players
-//! while several have something. Action: `media`, which passes a command to
+//! while several have something; and `now-playing`, the same beside a large
+//! picture (media/now_playing.rs). Action: `media`, which passes a command to
 //! the player chosen there, or to the one Windows considers current.
 //!
 //! The wheel over `media` turns the default output up or down by `step`
 //! percent, as the media module of Seelen UI does; with Shift held it goes
 //! to the next piece, or back to the one before.
+
+mod lyrics;
+mod now_playing;
+mod tile;
 
 use std::cell::Cell;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -46,9 +51,9 @@ const POLL_INTERVAL: Duration = Duration::from_secs(1);
 const COVER_READS: u8 = 4;
 
 /// The size the picture is shown at, and the pixels it is prepared with,
-/// enough for 200% scaling.
+/// enough for the large one of `now-playing` at 200% scaling.
 const COVER_SIZE: Pixels = px(44.);
-const COVER_SOURCE: u32 = 96;
+const COVER_SOURCE: u32 = 256;
 
 /// How wide the readout gets unless the layout says otherwise.
 const READOUT_WIDTH: f32 = 260.;
@@ -56,6 +61,9 @@ const READOUT_WIDTH: f32 = 260.;
 /// The size of a button, and how much wider the middle one is.
 const BUTTON_SIZE: Pixels = px(40.);
 const TOGGLE_WIDTH: Pixels = px(64.);
+/// The least width beside a large picture that has room for the buttons of
+/// shuffle and repeat too.
+const ALL_BUTTONS: Pixels = px(260.);
 
 const ICON_NOTE: &str = "\u{ec4f}";
 const ICON_PREVIOUS: &str = "\u{e892}";
@@ -94,8 +102,14 @@ impl Module for MediaModule {
         })?;
         widgets.register_panel("media-controls", |_, cx| {
             let player = Player::shared(cx);
-            cx.new(|cx| Controls::new(player, cx)).into()
+            cx.new(|cx| Controls::new(player, true, cx)).into()
         })?;
+        widgets.register_panel("now-playing", |context, cx| {
+            let lyrics = context.flag("lyrics").unwrap_or(false);
+            cx.new(|cx| now_playing::NowPlayingCard::new(lyrics, cx))
+                .into()
+        })?;
+        widgets.register_panel("media-tile", |_, cx| cx.new(tile::MediaTile::new).into())?;
         widgets.give_room("media-controls", CONTROLS_ROOM);
         Ok(())
     }
@@ -214,8 +228,8 @@ fn digest(bytes: &[u8]) -> u64 {
 }
 
 /// What is playing, shared by every media widget.
-struct Player {
-    now: Option<NowPlaying>,
+pub(crate) struct Player {
+    pub(crate) now: Option<NowPlaying>,
     /// Every session, read only while a choice between them is shown.
     sessions: Vec<SessionInfo>,
     /// The session chosen among them; `None` for the one Windows considers
@@ -226,7 +240,7 @@ struct Player {
     /// a few calls that wait for Windows.
     viewers: Rc<()>,
     /// The picture of what is playing, if it has one.
-    cover: Icon,
+    pub(crate) cover: Icon,
     /// Why nothing is known, if reading failed.
     error: Option<String>,
 }
@@ -237,7 +251,7 @@ impl Global for SharedPlayer {}
 
 impl Player {
     /// The one instance, created when the first widget asks for it.
-    fn shared(cx: &mut App) -> Entity<Self> {
+    pub(crate) fn shared(cx: &mut App) -> Entity<Self> {
         if let Some(shared) = cx.try_global::<SharedPlayer>() {
             return shared.0.clone();
         }
@@ -584,17 +598,20 @@ struct Controls {
     chips: Vec<Interaction>,
     /// Has the sessions read for the chips while this lives.
     _viewing: Rc<()>,
+    /// Whether the picture stands beside the title.
+    pictured: bool,
     _changes: Subscription,
 }
 
 impl Controls {
-    fn new(player: Entity<Player>, cx: &mut Context<Self>) -> Self {
+    fn new(player: Entity<Player>, pictured: bool, cx: &mut Context<Self>) -> Self {
         let motion = cx.global::<Theme>().motion;
         let playing = player.read(cx).now.as_ref().is_some_and(|now| now.playing);
         let cover = player.read(cx).cover.clone();
         let viewing = player.update(cx, Player::view);
         Self {
             _viewing: viewing,
+            pictured,
             _changes: cx.observe(&player, |this: &mut Self, _, cx| this.follow(cx)),
             player,
             playing: Spring::new(motion.spatial_fast, if playing { 1. } else { 0. }),
@@ -874,12 +891,14 @@ impl Render for Controls {
         } else {
             now.title.clone()
         };
-        // Shuffle and repeat are there only where the player tells them.
-        let shuffle = now.shuffle.map(|on| {
+        // Shuffle and repeat are there only where the player tells them and
+        // there is room.
+        let roomy = self.pictured || self.line.get().size.width >= ALL_BUTTONS;
+        let shuffle = now.shuffle.filter(|_| roomy).map(|on| {
             let command = MediaCommand::Shuffle(!on);
             self.button(ICON_SHUFFLE, command, now.can_shuffle, None, on, window, cx)
         });
-        let repeat = now.repeat.map(|repeat| {
+        let repeat = now.repeat.filter(|_| roomy).map(|repeat| {
             let glyph = match repeat {
                 Repeat::Track => ICON_REPEAT_ONE,
                 Repeat::Off | Repeat::List => ICON_REPEAT_ALL,
@@ -947,7 +966,7 @@ impl Render for Controls {
                     .flex()
                     .items_center()
                     .gap(theme.spacing.medium)
-                    .child(self.picture(&theme, window))
+                    .children(self.pictured.then(|| self.picture(&theme, window)))
                     .child(names),
             )
             .children(
@@ -1061,7 +1080,7 @@ mod tests {
                 cover: None,
                 error: None,
             });
-            Held(cx.new(|cx| Controls::new(player, cx)))
+            Held(cx.new(|cx| Controls::new(player, true, cx)))
         });
         cx.simulate_resize(gpui::size(px(288.), px(600.)));
         cx.run_until_parked();
