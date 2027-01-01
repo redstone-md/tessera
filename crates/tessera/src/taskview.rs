@@ -63,7 +63,7 @@ use crate::theme::Theme;
 use crate::tiling::Toward;
 use crate::ui::spread::{between, center, holds, nearest, scaled, shifted, spread};
 use crate::ui::{STRONG, icon, one_line, release_hover, state_layer};
-use crate::workspaces::Workspaces;
+use crate::workspaces::{Resident, Workspaces};
 
 /// How the arguments of the actions are described where one is refused.
 const MODES: &str = "it takes `workspace`, `all` or `app`, or none";
@@ -540,6 +540,8 @@ struct Card {
     index: usize,
     label: SharedString,
     icons: Vec<Icon>,
+    /// Whether it is known to have no window.
+    empty: bool,
     /// Whether this is the workspace the display shows.
     current: bool,
     /// Whether it may be removed now, with the button on its corner.
@@ -895,17 +897,33 @@ impl Screen {
         }
         let current = Workspaces::now(Some(display), cx).current;
         let icons = cx.global::<AppIcons>();
+        let known = Workspaces::knows_windows(cx);
+        // The windows on the screen live on the workspace shown, whatever
+        // is known of the others.
+        let here: Vec<Icon> = { self.tiles.iter() }
+            .filter(|tile| tile.seen.display == display && !tile.seen.away)
+            .map(|tile| tile.seen.icon.clone())
+            .take(CARD_ICONS)
+            .collect();
+        let icons_of = |windows: &[Resident]| -> Vec<Icon> {
+            { windows.iter() }
+                .take(CARD_ICONS)
+                .map(|resident| {
+                    { resident.program.as_deref() }.and_then(|program| icons.of_executable(program))
+                })
+                .collect()
+        };
         self.cards = { residents.into_iter().enumerate() }
-            .map(|(index, windows)| Card {
+            .map(|(index, windows)| (index, icons_of(&windows)))
+            .map(|(index, icons)| match !known && index == current {
+                true => (index, here.clone()),
+                false => (index, icons),
+            })
+            .map(|(index, icons)| Card {
                 index,
                 label: self.names[index].clone(),
-                icons: { windows.iter() }
-                    .take(CARD_ICONS)
-                    .map(|resident| {
-                        { resident.program.as_deref() }
-                            .and_then(|program| icons.of_executable(program))
-                    })
-                    .collect(),
+                empty: known && icons.is_empty(),
+                icons,
                 current: index == current,
                 removable: Workspaces::can_remove(index, Some(display), cx),
             })
@@ -1976,7 +1994,7 @@ impl Screen {
         let body = match icons.is_empty() {
             true => div()
                 .text_color(colors.on_surface_variant)
-                .child(language.say("Empty")),
+                .children(card.empty.then(|| language.say("Empty"))),
             false => div()
                 .flex()
                 .flex_wrap()

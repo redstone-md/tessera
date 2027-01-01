@@ -1380,6 +1380,13 @@ impl Workspaces {
         }
     }
 
+    /// Whether it is known which windows live on which workspace: Windows
+    /// tells it of its virtual desktops a moment after it is asked.
+    pub fn knows_windows(cx: &App) -> bool {
+        let this = cx.global::<Self>();
+        this.owned() || this.survey.found.is_some()
+    }
+
     /// Goes to the workspace of the window `id` and brings it forward. A
     /// window on another virtual desktop of Windows is brought forward,
     /// and Windows goes to its desktop.
