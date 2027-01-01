@@ -10,7 +10,7 @@
 | The name of the program and its menus | the same, at the start of the menu bar |
 | Spotlight, ⌘Space | the magnifier in the menu bar, Win+S where `windows_keys` is on, or a key of your own, below |
 | Control Center | the switches in the menu bar: Wi‑Fi, Bluetooth, hotspot, focus, what plays, brightness, sound, dark mode, calculator, timer, screenshot |
-| Notification Center | the clock |
+| Notification Center | the clock: the notifications, those of a program in one stack that a click spreads, over the calendar |
 | Launchpad | the first tile of the dock |
 | The dock | icons grow under the pointer and jump while a program starts; Downloads and the Recycle Bin stand at the end |
 | Mission Control | [Task View](CONFIGURATION.md#task-view) |
@@ -28,6 +28,22 @@ arg = "search"
 ## The menu bar
 
 The widget `menu-bar`, at the start of a bar. A program with a menu bar of the classic kind, as Notepad++ or a program of the Win32 or WinForms kind has, shows its own menus there. Windows has no way to read the menus of any other program. For those the menus hold what nearly all of them understand by its keys: New window, Open, Save, Print, Undo, Copy, Paste, Find, Zoom. `program-menus = false` shows these for every program.
+
+## The Notification Center
+
+The widget `notification-center` stands on the desktop without a panel, in the popup of the same name that the clock opens. `widgets` names what stands under the notifications.
+
+```toml
+[[popup]]
+name = "notification-center"
+width = 356
+height = 1000
+content = [{ widget = "notification-center", widgets = ["calendar"] }]
+```
+
+## Controls
+
+The theme gives the switches, the sliders and the choices their shape. **Settings > Appearance > Controls**, or `controls` at the top of `config.toml`, sets it for any theme: `"material"`, `"macos"` or `"fluent"`.
 
 ## The Control Center
 

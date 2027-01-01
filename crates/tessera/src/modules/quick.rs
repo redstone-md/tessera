@@ -348,7 +348,7 @@ pub fn chip(
         .px(theme.spacing.medium)
         .flex()
         .items_center()
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .bg(state_layer(theme, ground, state))
         .text_color(match chosen {
             true => colors.on_surface,
@@ -484,11 +484,16 @@ fn detail_of(spec: &WidgetSpec) -> Option<WidgetSpec> {
 
 /// The widgets the option `tiles` lists, each its name or a table.
 pub fn tile_specs(context: &WidgetContext) -> Vec<WidgetSpec> {
-    let Some(listed) = context.options.get("tiles") else {
+    listed_specs(context, "tiles")
+}
+
+/// The widgets the option `key` lists, each its name or a table.
+pub fn listed_specs(context: &WidgetContext, key: &str) -> Vec<WidgetSpec> {
+    let Some(listed) = context.options.get(key) else {
         return Vec::new();
     };
     let Some(listed) = listed.as_array() else {
-        report!("the option `tiles` must be a list of widgets, `{listed}` is ignored");
+        report!("the option `{key}` must be a list of widgets, `{listed}` is ignored");
         return Vec::new();
     };
     listed
@@ -496,7 +501,7 @@ pub fn tile_specs(context: &WidgetContext) -> Vec<WidgetSpec> {
         .filter_map(|value| match value.clone().try_into::<WidgetSpec>() {
             Ok(spec) => Some(spec),
             Err(error) => {
-                report!("a tile of `tiles` is ignored: {error}");
+                report!("a widget of `{key}` is ignored: {error}");
                 None
             }
         })

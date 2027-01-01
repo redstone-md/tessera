@@ -8,6 +8,11 @@
 //! list was last open, which opens the popup `notifications`; and `focus`,
 //! a switch for do not disturb. Actions: `quiet`, which switches do not
 //! disturb, and `notify`, which posts a notice of Tessera's own.
+//! `notification-center` has the notifications as stacks of cards on the
+//! desktop, with widgets under them.
+
+mod center;
+mod stack;
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -88,6 +93,7 @@ impl Module for NotificationsModule {
         widgets.register_panel("notifications", |_, cx| {
             cx.new(NotificationList::new).into()
         })?;
+        center::register(widgets)?;
         widgets.register("notifications-button", |_, cx| cx.new(Bell::new).into())?;
         widgets.register_panel("focus", |_, cx| cx.new(Focus::new).into())?;
         widgets.register_popup(PopupConfig {
@@ -201,7 +207,14 @@ fn mark(app_id: &str, side: Pixels, theme: &Theme, cx: &gpui::App) -> AnyElement
     match logo {
         Some(logo) => img(logo).size(side).flex_none().into_any_element(),
         None => icon(theme, APP_GLYPH)
+            .size(side)
             .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(side * 0.24)
+            .bg(theme.colors.primary.opacity(0.18))
+            .text_size(side * 0.55)
             .text_color(theme.colors.primary)
             .into_any_element(),
     }
@@ -258,6 +271,8 @@ struct NotificationList {
     /// Whether the choices of how long do not disturb holds are shown.
     choosing: bool,
     choices: [Interaction; CHOICES.len()],
+    /// Whether the groups are stacks of cards without a panel around them.
+    stacked: bool,
 }
 
 impl NotificationList {
@@ -275,6 +290,7 @@ impl NotificationList {
             quietness: Spring::new(motion.effects, if quiet { 1. } else { 0. }),
             choosing: false,
             choices: std::array::from_fn(|_| Interaction::new(&motion)),
+            stacked: false,
         };
         this.sync(cx);
         this
@@ -614,7 +630,7 @@ impl NotificationList {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(theme.shape.full)
+                    .rounded(theme.control_radius())
                     .text_size(theme.typography.label_medium())
                     .text_color(theme.colors.on_surface)
                     .bg(state_layer(
@@ -640,6 +656,9 @@ impl NotificationList {
 
 impl Render for NotificationList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.stacked {
+            return stack::render(self, window, cx);
+        }
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
         let now = unix_now();
@@ -685,7 +704,7 @@ impl Render for NotificationList {
             .id("clear-notifications")
             .px(theme.spacing.small + theme.spacing.tiny)
             .py(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .text_color(theme.colors.primary)
             .bg(state_layer(&theme, theme.colors.surface_container, state))
             .on_click(cx.listener(|this, _, _, cx| this.clear(cx)))
@@ -711,7 +730,7 @@ impl Render for NotificationList {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .text_color(mix(
                 theme.colors.on_surface_variant,
                 theme.colors.on_surface,
@@ -779,6 +798,7 @@ impl Render for NotificationList {
             .children(quiet_note)
             .children(choices)
             .child(list)
+            .into_any_element()
     }
 }
 
