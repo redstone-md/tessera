@@ -30,8 +30,9 @@ use serde::Deserialize;
 
 use model::RECYCLE_BIN;
 pub use model::{Grouping, Location, Look, size_text};
+pub use preview_pane::PreviewPane;
 use session::{Opening, Session};
-pub use thumbs::FileViewConfig;
+pub use thumbs::{FileViewConfig, drop_pictures};
 use view::FilesView;
 
 use crate::actions::{Action, Actions};

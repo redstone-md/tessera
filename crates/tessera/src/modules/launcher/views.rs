@@ -19,11 +19,10 @@ use gpui::{
 use crate::i18n::Language;
 use crate::platform::{FILES_APP, Shortcut, app_id_in};
 use crate::theme::Theme;
-use crate::ui::{InstantStates, one_line};
+use crate::ui::{InstantStates, chip, one_line};
 
-/// How wide the rail of the categories is, and how high a tab is.
+/// How wide the rail of the categories is, and how high its rows are.
 pub const RAIL_WIDTH: Pixels = px(176.);
-const TAB_HEIGHT: Pixels = px(32.);
 const RAIL_ROW: Pixels = px(32.);
 
 /// What the launcher shows while nothing is typed.
@@ -192,26 +191,8 @@ pub fn render_tabs<V: 'static>(
     let language = Language::of(cx);
     let tabs: Vec<AnyElement> = { View::beside(first).into_iter().enumerate() }
         .map(|(index, view)| {
-            let lit = view == shown;
-            let (ground, text) = match lit {
-                true => (theme.colors.secondary_container, theme.colors.on_surface),
-                false => (
-                    theme.colors.surface_container,
-                    theme.colors.on_surface_variant,
-                ),
-            };
-            div()
-                .id(("launcher-tab", index))
-                .h(TAB_HEIGHT)
-                .px(theme.spacing.medium)
-                .flex()
-                .items_center()
-                .rounded(theme.shape.full)
-                .bg(ground)
-                .text_color(text)
-                .text_size(theme.typography.label_size)
-                .instant_states(ground, text)
-                .child(language.say(view.label()))
+            let text = language.say(view.label());
+            chip(("launcher-tab", index), theme, text, view == shown)
                 .on_click(cx.listener(move |this, _, _, cx| choose(this, view, cx)))
                 .into_any_element()
         })

@@ -24,6 +24,8 @@
 //! favorites or by category (launcher/views.rs), as the option `view`
 //! says; with `tabs` a row of tabs switches between those.
 
+mod filters;
+mod preview;
 mod views;
 
 use std::cmp::Reverse;
@@ -52,17 +54,15 @@ use crate::runners::{
     Answer, AnswerAction, COMMAND_KEY, History, Query, RunnerOptions, Runners, STRONG, app_key,
 };
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, one_line};
+use crate::ui::{icon, one_line, round_button};
 
+use filters::Filter;
+use preview::{Preview, Shown};
 use views::{Groups, View};
 
 const ICON_SEARCH: &str = "\u{e721}";
 const ICON_PIN: &str = "\u{e718}";
 const ICON_PINNED: &str = "\u{e841}";
-
-/// The side of the button that pins the application of a row, or does
-/// the second thing of an answer.
-const PIN_BUTTON: Pixels = px(28.);
 
 /// How high the tile of an application is, the side of its icon, how
 /// wide a tile is at the least, which says how many stand in a row, and
@@ -199,6 +199,8 @@ pub fn launcher_view(context: &WidgetContext, form: Form, cx: &mut App) -> AnyVi
         _ => Vec::new(),
     };
     let setup = Setup {
+        filters: context.flag("filters").unwrap_or(false),
+        previews: context.flag("preview").unwrap_or(false),
         tile,
         home,
         placeholder: SharedString::new(placeholder),
@@ -370,6 +372,8 @@ fn modified(keys: &Modifiers) -> (bool, bool) {
 
 /// What a launcher is made with.
 struct Setup {
+    filters: bool,
+    previews: bool,
     placeholder: SharedString,
     folders: Option<Vec<PathBuf>>,
     tiles: bool,
@@ -454,6 +458,14 @@ struct Launcher {
     /// The categories of the applications, and the one shown.
     groups: Groups,
     group: usize,
+    /// Whether the chips that narrow the search are there, and the chosen
+    /// one.
+    filters: bool,
+    filter: Filter,
+    /// Whether the chosen entry is shown beside the list, and what shows
+    /// it, once there is one.
+    previews: bool,
+    preview: Option<Entity<Preview>>,
 }
 
 impl Launcher {
@@ -507,6 +519,10 @@ impl Launcher {
             tabs: setup.tabs,
             groups,
             group: 0,
+            filters: setup.filters,
+            filter: Filter::Everything,
+            previews: setup.previews,
+            preview: None,
         };
         launcher.find(cx);
         // What the runners say before anything is typed, such as the
@@ -547,8 +563,9 @@ impl Launcher {
     /// still match. Where it cannot be asked the folders of the user are
     /// read instead, from then on.
     fn ask(&mut self, cx: &mut Context<Self>) {
-        let text = self.text(cx).trim().to_owned();
-        if !self.indexed || text.chars().count() < LETTERS_FOR_FILES {
+        let text = self.filter.question(&self.text(cx));
+        if !self.indexed || self.filter == Filter::Apps || text.chars().count() < LETTERS_FOR_FILES
+        {
             self.asked = None;
             return;
         }
@@ -717,7 +734,18 @@ impl Launcher {
     /// Whether the applications are looked through rather than searched:
     /// nothing is written in the search of the Start menu.
     fn browsing(&self) -> bool {
-        self.form == Form::Full && self.written.trim().is_empty()
+        self.form == Form::Full
+            && self.written.trim().is_empty()
+            && self.filter == Filter::Everything
+    }
+
+    /// Searches only what `filter` takes.
+    fn choose_filter(&mut self, filter: Filter, cx: &mut Context<Self>) {
+        self.filter = filter;
+        self.answered = None;
+        self.shortcuts.truncate(self.apps);
+        self.ask(cx);
+        self.shown_anew(cx);
     }
 
     /// Shows `view` while nothing is written.
@@ -793,10 +821,13 @@ impl Launcher {
             shortcuts.iter().map(|shortcut| shortcut.name.as_str())
         }
         let mut matches: Vec<Row> = Vec::new();
-        if !typed && self.form == Form::Full {
+        if !typed && self.filter == Filter::Apps {
+            return (0..self.apps).map(Row::Shortcut).collect();
+        }
+        if !typed && self.form == Form::Full && !self.filter.is_of_files() {
             return self.browsed(cx).into_iter().map(Row::Shortcut).collect();
         }
-        if typed {
+        if typed && !self.filter.is_of_files() {
             let history = cx.try_global::<History>();
             let boost = |name: &str| match (typed, history) {
                 (true, Some(history)) => history.boost(&app_key(name)),
@@ -818,12 +849,18 @@ impl Launcher {
             }
             matches.extend(found.into_iter().map(Row::Shortcut));
         }
-        if text.trim().chars().count() >= LETTERS_FOR_FILES {
+        let question = self.filter.question(&text);
+        if self.filter != Filter::Apps && question.chars().count() >= LETTERS_FOR_FILES {
             // What Windows Search found for these very letters is
             // shown as it is: it matches words, each on its own.
-            let found = match self.answered.as_deref() == Some(text.trim()) {
+            let found: Vec<usize> = match self.answered.as_deref() == Some(&question) {
                 true => (0..files.len()).collect(),
-                false => search(names(files), &text, |_| 0),
+                false => {
+                    let found = search(names(files), &text, |_| 0).into_iter();
+                    found
+                        .filter(|&index| self.filter.takes(&files[index].path))
+                        .collect()
+                }
             };
             let found = found.into_iter().take(FILES_SHOWN);
             matches.extend(found.map(|index| Row::Shortcut(index + self.apps)));
@@ -837,7 +874,9 @@ impl Launcher {
         let mut matches: Vec<Row> = Vec::new();
         // The favorites and a category are shown without the answers to
         // nothing, such as the documents opened lately.
-        let answers = !self.tiled() && !(self.browsing() && self.view != View::All);
+        let answers = self.filter == Filter::Everything
+            && !self.tiled()
+            && !(self.browsing() && self.view != View::All);
         let applications = { self.found.iter() }.filter_map(|row| match row {
             Row::Shortcut(index) if *index < self.apps => Some(&*self.shortcuts[*index].name),
             _ => None,
@@ -988,6 +1027,10 @@ impl Launcher {
             "f10" if keys.shift => self.open_menu(self.selected, self.menu_point(cx), cx),
             "escape" => cx.defer(Popups::close),
             "enter" => self.launch(self.selected, keys, cx),
+            "tab" if self.filters => {
+                let steps = if keys.shift { -1 } else { 1 };
+                self.choose_filter(self.filter.beside(steps), cx);
+            }
             "c" if keys.control && !keys.shift => self.copy(cx),
             "down" => self.step(self.columns as isize, cx),
             "up" => self.step(-(self.columns as isize), cx),
@@ -1293,6 +1336,49 @@ impl Launcher {
     }
 
     /// What the list shows while it has no rows.
+    /// The chosen entry, shown beside the list where there is room.
+    fn render_preview(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<Preview>> {
+        if window.viewport_size().width < preview::ROOM {
+            return None;
+        }
+        let icons = cx.global::<AppIcons>();
+        let (shown, icon) = match *self.matches.get(self.selected)? {
+            Row::Shortcut(index) => {
+                let shortcut = &self.shortcuts[index];
+                match self.kind(index) {
+                    Kind::App => {
+                        let note = Language::of(cx).say("Application").to_owned();
+                        let name = shortcut.name.clone();
+                        (Shown::Other { name, note }, icons.of_shortcut(shortcut))
+                    }
+                    Kind::File => (
+                        Shown::File(shortcut.path.clone()),
+                        icons.of_file(&shortcut.path),
+                    ),
+                }
+            }
+            Row::Answer(index) => {
+                let answer = &self.answers[index];
+                let (name, note) = (answer.title.clone(), answer.detail.clone());
+                match answer.icon.as_ref().filter(|file| file.is_file()) {
+                    Some(file) => (Shown::File(file.clone()), icons.of_file(file)),
+                    None => (Shown::Other { name, note }, None),
+                }
+            }
+        };
+        let preview = match &self.preview {
+            Some(preview) => preview.clone(),
+            None => cx.new(|cx| Preview::new(window, cx)),
+        };
+        preview.update(cx, |preview, cx| preview.show(shown, icon, cx));
+        self.preview = Some(preview.clone());
+        Some(preview)
+    }
+
     fn render_empty(&self, theme: &Theme, cx: &Context<Self>) -> AnyElement {
         let language = Language::of(cx);
         let said = match (self.form, self.written.trim().is_empty()) {
@@ -1408,26 +1494,6 @@ fn glyph_box(size: Pixels, theme: &Theme, glyph: &'static str, color: Hsla) -> A
         .into_any_element()
 }
 
-/// A round button of a row, showing `glyph` in `color`.
-fn round_button(
-    id: (&'static str, usize),
-    theme: &Theme,
-    glyph: &'static str,
-    color: Hsla,
-) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .size(PIN_BUTTON)
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme.shape.full)
-        .text_color(color)
-        .instant_states(gpui::transparent_black(), color)
-        .child(icon(theme, glyph))
-}
-
 impl Render for Launcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
@@ -1443,6 +1509,11 @@ impl Render for Launcher {
         let tabs = (self.tabs && browsing).then(|| {
             views::render_tabs(first, self.view, &theme, cx, |this: &mut Self, view, cx| {
                 this.choose_view(view, cx);
+            })
+        });
+        let filters = (self.filters && !(browsing && self.form == Form::Full)).then(|| {
+            filters::render_filters(self.filter, &theme, cx, |this: &mut Self, filter, cx| {
+                this.choose_filter(filter, cx);
             })
         });
         let list = match self.at_home() {
@@ -1486,6 +1557,29 @@ impl Render for Launcher {
                 .into_any_element(),
             false => list,
         };
+        let preview = match self.previews && !browsing && !self.matches.is_empty() {
+            true => self.render_preview(window, cx),
+            false => None,
+        };
+        let body = match preview {
+            Some(preview) => div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .gap(theme.spacing.medium)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .flex()
+                        .flex_col()
+                        .child(body),
+                )
+                .child(div().flex_none().w(preview::WIDTH).h_full().child(preview))
+                .into_any_element(),
+            None => body,
+        };
         div()
             .flex_1()
             .min_h(px(0.))
@@ -1494,6 +1588,7 @@ impl Render for Launcher {
             .gap(theme.spacing.small)
             .on_key_down(cx.listener(|this, event, _, cx| this.key_down(event, cx)))
             .child(div().flex_none().flex().child(self.field.clone()))
+            .children(filters)
             .children(tabs)
             .child(body)
             .children(self.menu.render())
