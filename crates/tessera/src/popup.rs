@@ -358,6 +358,11 @@ pub fn floating_window(
 /// popup or a menu and the tip over it.
 const SPARES_KEPT: usize = 2;
 
+/// How many physical pixels a window that waits may have. One as large as
+/// a display holds its buffers, tens of megabytes of them, for as long as
+/// it waits.
+const SPARE_PIXELS: f32 = 1_500_000.;
+
 /// Floating windows that closed and wait, hidden, to be opened again with
 /// another view: showing a window takes less than making one.
 #[derive(Default)]
@@ -400,17 +405,20 @@ pub fn open_floating<V: Render + 'static>(
 }
 
 /// Puts away the floating window `window`, whose view has closed: it is
-/// hidden to wait for [`open_floating`], or removed when enough wait. The
+/// hidden to wait for [`open_floating`], or removed when enough wait or it
+/// is too large to. The
 /// view lets go of what it holds before.
 pub fn retire_floating(window: &mut Window, cx: &mut App) {
     let handle = window.window_handle();
     let native = NativeSurface::of(window);
+    let (size, scale) = (window.viewport_size(), window.scale_factor());
+    let pixels = f32::from(size.width) * f32::from(size.height) * scale * scale;
     let kept = &mut cx.default_global::<Spares>().kept;
     if kept.contains(&handle) {
         return;
     }
     match native {
-        Ok(native) if kept.len() < SPARES_KEPT => {
+        Ok(native) if kept.len() < SPARES_KEPT && pixels <= SPARE_PIXELS => {
             native.conceal();
             kept.push(handle);
         }

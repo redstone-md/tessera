@@ -264,7 +264,11 @@ impl DirectXRenderer {
                 .context("Failed to report live objects after device lost")
                 .log_err();
 
-            drop(self.direct_composition.take());
+            if let Some(composition) = self.direct_composition.take() {
+                // The compositor keeps the swap chain until it is told.
+                composition.comp_visual.SetContent(None).log_err();
+                composition.comp_device.Commit().log_err();
+            }
             ManuallyDrop::drop(&mut self.devices);
         }
 
@@ -1019,7 +1023,11 @@ impl Drop for DirectXRenderer {
             context.PSSetShaderResources(0, Some(&[None]));
             context.VSSetShaderResources(1, Some(&[None]));
             context.PSSetShaderResources(1, Some(&[None]));
-            drop(self.direct_composition.take());
+            if let Some(composition) = self.direct_composition.take() {
+                // The compositor keeps the swap chain until it is told.
+                composition.comp_visual.SetContent(None).log_err();
+                composition.comp_device.Commit().log_err();
+            }
             ManuallyDrop::drop(&mut self.devices);
             ManuallyDrop::drop(&mut self.resources);
             context.Flush();
