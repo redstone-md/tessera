@@ -11,6 +11,9 @@
 //! enough, and on a bar at the left or right edge they stand in a
 //! column.
 //!
+//! `look` draws them as dots that only tell which one is shown, or as
+//! blocks as high as the bar, as the bars of tiling window managers.
+//!
 //! The module also brings the actions `workspace`, `send-window` and
 //! `sticky`, with the keys of the virtual desktops of Windows where the
 //! keys of Windows are in use.
@@ -49,6 +52,54 @@ const NAME_MARGIN: f32 = 0.7;
 
 /// How much wider than high the button of the shown desktop is.
 const SHOWN_STRETCH: f32 = 0.8;
+
+/// How strongly the dot of a workspace shows that is not shown.
+const DOT_AT_REST: f32 = 0.45;
+
+/// How the buttons are drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Look {
+    #[default]
+    Pills,
+    /// A dot for each, that of the shown one drawn out, as in GNOME.
+    Dots,
+    /// As high as the bar, the shown one filled, as in i3.
+    Blocks,
+}
+
+impl Look {
+    fn named(name: Option<&str>) -> Self {
+        match name {
+            None | Some("pills") => Self::Pills,
+            Some("dots") => Self::Dots,
+            Some("blocks") => Self::Blocks,
+            Some(other) => {
+                report!(
+                    "the workspaces look like `pills`, `dots` or `blocks`, `{other}` is taken as `pills`"
+                );
+                Self::Pills
+            }
+        }
+    }
+
+    /// The height of a button, as a share of the height of a pill.
+    fn share(self) -> f32 {
+        match self {
+            Self::Pills => BUTTON_SHARE,
+            Self::Dots => 0.28,
+            Self::Blocks => 1.,
+        }
+    }
+
+    /// How much wider than high the button of the shown workspace is.
+    fn stretch(self) -> f32 {
+        match self {
+            Self::Pills => SHOWN_STRETCH,
+            Self::Dots => 3.5,
+            Self::Blocks => 0.,
+        }
+    }
+}
 
 /// The lowest a row of buttons may be for the workspaces to be laid out
 /// in rows on a bar; on a lower bar they stay in one row.
@@ -94,7 +145,8 @@ impl Module for WorkspacesModule {
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
         widgets.register("workspaces", |context, cx| {
             let display = context.display;
-            cx.new(|cx| Workspaces::new(display, cx)).into()
+            let look = Look::named(context.text("look"));
+            cx.new(|cx| Workspaces::new(display, look, cx)).into()
         })
     }
 
@@ -211,6 +263,7 @@ struct Workspaces {
     faces: Vec<Face>,
     /// One for each desktop, and for those that are still going away.
     buttons: Vec<Workspace>,
+    look: Look,
     grid: Grid,
     /// The generation of the workspaces the buttons were made for; a
     /// workspace made or removed gives every button after it another face.
@@ -224,7 +277,7 @@ struct Workspaces {
 }
 
 impl Workspaces {
-    fn new(display: Option<DisplayKey>, cx: &mut Context<Self>) -> Self {
+    fn new(display: Option<DisplayKey>, look: Look, cx: &mut Context<Self>) -> Self {
         PACE.follow(cx, Self::look);
         cx.observe_global::<Kept>(Self::look).detach();
         let motion = cx.global::<Theme>().motion;
@@ -233,6 +286,7 @@ impl Workspaces {
             desktops: Kept::now(display, cx),
             faces: Vec::new(),
             buttons: Vec::new(),
+            look,
             grid: Kept::grid(cx),
             generation: Kept::generation(cx),
             adding: false,
@@ -364,7 +418,11 @@ impl Workspaces {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let face = self.face(index);
+        let look = self.look;
+        let mut face = self.face(index);
+        if look == Look::Dots {
+            face.glyph = None;
+        }
         let button = &mut self.buttons[index];
         let presence = button.presence.value(window);
         let shown = button.shown.value(window);
@@ -372,7 +430,10 @@ impl Workspaces {
         let colors = theme.colors;
         let typography = theme.typography;
         let text_size = typography.label_size.min(height * 0.8);
-        let text = face.text();
+        let text = match look {
+            Look::Dots => None,
+            _ => face.text(),
+        };
         // A name takes the room it needs; a number or an icon, that of a
         // circle.
         let measured = text.as_ref().map_or(px(0.), |text| {
@@ -385,7 +446,7 @@ impl Workspaces {
         };
         let room = (measured + glyph_room + height * NAME_MARGIN).max(height);
         let stretch = match layout {
-            Layout::Row => SHOWN_STRETCH,
+            Layout::Row => look.stretch(),
             // Rows and columns stay aligned.
             Layout::Grid { .. } | Layout::Column => 0.,
         };
@@ -394,11 +455,19 @@ impl Workspaces {
             _ => room + height * stretch * shown.clamp(0., 1.),
         };
         let lit = shown.clamp(0., 1.);
-        let ground = mix(
-            theme.on_bar(colors.surface_container_highest),
-            colors.secondary_container,
-            lit,
-        );
+        let (rest, chosen) = match look {
+            Look::Pills => (
+                theme.on_bar(colors.surface_container_highest),
+                colors.secondary_container,
+            ),
+            Look::Dots => (colors.on_surface.opacity(DOT_AT_REST), colors.on_surface),
+            Look::Blocks => (theme.on_bar(colors.surface_container), colors.primary),
+        };
+        let ground = mix(rest, chosen, lit);
+        let written = match look {
+            Look::Blocks => colors.on_primary,
+            _ => colors.on_surface,
+        };
         // A column has room for a short name or a number alone.
         let text = match layout {
             Layout::Column if face.glyph.is_some() => None,
@@ -415,10 +484,13 @@ impl Workspaces {
                 .justify_center()
                 .gap(theme.spacing.tiny)
                 .overflow_hidden()
-                .rounded(theme.shape.full)
+                .rounded(match look {
+                    Look::Dots => theme.shape.full,
+                    _ => theme.bar.radius,
+                })
                 .bg(state_layer(&theme, ground, state))
                 .text_size(text_size)
-                .text_color(mix(colors.on_surface_variant, colors.on_surface, lit))
+                .text_color(mix(colors.on_surface_variant, written, lit))
                 .font_weight(FontWeight::MEDIUM)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     Kept::show(index, this.display, cx);
@@ -469,7 +541,7 @@ impl Workspaces {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.bar.radius)
             .bg(state_layer(&theme, ground, state))
             .text_color(theme.colors.on_surface_variant)
             .child(icon(&theme, ICON_ADD).text_size(theme.typography.icon_size.min(height * 0.8)))
@@ -642,7 +714,7 @@ impl Render for Workspaces {
         );
         let height = match layout {
             Layout::Grid { rows, .. } => (pill - gap * (rows + 1) as f32) / rows as f32,
-            _ => pill * BUTTON_SHARE,
+            _ => pill * self.look.share(),
         };
         let buttons: Vec<AnyElement> = (0..self.buttons.len())
             .map(|index| self.render_button(index, layout, height, theme, window, cx))
@@ -663,7 +735,7 @@ impl Render for Workspaces {
             .then(|| self.render_adder(height, theme, window, cx));
         let ground = div()
             .flex()
-            .rounded(theme.shape.full)
+            .rounded(theme.bar.radius)
             .bg(theme.on_bar(theme.colors.surface_container))
             .on_scroll_wheel(cx.listener(|this, event, _, cx| this.wheel(event, cx)));
         match layout {
