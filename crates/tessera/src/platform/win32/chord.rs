@@ -23,6 +23,11 @@ const HELD: [[VIRTUAL_KEY; 2]; 4] = [
     [VK_LWIN, VK_RWIN],
 ];
 
+/// No key of a keyboard, pressed so that Alt or the Windows key was not
+/// alone: one that goes up by itself opens a menu. Ctrl does not do, as
+/// with it the window is not told that Alt is held.
+const MASK: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+
 /// A key pressed while others are held.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Chord {
@@ -77,20 +82,18 @@ impl Chord {
             }
         }
         let key = VIRTUAL_KEY(self.key);
-        let mut strokes = Vec::new();
-        // Alt or the Windows key that goes up by itself opens a menu, so
-        // another key goes down before it.
+        let mask: &[_] = match lifted.is_empty() {
+            true => &[],
+            false => &[(MASK, true), (MASK, false)],
+        };
+        let mut strokes = mask.to_vec();
         strokes.extend(pressed.iter().map(|key| (*key, true)));
         strokes.extend(lifted.iter().map(|key| (*key, false)));
         strokes.extend([(key, true), (key, false)]);
         strokes.extend(pressed.iter().rev().map(|key| (*key, false)));
-        if !lifted.is_empty() {
-            strokes.extend(lifted.iter().map(|key| (*key, true)));
-            // And one goes down before the user lets go of it.
-            if !down.contains(&VK_LCONTROL) {
-                strokes.extend([(VK_LCONTROL, true), (VK_LCONTROL, false)]);
-            }
-        }
+        strokes.extend(lifted.iter().map(|key| (*key, true)));
+        // And again before the user lets go of it.
+        strokes.extend(mask);
         strokes
     }
 }
@@ -135,14 +138,16 @@ mod tests {
         assert_eq!(
             copy.strokes(&[VK_LMENU]),
             [
+                (MASK, true),
+                (MASK, false),
                 (VK_LCONTROL, true),
                 (VK_LMENU, false),
                 (c, true),
                 (c, false),
                 (VK_LCONTROL, false),
                 (VK_LMENU, true),
-                (VK_LCONTROL, true),
-                (VK_LCONTROL, false),
+                (MASK, true),
+                (MASK, false),
             ]
         );
         // One the chord needs stays down.
