@@ -1742,7 +1742,7 @@ mod tests {
         }
     }
 
-    const BUNDLED: [(&str, &str); 33] = [
+    const BUNDLED: [(&str, &str); 34] = [
         ("arcade", include_str!("../../../themes/arcade.toml")),
         ("aurora", include_str!("../../../themes/aurora.toml")),
         ("citrus", include_str!("../../../themes/citrus.toml")),
@@ -1750,6 +1750,7 @@ mod tests {
         ("contrast", include_str!("../../../themes/contrast.toml")),
         ("coral", include_str!("../../../themes/coral.toml")),
         ("dense", include_str!("../../../themes/dense.toml")),
+        ("dusk", include_str!("../../../themes/dusk.toml")),
         ("ember", include_str!("../../../themes/ember.toml")),
         (
             "expressive",

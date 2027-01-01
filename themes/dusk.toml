@@ -1,0 +1,120 @@
+# Tessera theme «Dusk»: Dark glass with an amber light, for an evening over the dunes.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "dusk"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/dusk.jpg.
+
+name = "Dusk"
+seed = "#f2a065"
+scheme = "dark"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#1b1519"
+surface_container_high = "#272024"
+surface_container_highest = "#382e33"
+on_surface = "#f7ece6"
+on_surface_variant = "#cdb8b0"
+outline = "#8c7771"
+outline_variant = "#40343a"
+primary = "#f5a86f"
+on_primary = "#3d1c05"
+secondary_container = "#55321f"
+tertiary = "#e79ab0"
+error = "#ff8d85"
+
+[shape]
+small = 8
+medium = 14
+large = 24
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 15
+
+[motion.spatial]
+stiffness = 360
+damping_ratio = 1.0
+
+[motion.spatial_fast]
+stiffness = 760
+damping_ratio = 1.0
+
+[glass]
+opacity = 0.72
+
+[menu]
+row_height = 26
+gap = 1
+
+[bar]
+pill_height = 30
+
+[dock]
+container_height = 60
+item_size = 46
+icon_size = 34
+indicator_height = 4
+indicator_active_width = 16
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.dusk]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "rose", label = { en = "Rose", ru = "Розовый" }, overlay = { seed = "#f08aa6" } },
+    { value = "violet", label = { en = "Violet", ru = "Фиолетовый" }, overlay = { seed = "#b79cf5" } },
+    { value = "teal", label = { en = "Teal", ru = "Бирюзовый" }, overlay = { seed = "#6fc9c0" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "density"
+kind = "choice"
+label = "Density"
+choices = [
+    { value = "unset", label = "Default" },
+    { value = "compact", label = "Compact", overlay = { spacing = { tiny = 3, small = 5, medium = 10 }, bar = { pill_height = 24 } } },
+    { value = "comfortable", label = "Comfortable", overlay = { spacing = { tiny = 5, small = 11, medium = 18 }, bar = { pill_height = 32 } } },
+]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
+
+[[setting]]
+key = "dock_size"
+kind = "slider"
+label = "Dock size"
+description = "Multiplies the height of the dock, its buttons and their icons."
+min = 0.6
+max = 1.6
+step = 0.05
+default = 1.0
+unit = "×"
+scale = ["dock.container_height", "dock.item_size", "dock.icon_size"]
