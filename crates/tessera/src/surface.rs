@@ -71,6 +71,8 @@ pub struct SurfaceLook {
     /// How much of the background of the strip is drawn; none where
     /// `None`.
     pub opacity: Option<f32>,
+    /// How far the background stands from the edges of the strip.
+    pub margin: f32,
     /// Whether the widgets have fields of their own, where the surface
     /// says instead of the theme.
     pub floating: Option<bool>,
@@ -187,7 +189,9 @@ impl EdgeSurface {
             true => theme.dock.container_height.max(theme.bar.pill_height),
             false => theme.bar.pill_height,
         };
-        layout.thickness.max(f32::from(holds))
+        layout
+            .thickness
+            .max(f32::from(holds) + layout.margin() * 2.)
     }
 
     /// The strip `layout` describes, standing `inset` from its edge if it
@@ -204,6 +208,7 @@ impl EdgeSurface {
             hide_delay: layout.hide_after(),
             look: SurfaceLook {
                 opacity: layout.opacity(),
+                margin: layout.margin(),
                 floating: layout.floating,
                 solid_when_maximized: layout.solid_when == Some(SolidWhen::Maximized),
             },
@@ -674,7 +679,7 @@ impl<V: Render> EdgeSurfaceView<V> {
     fn background(&mut self, theme: &Theme, window: &Window) -> Option<Hsla> {
         let solid = self.solid.value(window);
         let strength = background_strength(self.surface.look.opacity, solid);
-        (strength > 0.001).then(|| theme.colors.surface_container.opacity(strength))
+        (strength > 0.001).then(|| theme.bar_ground().opacity(strength))
     }
 }
 
@@ -688,8 +693,15 @@ impl<V: Render> Render for EdgeSurfaceView<V> {
             .edge
             .travel((self.surface.thickness + self.surface.headroom) * (1. - shown));
         let background = self.background(&theme, window).map(|color| {
-            let ground = div().absolute().top_0().left_0().size_full().bg(color);
-            match self.surface.span.is_whole() {
+            let margin = self.surface.look.margin;
+            let ground = div()
+                .absolute()
+                .top(px(margin))
+                .bottom(px(margin))
+                .left(px(margin))
+                .right(px(margin))
+                .bg(color);
+            match self.surface.span.is_whole() && margin <= 0. {
                 true => ground,
                 false => ground.rounded(theme.shape.large),
             }
@@ -725,7 +737,12 @@ impl<V: Render> Render for EdgeSurfaceView<V> {
                     .h(window.viewport_size().height - past)
                     .opacity(shown)
                     .children(background)
-                    .child(content),
+                    .child(
+                        div()
+                            .size_full()
+                            .p(px(self.surface.look.margin))
+                            .child(content),
+                    ),
             )
     }
 }

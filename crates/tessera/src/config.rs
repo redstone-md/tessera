@@ -338,6 +338,9 @@ pub enum PopupPlace {
     /// Near the top of the display, in the middle of its width, without a
     /// veil, as KRunner of KDE Plasma stands.
     Top,
+    /// Next to the surface, in the middle of its length whatever opened it,
+    /// as the Start menu of Windows 11 stands.
+    Middle,
     /// Hanging from the middle of the top edge, black and grown out of the
     /// notch.
     Edge,
@@ -521,6 +524,9 @@ const HIDE_DELAY: u64 = 700;
 /// The longest either may be.
 const LONGEST_DELAY: u64 = 10_000;
 
+/// The most a strip floats from its edges.
+const MOST_MARGIN: f32 = 32.;
+
 /// The least and the most of the background a surface shows.
 pub const OPACITY_RANGE: (f32, f32) = (0.3, 1.);
 
@@ -576,6 +582,10 @@ pub struct SurfaceConfig {
     /// none where it is not given, and the widgets stand on what is under
     /// the strip.
     pub opacity: Option<f32>,
+    /// How far, in logical pixels, the background stands from the edges of
+    /// the strip, so that it floats, from 0 to 32.
+    #[serde(default)]
+    pub margin: f32,
     /// The share of the length of its edge the strip takes, from 0.2 to 1.
     #[serde(default = "whole_length")]
     pub length: f32,
@@ -689,6 +699,15 @@ impl SurfaceConfig {
         let (least, most) = OPACITY_RANGE;
         let opacity = self.opacity.filter(|opacity| opacity.is_finite())?;
         Some(opacity.clamp(least, most))
+    }
+
+    /// How far the background stands from the edges of the strip, within
+    /// its range.
+    pub fn margin(&self) -> f32 {
+        match self.margin.is_finite() {
+            true => self.margin.clamp(0., MOST_MARGIN),
+            false => 0.,
+        }
     }
 
     /// How far, in logical pixels, the window of the strip reaches past it

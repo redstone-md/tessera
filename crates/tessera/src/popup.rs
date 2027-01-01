@@ -245,12 +245,29 @@ impl PopupAnchor {
     fn share_above(&self, place: PopupPlace, frame: ScreenRect) -> f32 {
         match (place, self.edge) {
             (PopupPlace::Center, _) => 0.5,
-            (PopupPlace::Top | PopupPlace::Edge, _) | (PopupPlace::Surface, ScreenEdge::Top) => 0.,
-            (PopupPlace::Surface, ScreenEdge::Bottom) => 1.,
-            (PopupPlace::Surface, ScreenEdge::Left | ScreenEdge::Right) => {
+            (PopupPlace::Top | PopupPlace::Edge, _) => 0.,
+            (PopupPlace::Surface | PopupPlace::Middle, ScreenEdge::Top) => 0.,
+            (PopupPlace::Surface | PopupPlace::Middle, ScreenEdge::Bottom) => 1.,
+            (_, ScreenEdge::Left | ScreenEdge::Right) => {
                 let height = (frame.bottom - frame.top).max(1) as f32;
                 ((self.y - frame.top) as f32 / height).clamp(0., 1.)
             }
+        }
+    }
+
+    /// This anchor moved to the middle of the surface, or of the display
+    /// where the surface is a point.
+    fn at_middle(self) -> Self {
+        let (screen, surface) = (self.screen, self.surface);
+        let along = |from: i32, to: i32, whole: (i32, i32)| match to > from {
+            true => (from + to) / 2,
+            false => (whole.0 + whole.1) / 2,
+        };
+        Self {
+            x: along(surface.left, surface.right, (screen.left, screen.right)),
+            y: along(surface.top, surface.bottom, (screen.top, screen.bottom)),
+            starts: false,
+            ..self
         }
     }
 
@@ -629,6 +646,7 @@ impl Popups {
         let (width, height) = (config.width, cx.global::<WidgetRegistry>().height(config));
         let frame = match config.place {
             PopupPlace::Surface => anchor.frame(width, height),
+            PopupPlace::Middle => anchor.at_middle().frame(width, height),
             PopupPlace::Center => anchor.middle(width, height),
             PopupPlace::Top => anchor.near_top(width, height),
             PopupPlace::Edge => anchor.at_top(width, height),
@@ -649,9 +667,8 @@ impl Popups {
                 native.place(frame)?;
                 // The display behind a popup in its middle is dimmed.
                 let veil = match place {
-                    PopupPlace::Surface => None,
                     PopupPlace::Center => Some(Veil::open(screen, native)?),
-                    PopupPlace::Top | PopupPlace::Edge => None,
+                    _ => None,
                 };
                 native.reveal(true);
                 Ok(veil)
