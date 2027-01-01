@@ -16,6 +16,10 @@ use crate::platform::ScreenRect;
 /// the softer the glass.
 const POINTS: u32 = 56;
 
+/// How many logical pixels one point of what lies right behind a window
+/// stands for: enough for no text to be read, and for the shapes to stay.
+const NEAR: f32 = 18.;
+
 /// How many physical pixels one point of a part stands for.
 const STEP: f32 = 6.;
 
@@ -32,7 +36,16 @@ impl Soft {
         let size = still.size(0);
         let (width, height) = (size.width.0 as u32, size.height.0 as u32);
         let pixels = RgbaImage::from_raw(width, height, still.as_bytes(0)?.to_vec())?;
-        Some(Self::small(&pixels))
+        Some(Self::small(&pixels, POINTS))
+    }
+
+    /// Of what the screen shows at `frame`, in the pixels of a display
+    /// with the scale factor `scale`.
+    pub(super) fn near(pixels: Vec<u8>, frame: ScreenRect, scale: f32) -> Option<Self> {
+        let (width, height) = (frame.right - frame.left, frame.bottom - frame.top);
+        let pixels = RgbaImage::from_raw(width as u32, height as u32, pixels)?;
+        let points = width.max(height) as f32 / (NEAR * scale);
+        Some(Self::small(&pixels, points.ceil() as u32))
     }
 
     /// Of the file at `path`, which covers the display at `frame`.
@@ -51,12 +64,13 @@ impl Soft {
         for pixel in pixels.pixels_mut() {
             pixel.0.swap(0, 2);
         }
-        Some(Self::small(&pixels))
+        Some(Self::small(&pixels, POINTS))
     }
 
-    fn small(pixels: &RgbaImage) -> Self {
+    /// `pixels` with `points` along the longer side.
+    fn small(pixels: &RgbaImage, points: u32) -> Self {
         let (width, height) = pixels.dimensions();
-        let scale = POINTS as f32 / width.max(height).max(1) as f32;
+        let scale = points as f32 / width.max(height).max(1) as f32;
         let side = |length: u32| ((length as f32 * scale).round() as u32).max(4);
         let small = imageops::resize(pixels, side(width), side(height), FilterType::Triangle);
         Self(small)
@@ -136,7 +150,7 @@ mod tests {
             let gray = if x < 40 { 40 } else { 200 };
             Rgba([gray, gray, gray, 255])
         });
-        let soft = Soft::small(&picture);
+        let soft = Soft::small(&picture, POINTS);
         let rect = |left, right| ScreenRect {
             left,
             top: 0,

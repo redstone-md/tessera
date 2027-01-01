@@ -22,7 +22,7 @@ small = 12
 [bar]                # pill_height, flat, radius (the corners of the fields of the widgets; round as built in), color (the background of the bars, #rrggbb; that of the panels without it)
 [dock]               # container_height, item_size, icon_size, indicator_height, indicator_width (of the mark of a window not in front; as high as wide without it), indicator_active_width
 [calendar]           # cell_size
-[glass]              # opacity, 0 to 1: how much of the color of a panel lies over the wallpaper that shines through; 1 is no glass
+[glass]              # opacity, 0 to 1: how much of the color of a panel lies over what shines through: the screen behind a popup, the wallpaper elsewhere; 1 is no glass
 [menu]               # row_height, gap
 [slider]             # track_height, handle_width, handle_height, handle_gap, inner_radius, value_width
 [meter]              # width, stroke, amplitude, wavelength, gap

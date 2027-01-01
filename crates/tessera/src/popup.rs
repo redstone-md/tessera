@@ -389,6 +389,7 @@ pub fn open_floating<V: Render + 'static>(
         // A window that is gone does not run this, and `build` is kept.
         let taken = spare.update(cx, |_, window, cx| {
             if let Some(build) = build.take() {
+                glass::forget_behind(window, cx);
                 window.replace_root(cx, build);
             }
         });
@@ -411,6 +412,7 @@ pub fn open_floating<V: Render + 'static>(
 /// view lets go of what it holds before.
 pub fn retire_floating(window: &mut Window, cx: &mut App) {
     let handle = window.window_handle();
+    glass::forget_behind(window, cx);
     let native = NativeSurface::of(window);
     let (size, scale) = (window.viewport_size(), window.scale_factor());
     let pixels = f32::from(size.width) * f32::from(size.height) * scale * scale;
@@ -679,6 +681,7 @@ impl Popups {
             let adopted = NativeSurface::of(window).and_then(|native| {
                 native.adopt_as_popup()?;
                 native.place(frame)?;
+                glass::look_behind(window, frame, cx);
                 // The display behind a popup in its middle is dimmed.
                 let veil = match place {
                     PopupPlace::Center => Some(Veil::open(screen, native)?),
