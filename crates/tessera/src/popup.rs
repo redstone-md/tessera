@@ -466,6 +466,11 @@ pub fn floating_room(theme: &Theme, visibility: f32) -> Div {
         .opacity(visibility.clamp(0., 1.))
 }
 
+/// How high what a panel in `window` holds can be at most.
+pub fn room(theme: &Theme, window: &Window) -> Pixels {
+    window.viewport_size().height - (px(MARGIN) + theme.spacing.medium) * 2.
+}
+
 /// The panel of a floating window, for [`floating_room`].
 /// One that is `bare` is only the room of what it holds.
 fn panel(

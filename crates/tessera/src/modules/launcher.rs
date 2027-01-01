@@ -38,7 +38,7 @@ use gpui::{
     AnyElement, AnyView, App, AppContext, AsyncApp, ClipboardItem, Context, Entity, Hsla,
     InteractiveElement, IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent,
     ParentElement, Pixels, Point, Render, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, Task, WeakEntity, Window, div, img, point, px, relative,
+    Styled, Task, WeakEntity, Window, div, img, point, prelude::FluentBuilder, px, relative,
 };
 
 use crate::field::TextField;
@@ -49,12 +49,13 @@ use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::modules::start::{self, AppMenu, ItemKind, MenuSlot, Pins};
 use crate::motion::Spring;
 use crate::platform::{FileSearch, Launch, SearchIndex, Shortcut};
+use crate::popup;
 use crate::popup::Popups;
 use crate::runners::{
     Answer, AnswerAction, COMMAND_KEY, History, Query, RunnerOptions, Runners, STRONG, app_key,
 };
-use crate::theme::Theme;
-use crate::ui::{arriving, icon, one_line, round_button};
+use crate::theme::{Controls, Theme};
+use crate::ui::{self, arriving, icon, one_line, round_button};
 
 use filters::Filter;
 use preview::{Preview, Shown};
@@ -1057,8 +1058,26 @@ impl Launcher {
         }
     }
 
+    /// What the entry in `row` is called.
+    fn name_of(&self, row: usize) -> SharedString {
+        match self.matches[row] {
+            Row::Shortcut(index) => self.shortcuts[index].name.clone().into(),
+            Row::Answer(index) => self.answers[index].title.clone().into(),
+        }
+    }
+
+    /// Whether only the field is shown, as nothing was asked yet: a search
+    /// over the desktop is one line until something is typed.
+    fn is_one_line(&self, theme: &Theme) -> bool {
+        self.form == Form::Compact
+            && self.written.trim().is_empty()
+            && self.filter == Filter::Everything
+            && (self.matches.is_empty() || theme.controls == Controls::MacOs)
+    }
+
     /// The icon of the entry in `row`, `size` wide and high: a blank
-    /// square where there is none, or none was looked for yet.
+    /// square where none was looked for yet, its first letter where there
+    /// is none.
     fn render_icon(
         &self,
         row: usize,
@@ -1117,12 +1136,11 @@ impl Launcher {
         };
         match image {
             Some(image) => img(image).size(size).flex_none().into_any_element(),
-            None => div()
-                .size(size)
-                .flex_none()
-                .rounded(theme.shape.small)
-                .bg(theme.colors.outline)
-                .into_any_element(),
+            None => match self.icons.owed() {
+                // It may yet be found in one of the next frames.
+                true => div().size(size).flex_none().into_any_element(),
+                false => letter_box(size, theme, &self.name_of(row)),
+            },
         }
     }
 
@@ -1488,6 +1506,27 @@ impl Launcher {
     }
 }
 
+/// A tile of `size` with the first letter of `name`, for what has no icon.
+fn letter_box(size: Pixels, theme: &Theme, name: &str) -> AnyElement {
+    let letter: String = { name.trim().chars() }
+        .take(1)
+        .flat_map(char::to_uppercase)
+        .collect();
+    div()
+        .size(size)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(size * 0.22)
+        .bg(theme.colors.surface_container_highest)
+        .text_color(theme.colors.on_surface_variant)
+        .text_size(size * 0.5)
+        .font_weight(ui::STRONG)
+        .child(SharedString::from(letter))
+        .into_any_element()
+}
+
 /// A square of `size` with `glyph` in its middle, in `color`.
 fn glyph_box(size: Pixels, theme: &Theme, glyph: &'static str, color: Hsla) -> AnyElement {
     div()
@@ -1507,6 +1546,13 @@ impl Render for Launcher {
         if !self.focused {
             self.focused = true;
             self.field.read(cx).focus(window);
+        }
+        if self.is_one_line(&theme) {
+            return div()
+                .flex_none()
+                .flex()
+                .on_key_down(cx.listener(|this, event, _, cx| this.key_down(event, cx)))
+                .child(self.field.clone());
         }
         let browsing = self.browsing();
         let first = match self.home.is_empty() {
@@ -1607,8 +1653,11 @@ impl Render for Launcher {
             false => (corner, None),
         };
         div()
-            .flex_1()
-            .min_h(px(0.))
+            .map(|all| match self.form {
+                Form::Full => all.flex_1().min_h(px(0.)),
+                // Its popup is as high as what it holds.
+                Form::Compact => all.flex_none().h(popup::room(&theme, window)),
+            })
             .flex()
             .flex_col()
             .gap(theme.spacing.small)

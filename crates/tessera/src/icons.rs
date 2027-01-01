@@ -157,7 +157,10 @@ impl AppIcons {
             }
             let icon = { link.icon }
                 .and_then(|(file, index)| embedded(&file, index))
-                .or_else(|| target.and_then(|target| embedded(target, 0)));
+                .or_else(|| target.and_then(|target| embedded(target, 0)))
+                // A document, a page of help or a program without an icon
+                // has the one the shell draws for it.
+                .or_else(|| drawn_by_shell(&shortcut.path));
             Found::Image(icon)
         })
     }
@@ -181,9 +184,7 @@ impl AppIcons {
             if let Some(found) = pack_kind(path).and_then(|kind| self.pack_file(&kind)) {
                 return found;
             }
-            let icon = IconPixels::of_item(path, SOURCE_SIZE)
-                .and_then(|pixels| render_image(pixels.width, pixels.height, pixels.bgra));
-            Found::Image(icon)
+            Found::Image(drawn_by_shell(path))
         })
     }
 
@@ -301,6 +302,12 @@ impl IconBudget {
     pub fn owed(&self) -> bool {
         self.owed.get()
     }
+}
+
+/// The icon the shell draws for the file, folder or shortcut at `path`.
+fn drawn_by_shell(path: &Path) -> Icon {
+    let pixels = IconPixels::of_item(path, SOURCE_SIZE)?;
+    render_image(pixels.width, pixels.height, pixels.bgra)
 }
 
 /// The file name of `path`, as text.
