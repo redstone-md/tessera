@@ -34,7 +34,7 @@
 ## Contents
 
 - [What it replaces](#what-it-replaces)
-- [Six ready desktops](#six-ready-desktops)
+- [Nine ready desktops](#nine-ready-desktops)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Memory](#memory)
@@ -53,7 +53,7 @@
 
 Every layer is a separate surface you can move, change or switch off. A control that cannot do something says so, and a watchdog brings the Windows taskbar back however Tessera exits.
 
-## Six ready desktops
+## Nine ready desktops
 
 One click under **Settings → Desktop** sets the bars, the Start menu, the cards and the theme. Your pinned apps and wallpaper stay.
 
@@ -75,13 +75,13 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 | Area | What you get |
 | --- | --- |
 | **Top bar & dock** | Floating pills or flat bars at the top or bottom of every display, auto-hide, game-aware hiding, drag-and-drop widget arrangement, pinned apps with notification badges and jump lists, window previews. |
-| **Launcher & Start** | Six Start menus to choose from: pinned apps, two columns, categories, full screen or search only. Apps from the Start menu and the Store, files through the Windows Search index, settings pages, calculations and commands. |
+| **Launcher & Start** | Six Start menus to choose from: pinned apps, two columns, categories, full screen or search only. Apps from the Start menu and the Store, files through the Windows Search index with filters and a preview, settings pages, calculations and commands. |
 | **File manager** | A replacement for Explorer windows: details and tiles views, the Shell's own copy/move/delete, the shared clipboard of files, rename in place, properties, terminal here. [More below.](#file-manager) |
 | **Window management** | Floating by default; optional tiling (`master`, `columns`, `rows`, `grid`, `monocle`) with gaps and animated moves; focus and swap by direction; own workspaces or Windows virtual desktops with an overview. |
 | **Switcher** | Alt+Tab replacement with live window thumbnails. |
 | **Quick settings** | Wi‑Fi (join, password), VPN, Bluetooth, volume per app and device, microphone, brightness over DDC/CI, HDR, power plan, light/dark mode. |
 | **Status** | Clock and calendar, notification centre and banners, media controls with artwork, tray icons, CPU, memory, battery, disk and network meters, keyboard layout, Recycle Bin, updates. |
-| **Desktop** | Six ready desktops that set bars, Start menu, widgets and theme in one click; cards with large and analog clocks, a greeting, a calendar and system rings; wallpapers (pictures, slideshows, video). |
+| **Desktop** | Nine ready desktops that set bars, Start menu, widgets and theme in one click; cards with clocks, a calendar, system rings, tasks, habits, notes, what plays, photographs and a mood board; [a notch and a cat on the dock](docs/NOTCH-AND-CARDS.md); wallpapers (pictures, slideshows, video). |
 | **Customisation** | 31 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
 | **Updates** | Checks for releases, verifies the checksum, puts the new version in place and offers a restart; every step can be switched off. |
