@@ -16,6 +16,7 @@ mod backdrop;
 mod bin;
 mod bluetooth;
 mod brightness;
+mod chord;
 mod clipboard_watch;
 mod commands;
 mod connections;
@@ -48,6 +49,7 @@ mod key_locks;
 mod keyboard;
 mod lasting;
 mod media;
+mod menu_bar;
 mod mouse_hook;
 mod move_watch;
 mod net_drives;
@@ -121,7 +123,7 @@ pub use account::{Account, Place};
 pub use app_commands::AppCommand;
 pub use app_windows::{AppWindow, AppWindowId, WindowEvents, pointer_at, pointer_held};
 pub use audio::spatial_sound;
-pub use audio::{AppSound, AudioDevice, AudioOutput};
+pub use audio::{AppSound, AudioDevice, AudioOutput, LoudnessMeter};
 pub use autoplay::{AutoPlay, AutoPlayHandler, AutoPlayOffer, Chosen, Invoke, Medium};
 pub use backdrop::display_at;
 pub use backdrop::{
@@ -134,6 +136,7 @@ pub use bluetooth::{Bluetooth, PairedDevice};
 pub use bluetooth::{BluetoothScan, FoundDevice, Pairing, PairingFailure, PairingPrompt};
 pub use brightness::BrightnessLevel;
 pub use brightness::ScreenBrightness;
+pub use chord::Chord;
 pub use clipboard_watch::{Clip, ClipboardWatch, Offer, paste_into};
 pub use commands::Commands;
 pub use connections::{Carrier, Connection, Vpn, VpnState, Wireless};
@@ -189,6 +192,7 @@ pub use lasting::WindowMark;
 pub use media::SessionKey;
 pub use media::{Media, MediaCommand, NowPlaying, Position};
 pub use media::{Repeat, SessionInfo};
+pub use menu_bar::{MenuBar, ProgramEntry, ProgramEntryKind};
 pub use mouse_hook::{ActiveTracking, GrabKey, MouseHook, PointerButton, PointerEvent};
 pub use move_watch::{MoveEvent, MoveWatch};
 pub use net_drives::{DriveDialog, NetworkDrives};
@@ -456,9 +460,23 @@ pub struct EdgeBand {
     /// How far from the edge of the display its outer side is.
     pub inset: i32,
     pub span: EdgeSpan,
+    /// How far the window of the strip reaches past it, away from the
+    /// edge, without taking that room from other windows.
+    pub over: i32,
 }
 
 impl EdgeBand {
+    /// The frame of the window of the strip that lies at `strip`.
+    pub fn window(self, mut strip: ScreenRect) -> ScreenRect {
+        match self.edge {
+            ScreenEdge::Top => strip.bottom += self.over,
+            ScreenEdge::Bottom => strip.top -= self.over,
+            ScreenEdge::Left => strip.right += self.over,
+            ScreenEdge::Right => strip.left -= self.over,
+        }
+        strip
+    }
+
     /// The band within `display`, the frame of its display.
     pub fn within(self, display: ScreenRect) -> ScreenRect {
         let mut area = RECT::from(display);
@@ -662,6 +680,28 @@ impl NativeSurface {
         // layered window is drawn once it is told how opaque it is.
         unsafe { SetLayeredWindowAttributes(self.hwnd, COLORREF(0), 255, LWA_ALPHA) }
             .context("the window could not be made to let the pointer through")
+    }
+
+    /// Has the pointer go through the window to what is beneath, or stay
+    /// on it again, as `through` says.
+    pub fn let_through(self, through: bool) {
+        // SAFETY: the window belongs to this thread, and the calls only
+        // change its styles. A layered window is drawn once it is told how
+        // opaque it is, and stays layered so that it is not made anew.
+        unsafe {
+            let styles = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE);
+            let (layered, passing) = (WS_EX_LAYERED.0 as isize, WS_EX_TRANSPARENT.0 as isize);
+            let wanted = match through {
+                true => styles | layered | passing,
+                false => styles & !passing,
+            };
+            if wanted != styles {
+                SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, wanted);
+                if styles & layered == 0 {
+                    SetLayeredWindowAttributes(self.hwnd, COLORREF(0), 255, LWA_ALPHA).ok();
+                }
+            }
+        }
     }
 
     /// Turns the window into a popup of the shell: no caption or frame,
@@ -1057,12 +1097,12 @@ impl EdgeReservation {
 
             let mut placed = data.rc;
             band.span.cut(&mut placed, edge);
-            let RECT {
+            let ScreenRect {
                 left,
                 top,
                 right,
                 bottom,
-            } = placed;
+            } = band.window(placed.into());
             SetWindowPos(
                 hwnd,
                 None,
@@ -1152,6 +1192,7 @@ mod edge_tests {
             depth,
             inset: 0,
             span: EdgeSpan::WHOLE,
+            over: 0,
         }
     }
 
@@ -1174,6 +1215,7 @@ mod edge_tests {
                 from: 0.25,
                 to: 0.75,
             },
+            over: 0,
         };
         assert_eq!(sides(band.within(DISPLAY)), (48, 270, 88, 810));
         let band = EdgeBand {
@@ -1181,8 +1223,11 @@ mod edge_tests {
             depth: 40,
             inset: 10,
             span: EdgeSpan { from: 0.5, to: 1. },
+            over: 30,
         };
-        assert_eq!(sides(band.within(DISPLAY)), (960, 1030, 1920, 1070));
+        let strip = band.within(DISPLAY);
+        assert_eq!(sides(strip), (960, 1030, 1920, 1070));
+        assert_eq!(sides(band.window(strip)), (960, 1000, 1920, 1070));
         // An empty part keeps a pixel.
         let band = EdgeBand {
             span: EdgeSpan { from: 0.5, to: 0.5 },

@@ -68,6 +68,7 @@ pub use win32::{
 };
 pub use win32::{COLDEST, GammaNight, WARMEST, WindowsNight, WindowsNightLight};
 pub use win32::{Capability, CapabilityUse, PrivacyWatch};
+pub use win32::{Chord, MenuBar, ProgramEntry, ProgramEntryKind};
 pub use win32::{Clip, ClipboardWatch, Offer, paste_into};
 pub use win32::{CloudState, Overlays};
 pub use win32::{
@@ -115,7 +116,7 @@ pub use win32::{Hotspot, HotspotBand, HotspotInfo, HotspotState};
 pub use win32::{ImeMode, ImeState, TouchKeyboard};
 pub use win32::{Intercept, MenuOutcome, ShellMenu, ShellVerb};
 pub use win32::{JumpItem, JumpList, JumpTarget, KnownCategory};
-pub use win32::{KeyLocks, window_in_front};
+pub use win32::{KeyLocks, LoudnessMeter, window_in_front};
 pub use win32::{LARGEST_THUMBNAIL, ThumbnailKind, Thumbnails};
 #[allow(
     unused_imports,

@@ -1,17 +1,15 @@
-# A thin menu bar over the whole width, solid behind its widgets, with the
-# program in front at its start and the clock at its end, and a dock that
-# gives way to windows.
+# The desktop of a Mac: a bar over the bare wallpaper with the mark of
+# Tessera, the program in front and its menus at the start and the state of
+# the computer at the end, and a dock that stays, grows under the pointer
+# and ends with the downloads and the Recycle Bin.
 [[surface]]
 edge = "top"
-thickness = 32
-opacity = 0.85
+thickness = 30
 floating = false
-start = [{ widget = "label", icon = "tessera", popup = "launcher" }, { widget = "focused", show = "program" }, "workspaces"]
-end = ["update", "problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }, { widget = "clock", popup = "calendar", format = "%a %-d %b  %H:%M" }]
+start = ["menu-bar"]
+end = ["update", "problems", "privacy", "devices", "tray", "keyboard", "battery", { widget = "network", popup = "network", show = "icon" }, { widget = "label", icon = "\ue721", popup = "search" }, { widget = "label", icon = "\ue9e9", popup = "quick-settings" }, { widget = "clock", popup = "calendar", format = "%a %-d %b  %H:%M" }]
 
 [[surface]]
 edge = "bottom"
-thickness = 80
-hide = "overlap"
-center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher" }]
-
+thickness = 78
+center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher", magnify = 1.5, bounce = true, folders = ["Downloads", "trash"] }]

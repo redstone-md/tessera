@@ -3,6 +3,8 @@
 
 //! Popups: floating panels of widgets that open next to a surface.
 
+mod edge;
+
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -14,10 +16,11 @@ use gpui::{
 };
 
 use crate::config::{PopupConfig, PopupPlace, WidgetSpec};
+use crate::glass;
 use crate::module::WidgetRegistry;
 use crate::motion::Spring;
 use crate::platform::{DisplayKey, NativeSurface, ScreenEdge, ScreenRect, SmallBirth, Veil};
-use crate::surface::edge_of;
+use crate::surface::{edge_of, headroom_of};
 use crate::theme::Theme;
 use crate::ui::{outline_ring, release_hover};
 
@@ -56,6 +59,9 @@ pub struct PopupAnchor {
     pub scale: f32,
     pub display_id: Option<DisplayId>,
     pub display: Option<DisplayKey>,
+    /// Whether a popup at the top or the bottom starts at `x` instead of
+    /// being centered on it.
+    pub starts: bool,
 }
 
 impl PopupAnchor {
@@ -80,6 +86,15 @@ impl PopupAnchor {
             scale,
             display_id,
             display,
+            starts: false,
+        }
+    }
+
+    /// The anchor of what starts where this is, as a menu under its title.
+    pub fn at_its_start(self) -> Self {
+        Self {
+            starts: true,
+            ..self
         }
     }
 
@@ -100,21 +115,30 @@ impl PopupAnchor {
         cx: &App,
     ) -> anyhow::Result<Self> {
         let native = NativeSurface::of(window)?;
-        let (surface, screen) = (native.frame()?, native.display_frame()?);
+        let (frame, screen) = (native.frame()?, native.display_frame()?);
         let scale = window.scale_factor();
-        let edge = edge_of(window, cx).unwrap_or_else(|| nearest_edge(surface, screen));
+        let edge = edge_of(window, cx).unwrap_or_else(|| nearest_edge(frame, screen));
         let physical = |length: Pixels| (length / px(1.) * scale).round() as i32;
+        // What opens does so beside the strip, over what its window keeps
+        // free past it.
+        let (mut surface, past) = (frame, physical(headroom_of(window, cx)));
+        match edge {
+            ScreenEdge::Top => surface.bottom -= past,
+            ScreenEdge::Bottom => surface.top += past,
+            ScreenEdge::Left => surface.right -= past,
+            ScreenEdge::Right => surface.left += past,
+        }
         let anchor = Self::new(
             surface,
             edge,
-            surface.left + physical(position.x),
+            frame.left + physical(position.x),
             screen,
             scale,
             window.display(cx).map(|display| display.id()),
             Some(native.display()),
         );
         Ok(Self {
-            y: surface.top + physical(position.y),
+            y: frame.top + physical(position.y),
             ..anchor
         })
     }
@@ -190,6 +214,17 @@ impl PopupAnchor {
         }
     }
 
+    /// The frame of a floating window whose panel is `width` by `height`
+    /// logical pixels and hangs from the middle of the top edge.
+    pub fn at_top(&self, width: f32, height: f32) -> ScreenRect {
+        let middle = self.middle(width, height);
+        ScreenRect {
+            top: self.screen.top,
+            bottom: self.screen.top + middle.bottom - middle.top,
+            ..middle
+        }
+    }
+
     /// The part of the width of the display a bar at its left or right
     /// leaves, as left and right; all of it beside a bar at the top or
     /// the bottom, or one that is a point.
@@ -210,7 +245,7 @@ impl PopupAnchor {
     fn share_above(&self, place: PopupPlace, frame: ScreenRect) -> f32 {
         match (place, self.edge) {
             (PopupPlace::Center, _) => 0.5,
-            (PopupPlace::Top, _) | (PopupPlace::Surface, ScreenEdge::Top) => 0.,
+            (PopupPlace::Top | PopupPlace::Edge, _) | (PopupPlace::Surface, ScreenEdge::Top) => 0.,
             (PopupPlace::Surface, ScreenEdge::Bottom) => 1.,
             (PopupPlace::Surface, ScreenEdge::Left | ScreenEdge::Right) => {
                 let height = (frame.bottom - frame.top).max(1) as f32;
@@ -231,13 +266,18 @@ impl PopupAnchor {
         let centered = |middle: i32, length: i32, from: i32, to: i32| {
             (middle - length / 2).clamp(from, (to - length).max(from))
         };
+        // The panel, and not the margin of its window, is what starts there.
+        let x = match self.starts {
+            true => self.x + width / 2 - (MARGIN * self.scale).round() as i32,
+            false => self.x,
+        };
         let (left, top) = match self.edge {
             ScreenEdge::Top => (
-                centered(self.x, width, screen.left, screen.right),
+                centered(x, width, screen.left, screen.right),
                 self.surface.bottom,
             ),
             ScreenEdge::Bottom => (
-                centered(self.x, width, screen.left, screen.right),
+                centered(x, width, screen.left, screen.right),
                 self.surface.top - height,
             ),
             ScreenEdge::Left => (
@@ -394,7 +434,8 @@ pub fn floating_panel(
     visibility: f32,
     fill: impl FnOnce(Div) -> Div,
 ) -> Div {
-    floating_room(theme, visibility).child(panel(theme, edge, visibility, fill))
+    let panel = panel(theme, edge, visibility, false, fill);
+    floating_room(theme, visibility).child(glass::scope(theme, panel))
 }
 
 /// The whole of a floating window, with the margin its panel moves through.
@@ -409,20 +450,29 @@ pub fn floating_room(theme: &Theme, visibility: f32) -> Div {
 }
 
 /// The panel of a floating window, for [`floating_room`].
-fn panel(theme: &Theme, edge: ScreenEdge, visibility: f32, fill: impl FnOnce(Div) -> Div) -> Div {
+/// One that is `bare` is only the room of what it holds.
+fn panel(
+    theme: &Theme,
+    edge: ScreenEdge,
+    visibility: f32,
+    bare: bool,
+    fill: impl FnOnce(Div) -> Div,
+) -> Div {
     let offset = floating_offset(edge, visibility);
     let panel = div()
         .size_full()
         .relative()
         .left(offset.x)
         .top(offset.y)
-        .p(theme.spacing.medium)
         .flex()
         .flex_col()
         .gap(theme.spacing.medium)
-        .overflow_hidden()
-        .rounded(theme.shape.large)
-        .bg(theme.colors.surface_container);
+        .overflow_hidden();
+    if bare {
+        return fill(panel);
+    }
+    let panel = panel.p(theme.spacing.medium).rounded(theme.shape.large);
+    let panel = glass::on_glass(panel, theme, theme.shape.large);
     fill(panel).child(outline_ring(theme, theme.shape.large))
 }
 
@@ -439,6 +489,11 @@ pub struct Popups {
 impl Global for Popups {}
 
 impl Popups {
+    /// Whether there is a popup `name`.
+    pub fn has(name: &str, cx: &App) -> bool {
+        { cx.try_global::<Self>() }.is_some_and(|popups| popups.configs.contains_key(name))
+    }
+
     pub fn new(configs: &[PopupConfig]) -> Self {
         let mut known = HashMap::new();
         for config in configs {
@@ -576,6 +631,7 @@ impl Popups {
             PopupPlace::Surface => anchor.frame(width, height),
             PopupPlace::Center => anchor.middle(width, height),
             PopupPlace::Top => anchor.near_top(width, height),
+            PopupPlace::Edge => anchor.at_top(width, height),
         };
         let (place, screen) = (config.place, anchor.screen);
         let rough = Bounds {
@@ -595,7 +651,7 @@ impl Popups {
                 let veil = match place {
                     PopupPlace::Surface => None,
                     PopupPlace::Center => Some(Veil::open(screen, native)?),
-                    PopupPlace::Top => None,
+                    PopupPlace::Top | PopupPlace::Edge => None,
                 };
                 native.reveal(true);
                 Ok(veil)
@@ -613,12 +669,16 @@ impl Popups {
             let (content, side) = (built(&config.content), built(&config.side));
             let centered = place == PopupPlace::Center;
             let centered = centered || place == PopupPlace::Top;
-            let fits = cx.global::<WidgetRegistry>().fits(config);
+            let registry = cx.global::<WidgetRegistry>();
+            let (fits, bare) = (registry.fits(config), registry.is_bare(config));
             let mut view = PopupView::new(config.name.clone(), edge, content, window, cx);
             (view.centered, view.veil) = (centered, veil);
+            view.solid = config.is_dialog();
+            view.bare = bare;
             view.side = side;
             view.fits = fits;
             view.share_above = share_above;
+            view.hangs = (place == PopupPlace::Edge).then_some((width, height));
             view
         })
     }
@@ -632,6 +692,10 @@ pub struct PopupView {
     /// Whether the popup stands in the middle of the display and rises
     /// into place, instead of coming out of its surface.
     centered: bool,
+    /// Whether its panel is never of glass.
+    solid: bool,
+    /// Whether there is no panel around what it holds.
+    bare: bool,
     /// What dims the display behind such a popup.
     veil: Option<Veil>,
     content: Vec<AnyView>,
@@ -642,6 +706,8 @@ pub struct PopupView {
     fits: bool,
     /// The part of the room such a panel leaves that is above it.
     share_above: f32,
+    /// The size of a panel that hangs from the top edge.
+    hangs: Option<(f32, f32)>,
     /// 0 while hidden, 1 when fully open.
     visibility: Spring,
     closing: bool,
@@ -672,11 +738,14 @@ impl PopupView {
             name,
             edge,
             centered: false,
+            solid: false,
+            bare: false,
             veil: None,
             content,
             side: Vec::new(),
             fits: false,
             share_above: 0.,
+            hangs: None,
             visibility,
             closing: false,
             was_active: false,
@@ -720,8 +789,18 @@ impl Render for PopupView {
         if let Some(veil) = &self.veil {
             veil.darken(VEIL * visibility);
         }
+        if let Some(size) = self.hangs {
+            let content = div().size_full().children(self.content.iter().cloned());
+            let panel = edge::edge_panel(content, size, visibility, cx);
+            return div().size_full().child(panel);
+        }
         let fits = self.fits;
-        let panel = panel(&theme, self.edge, visibility, |panel| {
+        // The dialogs in the middle, with the rest dimmed, are solid.
+        let theme = match self.solid {
+            true => theme.solid(),
+            false => theme,
+        };
+        let panel = panel(&theme, self.edge, visibility, self.bare, |panel| {
             // Room of the window beside a lower panel is not the popup.
             let panel = panel
                 .occlude()
@@ -774,7 +853,11 @@ impl Render for PopupView {
             .flex()
             .flex_col()
             .child(room(self.share_above))
-            .child(panel)
+            .child(match self.bare {
+                // What stands by itself is no part of a panel.
+                true => panel.into_any_element(),
+                false => glass::scope(&theme, panel),
+            })
             .child(room(1. - self.share_above))
             .on_any_mouse_down(cx.listener(|this, _, _, cx| this.close(cx)))
     }

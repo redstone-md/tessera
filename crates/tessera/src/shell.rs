@@ -12,6 +12,7 @@ use gpui::{App, AsyncApp, DisplayId, Global, Task, WindowHandle, px};
 
 use crate::actions::Actions;
 use crate::banners::Banners;
+use crate::cat::Cat;
 use crate::clipboard::ClipHistory;
 use crate::config::{Config, Displays};
 use crate::corners::Corners;
@@ -29,6 +30,7 @@ use crate::modules;
 use crate::modules::DesktopClosing;
 use crate::modules::Updates;
 use crate::modules::night::Night;
+use crate::notch::Notch;
 use crate::notices::Notices;
 use crate::notifications_store::NotificationStore;
 use crate::panel::Panel;
@@ -199,6 +201,8 @@ impl Shell {
         Releases::start(&config.update, cx);
         NotificationStore::configure(&config.notifications, &config.notification_rules, cx);
         Flyouts::configure(&config.flyout, cx);
+        Notch::configure(&config.notch, cx);
+        Cat::configure(&config.cat, cx);
         Switcher::configure(&config.switcher, cx);
         crate::taskview::TaskView::start(cx);
         Files::configure(&config.files, cx);
@@ -267,6 +271,8 @@ impl Shell {
                     let config = cx.global::<Self>().config.clone();
                     Self::arrange(&config, cx);
                     crate::popup::conceal_spares(cx);
+                    Notch::arrange(cx);
+                    Cat::arrange(cx);
                     // The cards stand where Windows left their windows,
                     // and a display that came has none, so they close
                     // and open anew, after the bars as when the shell
@@ -495,6 +501,8 @@ impl Shell {
         Releases::configure(&config.update, cx);
         NotificationStore::configure(&config.notifications, &config.notification_rules, cx);
         Flyouts::configure(&config.flyout, cx);
+        Notch::configure(&config.notch, cx);
+        Cat::configure(&config.cat, cx);
         Switcher::configure(&config.switcher, cx);
         Files::configure(&config.files, cx);
         config.file_view.configure(cx);

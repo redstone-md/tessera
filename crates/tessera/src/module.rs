@@ -108,6 +108,8 @@ pub struct WidgetRegistry {
     /// The widgets that take all the room their popup has, such as a list
     /// with a search over it, which is not to jump as it is typed in.
     filling: HashSet<String>,
+    /// The widgets with grounds of their own.
+    bare: HashSet<String>,
     /// How high a popup with the widget may grow at the least, whatever it
     /// is configured with.
     room: HashMap<String, f32>,
@@ -176,6 +178,17 @@ impl WidgetRegistry {
     /// configured. Other popups are as high as what they hold.
     pub fn fill(&mut self, id: &str) {
         self.filling.insert(id.to_owned());
+    }
+
+    /// Has a popup that holds only the widget `id` be without a panel: the
+    /// widget has grounds of its own.
+    pub fn bare(&mut self, id: &str) {
+        self.bare.insert(id.to_owned());
+    }
+
+    /// Whether there is no panel around what `popup` holds.
+    pub fn is_bare(&self, popup: &PopupConfig) -> bool {
+        { popup.widgets() }.all(|spec| self.bare.contains(&spec.widget))
     }
 
     /// Whether `popup` is as high as what it holds, up to the height it is
