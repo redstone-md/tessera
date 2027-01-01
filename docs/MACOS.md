@@ -34,6 +34,10 @@
 
 These keys no longer open the menus of a program by their letters, and in a terminal Alt+C with nothing selected interrupts, as Ctrl+C does. A `[[key]]` that presses the same keys comes first. Win+L locks the session.
 
+## The icons
+
+With the controls of macOS an icon that does not fill its square stands on a rounded plate in the dock and the launcher, a light icon on a dark one. The icons of the tray are drawn in grey.
+
 ## The hot corners
 
 **Settings > Windows and keys > Hot corners** gives each corner of the displays something to do. [`[[corner]]`](CONFIGURATION.md#snapping-window-rules-and-hot-corners) in `config.toml` takes any action, popup or program.

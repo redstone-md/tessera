@@ -44,6 +44,7 @@ use gpui::{
 use crate::field::TextField;
 use crate::files::Files;
 use crate::i18n::Language;
+use crate::icons::plate::program_icon;
 use crate::icons::{AppIcons, IconBudget};
 use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::modules::start::{self, AppMenu, ItemKind, MenuSlot, Pins};
@@ -1148,7 +1149,12 @@ impl Launcher {
             }
         };
         match image {
-            Some(image) => img(image).size(size).flex_none().into_any_element(),
+            Some(image) => match self.matches[row] {
+                Row::Shortcut(index) if self.kind(index) == Kind::App => {
+                    program_icon(image, size, theme, cx)
+                }
+                _ => img(image).size(size).flex_none().into_any_element(),
+            },
             None => match self.icons.owed() {
                 // It may yet be found in one of the next frames.
                 true => div().size(size).flex_none().into_any_element(),

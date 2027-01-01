@@ -18,6 +18,7 @@ use crate::platform::{FILES_APP, IconPixels, Shortcut, app_id_in};
 
 mod frame;
 pub mod own;
+pub mod plate;
 
 /// Pixel size icons are prepared at; large enough for 200% scaling.
 const SOURCE_SIZE: u32 = 64;

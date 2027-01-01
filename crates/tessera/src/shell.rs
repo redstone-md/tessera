@@ -179,6 +179,7 @@ impl Shell {
         cx.set_global(Tips::default());
         cx.set_global(Menus::default());
         cx.set_global(AppIcons::from_config(&config));
+        crate::icons::plate::start(cx);
         IconPacks::start(cx);
         // Without Explorer the surfaces reserve their edges through the tray.
         crate::platform::Tray::start_before_surfaces();

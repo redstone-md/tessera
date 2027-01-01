@@ -20,6 +20,7 @@ mod overflow;
 use std::cell::Cell;
 use std::rc::Rc;
 
+use gpui::StyledImage as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, DispatchPhase, Entity, EntityId,
     FocusHandle, Global, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseUpEvent,
@@ -37,7 +38,7 @@ use crate::platform::{
     AppWindowId, NativeSurface, ScreenEdge, ScreenRect, Tray, TrayButton, pointer_at,
 };
 use crate::popup::PopupAnchor;
-use crate::theme::Theme;
+use crate::theme::{Controls, Theme};
 use crate::tip::Tips;
 use crate::tray_settings::{Place, TraySettings};
 use crate::ui::{Pick, icon, moved, state_layer};
@@ -466,7 +467,11 @@ fn icon_button<V: IconHost>(
             cx.new(|_| Ghost { image, side })
         })
         .child(match image {
-            Some(image) => img(image).size(icon_side).into_any_element(),
+            // The bar of macOS has no colors.
+            Some(image) => img(image)
+                .size(icon_side)
+                .grayscale(theme.controls == Controls::MacOs)
+                .into_any_element(),
             None => div()
                 .size(icon_side)
                 .rounded(theme.shape.small)
