@@ -2248,9 +2248,12 @@ impl Screen {
         let colors = theme.colors;
         let close = lit.then(|| {
             let hovered = self.hovered == Hit::Close(index);
+            // Where `close_button` takes the click.
             div()
+                .absolute()
+                .top(px((TITLE - CLOSE) / 2.))
+                .right(px((TITLE - CLOSE) / 2.))
                 .size(px(CLOSE))
-                .flex_none()
                 .flex()
                 .items_center()
                 .justify_center()
@@ -2265,22 +2268,23 @@ impl Screen {
             .flex()
             .items_center()
             .justify_center()
+            // The title stays in its place as the button comes beside it.
+            .px(px(TITLE + 4.))
             .opacity(opacity)
             .child(
                 div()
                     .max_w_full()
                     .h_full()
-                    .pl(theme.spacing.small)
-                    .pr(theme.spacing.tiny)
+                    .px(theme.spacing.small)
                     .flex()
                     .items_center()
                     .gap(theme.spacing.small)
                     .rounded(theme.shape.full)
                     .bg(colors.surface_container)
                     .child(small_icon(theme, tile.seen.icon.clone(), 18.))
-                    .child(div().min_w_0().child(one_line(tile.seen.title.clone())))
-                    .children(close),
+                    .child(div().min_w_0().child(one_line(tile.seen.title.clone()))),
             )
+            .children(close)
             .into_any_element()
     }
 }
