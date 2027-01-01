@@ -3,11 +3,10 @@
 
 [site]
 name = "Tessera"
-url = "https://redstone-md.github.io"
+url = "https://tessera.but.red"
 language = "en"
 
 [build]
-base_path = "/tessera"
 trailing_slash = true
 
 [seo]
