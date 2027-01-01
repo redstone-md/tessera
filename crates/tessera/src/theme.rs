@@ -471,7 +471,12 @@ impl Theme {
     /// round as small things are, but never rounder than the panel.
     pub fn card_radius(&self) -> Pixels {
         let panel = self.shape.large;
-        Shape::within(panel, self.spacing.medium).max(self.shape.small.min(panel))
+        // The groups of the settings of a Mac are round by themselves.
+        let least = match self.controls {
+            Controls::MacOs => self.shape.medium,
+            Controls::Material | Controls::Fluent => self.shape.small,
+        };
+        Shape::within(panel, self.spacing.medium).max(least.min(panel))
     }
 
     /// This theme on black, as the notch has it, with its other colors

@@ -421,9 +421,9 @@ name = "macOS Light"
 description = "The light look of a Mac: neutral greys, a calm blue and a roomy dock."
 version = "1.1.0"
 file = "themes/macos.toml"
-sha256 = "b03e5ef98e3b3fdc4f1cb3bd5cec02cab3ba24a74b45bd91db489aaead8330e4"
+sha256 = "3474a29f43b549b93872aabc3b1a0f91e0ff7aad56a49c3ab2f94903bfce34e8"
 preview = "previews/macos.jpg"
-preview_sha256 = "0d6d791aeacd00d10346cdfa52e0545c8ec0026f1fba9ece99a02c6bff233a6c"
+preview_sha256 = "24de6a7723ad4f45f96008656b082162936ca57210a843b72b355d059f113e0c"
 
 [[theme]]
 id = "macos-dark"
@@ -431,9 +431,9 @@ name = "macOS Dark"
 description = "The dark look of a Mac: soft charcoal, a bright blue and a roomy dock."
 version = "1.1.0"
 file = "themes/macos-dark.toml"
-sha256 = "799e18facf55fe630e3bce9f28585122c85022c213ed66e39e2680519def7604"
+sha256 = "518cdbcb6843d6757adfe6b5cb09302c30e6de49258d00e4d0b5489a3b06595a"
 preview = "previews/macos-dark.jpg"
-preview_sha256 = "6f675f988b093b1c32e8983891529be0918934dad9bfcc5325c14afc55b2e2d8"
+preview_sha256 = "6351cbcdc2a1d72537fbe44a277c3ff38eafdd4cbe64395f1e6129e8944b9bb8"
 
 [[theme]]
 id = "fluent"

@@ -138,7 +138,10 @@ fn cell(index: usize, cell: &Cell, at: Span, theme: &Theme, language: Language) 
             .flex_col()
             .justify_center()
             .children(cell.title.as_ref().map(|title| {
+                // In line with the icon at the start of the slider under it.
+                let inset = (theme.slider.height() - theme.typography.icon_size) / 2.;
                 div()
+                    .pl(inset)
                     .font_weight(STRONG)
                     .child(one_line(language.said(title)))
             }))

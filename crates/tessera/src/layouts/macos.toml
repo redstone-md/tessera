@@ -11,5 +11,5 @@ end = ["update", "problems", "privacy", "devices", "tray", "keyboard", "battery"
 
 [[surface]]
 edge = "bottom"
-thickness = 78
+thickness = 82
 center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher", magnify = 1.5, bounce = true, folders = ["Downloads", "trash"] }]

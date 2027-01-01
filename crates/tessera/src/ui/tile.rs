@@ -6,8 +6,8 @@
 //! and the narrow button beside one that unfolds what it has more to say.
 
 use gpui::{
-    Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString, Stateful,
-    Styled, div, px, white,
+    Div, ElementId, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
+    Stateful, Styled, div, px, white,
 };
 
 use super::{DISABLED_OPACITY, STRONG, icon, one_line, state_layer, state_layer_of};
@@ -138,7 +138,14 @@ pub fn tile_circle(
     let lit = lit.clamp(0., 1.);
     let colors = theme.colors;
     let (on, on_ink) = match theme.is_glass() {
-        true => (white(), colors.primary),
+        // The accent of a dark theme is too light to be read on white.
+        true => (white(), {
+            let accent = colors.primary;
+            Hsla {
+                l: accent.l.min(0.5),
+                ..accent
+            }
+        }),
         false => (colors.primary, colors.on_primary),
     };
     let ground = mix(colors.on_surface.opacity(rest), on, lit);
