@@ -100,6 +100,17 @@ impl Theme {
         }
     }
 
+    /// The ground and the text of the entry of a menu of macOS that the
+    /// pointer is on: the accent, dark enough for white to be read on it.
+    pub fn selection(&self) -> (Hsla, Hsla) {
+        let accent = self.colors.primary;
+        let ground = Hsla {
+            l: accent.l.min(0.41),
+            ..accent
+        };
+        (ground, gpui::white())
+    }
+
     /// The ground and the text of a chip or a line of a list that is
     /// chosen among others.
     pub fn chosen(&self) -> (Hsla, Hsla) {

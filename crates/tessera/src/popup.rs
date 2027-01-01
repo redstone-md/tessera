@@ -99,6 +99,13 @@ impl PopupAnchor {
         }
     }
 
+    /// Whether what opens there has its corner at a point, as the menu of a
+    /// click with the right button does.
+    pub fn is_point(&self) -> bool {
+        let surface = self.surface;
+        self.starts && surface.left == surface.right && surface.top == surface.bottom
+    }
+
     /// The anchor at `x`, a horizontal position in `window`, which is a
     /// surface docked to an edge of its display. Beside a surface at the
     /// left or the right it is where the pointer is, along the surface.
@@ -168,7 +175,8 @@ impl PopupAnchor {
             scale,
             display_id,
             Some(native.display()),
-        ))
+        )
+        .at_its_start())
     }
 
     /// The frame of a floating window whose panel is `width` by `height`
