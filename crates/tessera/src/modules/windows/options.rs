@@ -82,6 +82,8 @@ pub struct DockOptions {
     pub reveal: Reveal,
     /// Whether the buttons count the waiting notifications.
     pub badges: bool,
+    /// Whether the buttons are as high as the others of a thin bar.
+    pub compact: bool,
     /// How many times its size the button under the pointer has; 1 for a
     /// dock that does not magnify.
     pub magnify: f32,
@@ -146,6 +148,7 @@ impl DockOptions {
                 Reveal::WhileFlashing,
             ),
             badges: context.flag("badges").unwrap_or(true),
+            compact: context.flag("compact").unwrap_or(false),
             magnify: { context.number("magnify") }
                 .map_or(1., |magnify| (magnify as f32).clamp(1., magnify::MOST)),
             bounce: context.flag("bounce").unwrap_or(false),

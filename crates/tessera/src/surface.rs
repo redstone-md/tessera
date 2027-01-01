@@ -20,7 +20,7 @@ use gpui::{
 
 pub use gpui::Axis;
 
-use crate::config::{Hiding, SolidWhen, SurfaceConfig};
+use crate::config::{Hiding, SolidWhen, SurfaceConfig, WidgetSpec};
 use crate::glass;
 use crate::motion::Spring;
 use crate::panel::Arranging;
@@ -185,7 +185,10 @@ impl EdgeSurface {
         let mut widgets = [&layout.start, &layout.center, &layout.end]
             .into_iter()
             .flatten();
-        let holds = match widgets.any(|spec| spec.widget == "windows") {
+        let compact = |spec: &WidgetSpec| {
+            spec.options.get("compact").and_then(toml::Value::as_bool) == Some(true)
+        };
+        let holds = match widgets.any(|spec| spec.widget == "windows" && !compact(spec)) {
             true => theme.dock.container_height.max(theme.bar.pill_height),
             false => theme.bar.pill_height,
         };

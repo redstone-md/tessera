@@ -287,6 +287,18 @@ pub struct GlassMetrics {
     pub opacity: f32,
 }
 
+/// How much of a button of a thin bar its icon takes.
+const COMPACT_ICON: f32 = 0.72;
+
+impl DockMetrics {
+    /// The dock as buttons of a bar whose others are `height` high.
+    pub fn compact(&mut self, height: Pixels) {
+        self.container_height = height;
+        self.item_size = height;
+        self.icon_size = height * COMPACT_ICON;
+    }
+}
+
 /// Dock measurements.
 #[derive(Clone, Copy, Debug)]
 pub struct DockMetrics {

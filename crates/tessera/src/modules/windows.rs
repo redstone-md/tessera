@@ -31,7 +31,7 @@ use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Bounds, Context, DragMoveEvent, Entity,
     FocusHandle, Global, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
     MouseMoveEvent, ParentElement, Pixels, Render, ScrollDelta, ScrollWheelEvent, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, canvas, div, img,
+    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, canvas, div,
     prelude::FluentBuilder, px, size,
 };
 
@@ -47,6 +47,7 @@ use crate::actions::Actions;
 use crate::badges::{Badges, Owner};
 use crate::config::edit::ConfigFile;
 use crate::glass::on_glass;
+use crate::icons::plate::program_icon;
 use crate::icons::{AppIcons, Icon, icon_of_pixels, is_link};
 use crate::menu::Menus;
 use crate::module::{Module, WidgetRegistry};
@@ -112,6 +113,9 @@ const BADGE_SIZE: f32 = 0.36;
 /// How wide a button with the title of its window is, as many buttons
 /// without one, as the taskbar of Windows has them.
 const LABELLED_WIDTH: f32 = 4.;
+
+/// The same on a thin bar, whose buttons are low.
+const COMPACT_WIDTH: Pixels = px(180.);
 
 /// How wide a column has to be, as many buttons, for its buttons to show
 /// the titles of their windows.
@@ -1563,7 +1567,7 @@ impl WindowList {
             false => button,
         };
         let shown_icon = match icon {
-            Some(icon) => img(icon).size(icon_size).flex_none().into_any_element(),
+            Some(icon) => program_icon(icon, icon_size, &theme, cx),
             None => div()
                 .size(icon_size)
                 .flex_none()
@@ -1831,7 +1835,10 @@ impl FocusRing for gpui::Stateful<gpui::Div> {
 
 impl Render for WindowList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let outer = *cx.global::<Theme>();
+        let mut outer = *cx.global::<Theme>();
+        if self.options.compact {
+            outer.dock.compact(outer.bar.pill_height);
+        }
         let theme = outer.within_panel();
         self.end_lost_drag(cx);
         self.surface = Some(window.window_handle());
@@ -1852,6 +1859,7 @@ impl Render for WindowList {
         let wide = window.viewport_size().width;
         let labelled = match (self.options.labels, self.layout) {
             (false, _) => None,
+            (true, Layout::Row) if self.options.compact => Some(COMPACT_WIDTH),
             (true, Layout::Row) => Some(theme.dock.item_size * LABELLED_WIDTH),
             (true, Layout::Column { .. }) => {
                 let room = wide - theme.spacing.small * 2.;
