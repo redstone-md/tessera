@@ -1869,7 +1869,7 @@ impl Settings {
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(theme.shape.full)
+                .rounded(theme.control_radius())
         };
         let button = match face {
             Face::Glyph(glyph) => round()
