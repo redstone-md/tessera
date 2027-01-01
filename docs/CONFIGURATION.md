@@ -277,6 +277,33 @@ What starts, in this order: the components of Active Setup that the machine has 
 
 The widget `startup`, made for a popup or a card, lists the programs that start with every sign-in (not those of Active Setup and `RunOnce`) by name, as Task Manager does: each with the icon and the description of the file that starts, or else the name of its entry, the publisher its file or package names (a shortcut of a Startup folder has none), and a switch; where it is written down and its command are told when the pointer rests on it, or when Tab puts the keyboard on its switch. The settings show the same list on a page of its own, **System › Startup apps**. A switch writes what Task Manager writes, in `Explorer\StartupApproved` (`Run`, `Run32`, `StartupFolder`) of the program's own hive, which Explorer and Tessera both honour. For a program of all users, Windows lets only an administrator write the machine's choice; where it refuses, switching the program off marks it off for this user alone in `HKCU\Software\Tessera\StartupApproved`, which Tessera alone reads (Explorer, as the shell, still starts it), and switching it back on removes that mark, or says it needs an administrator where the machine's choice is off. A program a policy starts has no switch. The switch of a Store app writes the state Windows keeps for its startup task.
 
+## Bars after other desktops
+
+Options that make a bar look as those of Windows, GNOME, KDE Plasma or a tiling window manager do; the layouts **Windows**, **GNOME**, **Plasma**, **Xfce** and **Void** use them:
+
+```toml
+[[surface]]
+edge = "bottom"
+thickness = 60
+margin = 8               # the background floats this far from the edges, 0 to 32
+floating = false
+start = [{ widget = "label", icon = "tessera", look = "dock", popup = "launcher" }, { widget = "workspaces", look = "dots" }]
+end = [{ widget = "status", popup = "quick-settings" }, { widget = "clock", format = "%H:%M\n%d.%m.%Y" }]
+```
+
+| Where | Option | What it does |
+|---|---|---|
+| `[[surface]]` | `margin` | How far the background stands from the edges of the strip, in pixels; the strip is made thick enough for its widgets and twice the margin. |
+| `workspaces` | `look` | `pills` (default), `dots` (a dot for each, the shown one drawn out) or `blocks` (as high as the bar, the shown one filled). |
+| `status` | | The network, the sound and the battery as icons of one field; the wheel over it turns the volume. |
+| `label` | `look` | `pill` (default) or `dock`: as large as a button of the dock, to stand beside those. |
+| `label` | `action`, `arg` | What a click does, by the name of an [action](#actions), in place of `popup`. |
+| `clock` | `format` | `\n` in it puts what follows on a line of its own, with the lines flush at their end. |
+| `[[popup]]` | `place = "middle"` | Next to the surface, in the middle of its length, whatever opened it. |
+| `launcher` | `tabs = "corner"` | One button beside the first title leads to every application and back, in place of the tabs. |
+| `power` | `folded` | `true` puts the buttons behind one, which they come out of. |
+| `quick-footer` | | For the end of a popup of quick settings: the battery and the button of Tessera's settings. |
+
 ## The Start menu
 
 The Start menu is the popup `launcher`. **General** in the settings replaces it with one of six; by hand, these options of its widget `launcher` make most of the difference:

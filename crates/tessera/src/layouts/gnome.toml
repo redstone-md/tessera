@@ -1,0 +1,19 @@
+# The desktop of GNOME: a black bar with the workspaces as dots, the clock
+# in its middle with the calendar and the notifications under it and one
+# button for the state of the computer, and a dash that comes when the
+# pointer goes to the bottom edge.
+[[surface]]
+edge = "top"
+thickness = 32
+floating = false
+opacity = 1.0
+start = [{ widget = "workspaces", look = "dots" }, { widget = "focused", show = "program" }]
+center = [{ widget = "clock", popup = "calendar", format = "%-d %b  %H:%M" }]
+end = ["update", "problems", "privacy", "devices", "tray", "keyboard", { widget = "status", popup = "quick-settings" }]
+
+[[surface]]
+edge = "bottom"
+thickness = 96
+hide = true
+show_delay = 100
+center = [{ widget = "windows", pinned = ["Tessera Files"] }, { widget = "label", icon = "\ue71d", look = "dock", popup = "launcher" }]

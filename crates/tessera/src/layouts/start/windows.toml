@@ -1,0 +1,8 @@
+# The Start menu of Windows 11: what is pinned over what is recommended,
+# in the middle of the taskbar whatever opened it.
+[[popup]]
+name = "launcher"
+place = "middle"
+width = 642
+height = 720
+content = [{ widget = "launcher", view = "home", tabs = "corner", pinned = ["Tessera Files"] }, { widget = "power", account = true, folded = true }]

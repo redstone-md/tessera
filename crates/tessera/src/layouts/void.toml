@@ -1,12 +1,11 @@
+# The bar of a tiling window manager: a thin strip along the top edge with
+# the workspaces as blocks, the layout of the tiling and the title of the
+# window in front, and plain readings at its end. Nothing else is shown; the
+# programs are started from the search.
 [[surface]]
 edge = "top"
-thickness = 36
-start = [{ widget = "focused", show = "program" }, { widget = "cpu", style = "text" }, { widget = "memory", style = "text" }, { widget = "media", popup = "media" }]
-center = ["workspaces", { widget = "clock", popup = "calendar" }]
-end = ["update", "problems", "privacy", "devices", "tray", "keyboard", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }]
-
-[[surface]]
-edge = "bottom"
-thickness = 64
-center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher" }]
-
+thickness = 28
+floating = false
+opacity = 1.0
+start = [{ widget = "label", icon = "tessera", popup = "launcher" }, { widget = "workspaces", look = "blocks" }, "tiling", { widget = "focused", width = 640 }]
+end = ["update", "problems", "privacy", "devices", "network-speed", { widget = "cpu", style = "text" }, { widget = "memory", style = "text" }, { widget = "disk", style = "text" }, { widget = "volume", popup = "sound" }, { widget = "network", popup = "network" }, "battery", "keyboard", { widget = "clock", popup = "calendar", format = "%Y-%m-%d %H:%M" }, "tray", { widget = "label", icon = "\ue7e8", popup = "settings" }]
