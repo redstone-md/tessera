@@ -6,7 +6,7 @@
 
 mod card;
 
-use chrono::{Datelike, Days, NaiveDate, NaiveTime};
+use chrono::{Datelike, Days, NaiveDate};
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
     Render, StatefulInteractiveElement, Styled, Subscription, Window, div, px,
@@ -18,7 +18,6 @@ use super::store::Day;
 use crate::field::TextField;
 use crate::i18n::Language;
 use crate::icons::prepared;
-use crate::modules::clock::capital;
 use crate::pictures::Pictures;
 use crate::popup::Popups;
 use crate::theme::Theme;
@@ -91,7 +90,7 @@ impl Planner {
     fn head(&self, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let language = Language::of(cx);
         let color = theme.colors.on_surface_variant;
-        let month = language.moment(self.monday.and_time(NaiveTime::MIN), "%B %Y");
+        let month = language.month(self.monday);
         let (back, on) = (self.monday - Days::new(7), self.monday + Days::new(7));
         let turn = |id, glyph, monday| {
             round_button(id, theme, glyph, color)
@@ -108,7 +107,7 @@ impl Planner {
             .items_center()
             .gap(theme.spacing.small)
             .child(panel_title(theme, language.say("Planner")).flex_1())
-            .child(div().text_color(color).child(one_line(capital(&month))))
+            .child(div().text_color(color).child(one_line(month)))
             .child(back)
             .child(
                 chip("this-week", theme, language.say("This week"), this_week)
