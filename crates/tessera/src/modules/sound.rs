@@ -78,14 +78,14 @@ const PIXELS_PER_NOTCH: f32 = 40.;
 /// they make one, as the pixels of a touchpad are. The wheel turned with
 /// Shift held, which Windows turns sideways, counts the same.
 #[derive(Default)]
-pub(super) struct Wheel {
+pub struct Wheel {
     /// The part of a notch turned so far.
     rest: f32,
 }
 
 impl Wheel {
     /// How many notches `event` turns the wheel, up above 0.
-    pub(super) fn notches(&mut self, event: &ScrollWheelEvent) -> i32 {
+    pub fn notches(&mut self, event: &ScrollWheelEvent) -> i32 {
         let sideways = matches!(event.delta, ScrollDelta::Lines(lines) if lines.y == 0.);
         notches_of(event.delta, wheel_lines(sideways), &mut self.rest)
     }

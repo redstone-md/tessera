@@ -5,6 +5,7 @@ use std::{
     path::{Path, PathBuf},
     rc::{Rc, Weak},
     sync::Arc,
+    time::{Duration, Instant},
 };
 
 use ::util::{ResultExt, paths::SanitizedPath};
@@ -27,6 +28,9 @@ use windows::{
 };
 
 use crate::*;
+
+/// How often every window is asked for a frame, whether it wants one or not.
+const UNASKED_FRAME_INTERVAL: Duration = Duration::from_secs(1);
 
 pub(crate) struct WindowsPlatform {
     inner: Rc<WindowsPlatformInner>,
@@ -237,6 +241,7 @@ impl WindowsPlatform {
             .map(|hwnd| hwnd.as_raw())
     }
 
+    /// Asks the windows that want one for a frame at each refresh of the display.
     fn begin_vsync_thread(&self) {
         let mut directx_device = (*self.inner.state.borrow().directx_devices).clone();
         let platform_window: SafeHwnd = self.handle.into();
@@ -247,7 +252,12 @@ impl WindowsPlatform {
             .name("VSyncProvider".to_owned())
             .spawn(move || {
                 let vsync_provider = VSyncProvider::new();
+                let mut all_asked = Instant::now();
                 loop {
+                    // Windows that say nothing are asked now and then all
+                    // the same: one that is shown or restored may have
+                    // missed the frame it wanted while it was hidden.
+                    FRAME_DEMAND.wait(UNASKED_FRAME_INTERVAL);
                     vsync_provider.wait_for_vsync();
                     if check_device_lost(&directx_device.device) {
                         handle_gpu_device_lost(
@@ -261,7 +271,15 @@ impl WindowsPlatform {
                     let Some(all_windows) = all_windows.upgrade() else {
                         break;
                     };
+                    let waiting = FRAME_DEMAND.take();
+                    let all = all_asked.elapsed() >= UNASKED_FRAME_INTERVAL;
+                    if all {
+                        all_asked = Instant::now();
+                    }
                     for hwnd in all_windows.read().iter() {
+                        if !all && !waiting.contains(&(hwnd.as_raw().0 as isize)) {
+                            continue;
+                        }
                         unsafe {
                             let _ = RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INVALIDATE);
                         }

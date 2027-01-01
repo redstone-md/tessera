@@ -18,9 +18,9 @@
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Context, FontWeight, InteractiveElement, IntoElement,
-    MouseButton, MouseDownEvent, ParentElement, Pixels, Render, ScrollDelta, ScrollWheelEvent,
-    SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
+    AnyElement, App, AppContext, Context, FontWeight, InteractiveElement, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, Pixels, Render, ScrollDelta, ScrollWheelEvent, SharedString,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 
 use crate::actions::{Action, Actions};
@@ -32,11 +32,14 @@ use crate::platform::{AppWindowId, DisplayKey, VirtualDesktops};
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
 use crate::ui::{icon, state_layer, text_width};
+use crate::waiting::Pace;
 use crate::workspaces::{Goal, Grid, RenamePrompt, Workspaces as Kept, columns};
 
-/// How often the workspaces are looked at; Windows announces no change
-/// of its desktops.
-const CHECK_INTERVAL: Duration = Duration::from_millis(300);
+/// How the workspaces are followed.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(100),
+    patience: Duration::from_millis(2000),
+};
 
 /// The height of a button, as a share of the height of a pill.
 const BUTTON_SHARE: f32 = 0.66;
@@ -222,15 +225,8 @@ struct Workspaces {
 
 impl Workspaces {
     fn new(display: Option<DisplayKey>, cx: &mut Context<Self>) -> Self {
-        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            loop {
-                cx.background_executor().timer(CHECK_INTERVAL).await;
-                if this.update(cx, Self::look).is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
+        PACE.follow(cx, Self::look);
+        cx.observe_global::<Kept>(Self::look).detach();
         let motion = cx.global::<Theme>().motion;
         let mut this = Self {
             display,

@@ -15,7 +15,7 @@ use gpui::{
 
 use super::{CHIP_HEIGHT, Control, Face, Settings};
 use crate::theme::Theme;
-use crate::ui::{icon, segmented_width, text_width};
+use crate::ui::{arriving, icon, segmented_width, text_width};
 
 /// The most answers that stand side by side.
 const SEGMENTS: usize = 3;
@@ -209,7 +209,7 @@ impl Settings {
         let placed = anchored()
             .anchor(Corner::TopRight)
             .snap_to_window_with_margin(MENU_MARGIN)
-            .child(surface);
+            .child(arriving("menu-arrival", surface).hanging());
         // The menu hangs from a point under the right edge of the button.
         div()
             .absolute()

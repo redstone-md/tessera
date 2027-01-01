@@ -961,6 +961,8 @@ impl App {
                     // on windows we quite frequently lose the race and return a window that has never rendered, which leads to a crash
                     // where DispatchTree::root_node_id asserts on empty nodes
                     let clear = window.draw(cx);
+                    // What was drawn is presented with the next frame.
+                    window.invalidator.want_frame();
                     clear.clear();
 
                     cx.window_handles.insert(id, window.handle);

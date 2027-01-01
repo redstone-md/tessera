@@ -806,6 +806,11 @@ impl PlatformWindow for WindowsWindow {
         self.0.state.borrow().is_fullscreen()
     }
 
+    fn frame_waker(&self) -> Rc<dyn Fn()> {
+        let hwnd = self.0.hwnd;
+        Rc::new(move || FRAME_DEMAND.want(hwnd))
+    }
+
     fn on_request_frame(&self, callback: Box<dyn FnMut(RequestFrameOptions)>) {
         self.0.state.borrow_mut().callbacks.request_frame = Some(callback);
     }

@@ -33,15 +33,16 @@ use crate::i18n::Language;
 use crate::menu::{MenuEntry, Menus};
 use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, InteractionState};
-use crate::platform::WindowEvents;
 use crate::popup::{PopupAnchor, REOPEN_GUARD};
 use crate::theme::Theme;
 use crate::ui::state_layer;
+use crate::waiting::Pace;
 
-/// How often it is asked whether something happened to a window, and after
-/// how many quiet checks the window in front is looked at anyway.
-const CHECK_INTERVAL: Duration = Duration::from_millis(150);
-const PATIENCE: u32 = 14;
+/// How the window in front is followed.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(100),
+    patience: Duration::from_secs(2),
+};
 
 pub struct MenuBarModule;
 
@@ -71,26 +72,7 @@ struct MenuBarView {
 
 impl MenuBarView {
     fn new(own: bool, cx: &mut Context<Self>) -> Self {
-        let patience = if WindowEvents::watch() { PATIENCE } else { 1 };
-        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            let (mut seen, mut quiet) = (WindowEvents::generation(), 0);
-            loop {
-                cx.background_executor().timer(CHECK_INTERVAL).await;
-                let now = WindowEvents::generation();
-                quiet += 1;
-                if now == seen && quiet < patience {
-                    if this.upgrade().is_none() {
-                        break;
-                    }
-                    continue;
-                }
-                (seen, quiet) = (now, 0);
-                if this.update(cx, Self::look).is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
+        PACE.follow(cx, Self::look);
         let mut this = Self {
             own,
             front: Front::desktop(),

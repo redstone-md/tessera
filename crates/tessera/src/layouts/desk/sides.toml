@@ -1,0 +1,32 @@
+[[card]]
+corner = "top-left"
+width = 340
+height = 160
+content = [{ widget = "now-playing", lyrics = true }]
+
+[[card]]
+corner = "top-left"
+y = 208
+width = 340
+height = 204
+content = [{ widget = "tasks", write = true }]
+
+[[card]]
+corner = "top-left"
+y = 436
+width = 340
+height = 160
+content = ["habits"]
+
+[[card]]
+corner = "top-right"
+width = 340
+height = 344
+content = ["calendar"]
+
+[[card]]
+corner = "top-right"
+y = 392
+width = 340
+height = 204
+content = [{ widget = "rings", show = ["cpu", "memory", "disk"] }]

@@ -25,8 +25,9 @@ pub struct Scene {
     desk: &'static str,
     /// `None` for the built-in theme.
     theme: Option<SceneTheme>,
-    /// The tables it switches on, such as `notch`.
-    extras: &'static [&'static str],
+    /// What it sets beside the bars, each by its table and key, with the
+    /// value as the file writes it.
+    extras: &'static [(&'static str, &'static str, &'static str)],
 }
 
 /// The checksums of the theme files earlier versions of Tessera wrote, with
@@ -45,7 +46,7 @@ macro_rules! theme {
     };
 }
 
-pub const SCENES: [Scene; 9] = [
+pub const SCENES: [Scene; 12] = [
     Scene {
         name: "Tessera",
         layout: "Tessera",
@@ -100,14 +101,40 @@ pub const SCENES: [Scene; 9] = [
         layout: "Bento",
         desk: "Studio",
         theme: theme!("rosewood"),
-        extras: &["notch", "cat"],
+        extras: &[("notch", "enabled", "true"), ("cat", "enabled", "true")],
     },
     Scene {
         name: "Board",
         layout: "Bento",
         desk: "Mood board",
         theme: theme!("sandstone"),
-        extras: &["notch"],
+        extras: &[("notch", "enabled", "true")],
+    },
+    Scene {
+        name: "Dusk",
+        layout: "Dusk",
+        desk: "Both sides",
+        theme: theme!("dusk"),
+        extras: &[
+            ("notch", "enabled", "true"),
+            ("notch", "shape", "\"island\""),
+            ("notch", "left", "[\"clock\", \"date\"]"),
+            ("notch", "right", "[\"battery\"]"),
+        ],
+    },
+    Scene {
+        name: "Morning",
+        layout: "Tessera",
+        desk: "Both sides",
+        theme: theme!("matcha"),
+        extras: &[],
+    },
+    Scene {
+        name: "Terminal",
+        layout: "Void",
+        desk: "System",
+        theme: theme!("terminal"),
+        extras: &[],
     },
 ];
 
@@ -143,7 +170,11 @@ impl Scene {
         file.set_theme(self.theme.map(|(name, _)| name));
         file.set_layout(named(&LAYOUTS, self.layout))
             && file.set_cards(named(&DESKS, self.desk))
-            && { self.extras.iter() }.all(|extra| file.set_in(extra, "enabled", Some(true.into())))
+            && { self.extras.iter() }.all(|(table, key, value)| {
+                value
+                    .parse()
+                    .is_ok_and(|value| file.set_in(table, key, Some(value)))
+            })
     }
 
     /// Writes the file of the theme, unless the user has one of that name

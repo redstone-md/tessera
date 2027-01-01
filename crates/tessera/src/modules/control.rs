@@ -22,7 +22,7 @@ use crate::i18n::Language;
 use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::modules::quick::tile_specs;
 use crate::theme::Theme;
-use crate::ui::{STRONG, one_line, outline_ring, tooltip};
+use crate::ui::{STRONG, arriving, one_line, outline_ring, tooltip};
 use grid::Span;
 
 /// The side of a cell, and the space between two.
@@ -153,8 +153,10 @@ impl Render for ControlCenter {
         let language = Language::of(cx);
         let spans: Vec<_> = self.cells.iter().map(|cell| cell.span).collect();
         let (places, rows) = grid::places(&spans, COLUMNS);
-        let cells = { self.cells.iter().zip(places).enumerate() }
-            .map(|(index, (shown, at))| cell(index, shown, at, &theme, language));
+        let cells = { self.cells.iter().zip(places).enumerate() }.map(|(index, (shown, at))| {
+            let cell = cell(index, shown, at, &theme, language);
+            arriving(("cell-arrival", index), cell).after(index)
+        });
         div()
             .relative()
             .flex_none()

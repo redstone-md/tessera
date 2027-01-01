@@ -1,29 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tessera contributors.
 
-//! The settings of what can be switched on beside the bars: the notch,
-//! the cat, the search and how the dock moves.
+//! The settings of what can be switched on beside the bars: the cat, the
+//! search and how the dock moves.
 
-use super::{Answer, Kind, Section, Setting, Shown, Target};
-use crate::notch::NotchTab;
+use super::island::ISLAND;
+use super::{Answer, Kind, Setting, Shown, Target};
 
 /// Something that is off without its key.
-const OFF_UNLESS: Kind = Kind::Switch {
+pub(super) const OFF_UNLESS: Kind = Kind::Switch {
     on: Answer::Flag(true),
     off: Answer::Unset,
 };
 
 /// Something that is on without its key.
-const ON_UNLESS: Kind = Kind::Switch {
+pub(super) const ON_UNLESS: Kind = Kind::Switch {
     on: Answer::Unset,
     off: Answer::Flag(false),
 };
 
-const NOTCH: Shown = Shown::While(|config| config.notch.enabled);
 const CAT: Shown = Shown::While(|config| config.cat.enabled);
 
-const fn setting(
-    section: Section,
+pub(super) const fn setting(
     card: &'static str,
     title: &'static str,
     target: Target,
@@ -31,7 +29,6 @@ const fn setting(
     kind: Kind,
 ) -> Setting {
     Setting {
-        section,
         card,
         title,
         target,
@@ -40,37 +37,15 @@ const fn setting(
     }
 }
 
-const fn of_notch(title: &'static str, key: &'static str) -> Setting {
-    let target = Target::Table("notch", key);
-    setting(Section::Desktop, "Notch", title, target, NOTCH, ON_UNLESS)
-}
-
-/// Whether the panel of the notch has `tab`.
-const fn tab(tab: NotchTab) -> Setting {
-    let target = Target::Tab(tab);
-    let kind = Kind::Switch {
-        on: Answer::Flag(true),
-        off: Answer::Flag(false),
-    };
-    setting(
-        Section::Desktop,
-        "Tabs of the notch",
-        tab.title(),
-        target,
-        NOTCH,
-        kind,
-    )
-}
-
 const fn of_cat(title: &'static str, key: &'static str, kind: Kind) -> Setting {
     let target = Target::Table("cat", key);
-    setting(Section::Desktop, "Cat", title, target, CAT, kind)
+    setting("Cat", title, target, CAT, kind)
 }
 
 const fn of_dock(title: &'static str, key: &'static str, kind: Kind) -> Setting {
     let target = Target::Widget("windows", key);
     let card = "Motion and folders";
-    setting(Section::Dock, card, title, target, Shown::Always, kind)
+    setting(card, title, target, Shown::Always, kind)
 }
 
 const fn of_search(
@@ -80,38 +55,11 @@ const fn of_search(
     key: &'static str,
 ) -> Setting {
     let target = Target::Widget(widget, key);
-    setting(
-        Section::General,
-        card,
-        title,
-        target,
-        Shown::Always,
-        OFF_UNLESS,
-    )
+    setting(card, title, target, Shown::Always, OFF_UNLESS)
 }
 
 pub(super) const EXTRAS: &[Setting] = &[
     setting(
-        Section::Desktop,
-        "Notch",
-        "Notch at the top of the display",
-        Target::Table("notch", "enabled"),
-        Shown::Always,
-        OFF_UNLESS,
-    ),
-    of_notch("Bars that move with the sound", "equalizer"),
-    of_notch("Color of the cover", "tint"),
-    of_notch("Lyrics (asked of lrclib.net)", "lyrics"),
-    tab(NotchTab::Music),
-    tab(NotchTab::Sound),
-    tab(NotchTab::Timer),
-    tab(NotchTab::Tasks),
-    tab(NotchTab::Clipboard),
-    tab(NotchTab::Files),
-    tab(NotchTab::Apps),
-    tab(NotchTab::Call),
-    setting(
-        Section::Desktop,
         "Cat",
         "Cat that walks on the dock",
         Target::Table("cat", "enabled"),
@@ -192,5 +140,5 @@ pub(super) fn setting_at(index: usize) -> Option<&'static Setting> {
 
 /// Every setting, each card together.
 pub(super) fn every() -> impl DoubleEndedIterator<Item = &'static Setting> + Clone {
-    super::SETTINGS.iter().chain(EXTRAS)
+    super::SETTINGS.iter().chain(ISLAND).chain(EXTRAS)
 }

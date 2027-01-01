@@ -12,6 +12,7 @@ use std::time::SystemTime;
 
 use serde::Deserialize;
 
+use crate::assistant::AssistantConfig;
 use crate::banners::NotificationsConfig;
 use crate::cat::CatConfig;
 use crate::clipboard::ClipboardConfig;
@@ -776,6 +777,9 @@ pub struct Config {
     /// The notch at the top edge.
     #[serde(default)]
     pub notch: NotchConfig,
+    /// Who answers the questions of the user.
+    #[serde(default)]
+    pub assistant: AssistantConfig,
     /// The notices Tessera gives in place of Explorer: drives that are
     /// plugged in, batteries that run low.
     #[serde(default)]

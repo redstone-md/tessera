@@ -285,7 +285,16 @@ impl LoudnessMeter {
     /// The meter of the output that is the default one now. Fails when
     /// there is none.
     pub fn of_default_output() -> Result<Self> {
-        let device = default_endpoint(eRender)?;
+        Self::of(eRender)
+    }
+
+    /// The meter of the microphone that is the default one now.
+    pub fn of_default_input() -> Result<Self> {
+        Self::of(eCapture)
+    }
+
+    fn of(flow: EDataFlow) -> Result<Self> {
+        let device = default_endpoint(flow)?;
         // SAFETY: a COM call on an interface that stays alive for as long
         // as its wrapper does.
         let meter = unsafe { device.Activate(CLSCTX_ALL, None) }

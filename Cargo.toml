@@ -11,11 +11,17 @@ license = "GPL-3.0-only"
 
 [workspace.dependencies]
 anyhow = "1"
+# The official client of the Claude API, for the assistant. Without the
+# default features it brings no runtime and no client of its own: requests
+# go through ureq (assistant/transport.rs).
+anthropic = { version = "0.5", default-features = false }
 async-channel = "2"
 # Reads the AutomaticDestinations-ms jump lists, which are compound files.
 cfb = "0.10"
 # Puts the icon of the program into it (crates/tessera/tessera.rc).
 embed-resource = "3"
+# Wakes what waits for something Windows tells (crates/tessera/src/waiting.rs).
+event-listener = "5"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 # Without the default features: they would put the manifest of GPUI into
 # the program, which has one of its own (crates/tessera/tessera.manifest).
@@ -37,6 +43,7 @@ regex = "1"
 # Reads the manifests of packaged applications for their startup tasks.
 roxmltree = "0.20"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 sha2 = "0.10"
 toml = "0.9"
 toml_edit = "0.25"
@@ -63,6 +70,10 @@ windows = { version = "0.61", features = [
     "Graphics_DirectX_Direct3D11",
     "Management_Deployment",
     "Media_Control",
+    "Media_Core",
+    "Media_SpeechRecognition",
+    "Media_SpeechSynthesis",
+    "Globalization",
     "Networking_Connectivity",
     "Networking_NetworkOperators",
     "Networking_Vpn",

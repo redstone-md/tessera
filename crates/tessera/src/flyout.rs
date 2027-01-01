@@ -37,6 +37,7 @@ use crate::actions::Actions;
 use crate::i18n::Language;
 use crate::icons::image_of_bytes;
 use crate::motion::Spring;
+use crate::notch::{News, Notch};
 use crate::platform::{
     AppCommand, AudioOutput, DisplayKey, ImeMode, ImeState, InputLanguage, InputName, KeyLocks,
     Media, Modifiers, NativeSurface, ScreenBrightness, ScreenRect, Typing, VirtualDesktops,
@@ -441,6 +442,26 @@ impl Reading {
         }
     }
 
+    /// What the notch says of it; none for what only a flyout shows, as a
+    /// list to choose from.
+    fn news(&self, language: Language) -> Option<News> {
+        Some(match self {
+            Self::Media { .. } => News::Track,
+            Self::Layouts { .. } | Self::Workspace { .. } => return None,
+            _ => match self.share() {
+                Some(share) => News::Level {
+                    glyph: self.icon(),
+                    share,
+                    dimmed: self.dimmed(),
+                },
+                None => News::Words {
+                    glyph: self.icon(),
+                    text: self.words(language).into(),
+                },
+            },
+        })
+    }
+
     /// The share the wavy line shows, for what has a level.
     fn share(&self) -> Option<f32> {
         match self {
@@ -822,6 +843,11 @@ impl Flyouts {
         if !this.config.wants(reading.kind()) || Popups::is_open(cx) {
             return;
         }
+        // The notch shows it in itself where it can.
+        if { reading.news(Language::of(cx)) }.is_some_and(|news| Notch::announce(&news, cx)) {
+            return;
+        }
+        let this = cx.global::<Self>();
         if let Some(open) = this.open {
             let stay = this.config.stay();
             let shown = open.update(cx, |view, window, cx| {

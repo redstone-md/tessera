@@ -1,0 +1,14 @@
+# A bare wallpaper under an island that tells the time and what plays, and a
+# dock that comes when the pointer goes to the bottom edge.
+
+[[surface]]
+edge = "bottom"
+thickness = 76
+hide = true
+show_delay = 100
+floating = false
+opacity = 0.9
+length = 0.72
+start = [{ widget = "label", icon = "tessera", popup = "launcher" }, "workspaces"]
+center = [{ widget = "windows", pinned = ["Tessera Files"] }]
+end = ["update", "problems", "privacy", "tray", "keyboard", "battery", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network", show = "icon" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "\ue713", popup = "settings" }]

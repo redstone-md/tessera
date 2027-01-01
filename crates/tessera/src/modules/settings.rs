@@ -16,10 +16,18 @@ mod extras;
 mod file_manager;
 mod gallery;
 mod handlers;
+mod island;
 mod key_list;
+mod lines;
+mod map;
 mod page;
+mod pages;
+mod parts;
 mod pictures;
+mod rail;
+mod search;
 mod start_picture;
+mod summary;
 mod theme_files;
 mod updates;
 
@@ -28,10 +36,10 @@ use std::path::{Path, PathBuf};
 
 use chrono::{NaiveDate, NaiveDateTime};
 use gpui::{
-    AnyElement, AnyView, AppContext, AsyncApp, Context, CursorStyle, Div, FocusHandle,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString,
-    Stateful, StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div, img, px,
-    transparent_black,
+    AnyElement, AnyView, AppContext, AsyncApp, Context, CursorStyle, Div, Entity, FocusHandle,
+    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, NavigationDirection, ParentElement,
+    Pixels, Render, SharedString, Stateful, StatefulInteractiveElement, Styled, Subscription,
+    WeakEntity, Window, div, img, px, transparent_black,
 };
 
 use crate::bar_options::{BarChange, BarSetting};
@@ -40,6 +48,7 @@ use crate::config::edit::{CardLength, ConfigFile, DEEDS, Place, Slot};
 use crate::config::{Config, Displays, SurfaceConfig, WidgetSpec};
 use crate::desk::{CardConfig, Corner};
 use crate::extension::registry::Kind as OfferKind;
+use crate::field::TextField;
 use crate::files::Files;
 use crate::flyout::FlyoutPlace;
 use crate::i18n::Language;
@@ -48,7 +57,7 @@ use crate::keys::Shortcuts;
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::marketplace::{Changed, Marketplace};
 use crate::motion::{Interaction, Spring, mix};
-use crate::notch::NotchTab;
+use crate::notch::{Button, NotchConfig, NotchTab, Preset};
 use crate::options::{Label, OptionDecl};
 use crate::panel::Arranging;
 use crate::platform::{AppWindow, FILES_NAME, ScreenEdge, Shortcut, program_name};
@@ -64,7 +73,9 @@ use extras::setting_at;
 use gallery::Offered;
 use handlers::{Handled, Handlers};
 use key_list::{Keys, Recording, deed_of};
+use map::{Route, SCENES_PAGE, Section};
 use page::{card, ground, heading, line, line_of, note, ruled, title, wrap};
+use pages::Entrance;
 use theme_files::ThemeFiles;
 use updates::UpdateDeed;
 
@@ -120,85 +131,6 @@ const MARKETPLACE_COLUMNS: &str = "columns";
 /// In how many columns the marketplace of the settings stands.
 const MARKET_COLUMNS: i64 = 2;
 
-/// The parts the settings are divided into, in the order of the rail.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Section {
-    General,
-    Startup,
-    Bars,
-    Desktop,
-    Widgets,
-    Dock,
-    Tray,
-    Files,
-    Windows,
-    Keys,
-    Themes,
-    Extensions,
-}
-
-impl Section {
-    const ALL: [Self; 12] = [
-        Self::General,
-        Self::Startup,
-        Self::Bars,
-        Self::Desktop,
-        Self::Widgets,
-        Self::Dock,
-        Self::Tray,
-        Self::Files,
-        Self::Windows,
-        Self::Keys,
-        Self::Themes,
-        Self::Extensions,
-    ];
-
-    fn title(self) -> &'static str {
-        match self {
-            Self::General => "General",
-            Self::Startup => "Startup apps",
-            Self::Bars => "Bars",
-            Self::Desktop => "Desktop",
-            Self::Widgets => "Widgets",
-            Self::Dock => "Dock",
-            Self::Tray => "Tray",
-            Self::Files => "Files",
-            Self::Windows => "Windows",
-            Self::Keys => "Keys",
-            Self::Themes => "Themes",
-            Self::Extensions => "Extensions",
-        }
-    }
-
-    fn glyph(self) -> &'static str {
-        match self {
-            Self::General => "\u{e713}",
-            Self::Startup => "\u{ec4a}",
-            Self::Bars => "\u{e700}",
-            Self::Desktop => "\u{e7f4}",
-            Self::Widgets => "\u{e71d}",
-            Self::Dock => "\u{e7c4}",
-            Self::Tray => "\u{e712}",
-            Self::Files => "\u{e8b7}",
-            Self::Windows => "\u{e8a7}",
-            Self::Keys => "\u{e765}",
-            Self::Themes => "\u{e790}",
-            Self::Extensions => "\u{e719}",
-        }
-    }
-
-    /// The kinds the marketplace shows in this part, if it has one: what
-    /// changes the looks under Themes, what adds to the shell under
-    /// Extensions.
-    fn market(self) -> Option<&'static [OfferKind]> {
-        match self {
-            Self::Themes => Some(&[OfferKind::Theme, OfferKind::IconPack, OfferKind::Wallpaper]),
-            Self::Extensions => Some(&[OfferKind::Extension, OfferKind::TilingLayout]),
-            _ => None,
-        }
-    }
-}
-
 /// Where a setting is written in the file.
 #[derive(Clone, Copy)]
 enum Target {
@@ -210,6 +142,8 @@ enum Target {
     Table(&'static str, &'static str),
     /// Whether the panel of the notch has a tab.
     Tab(NotchTab),
+    /// Whether the card of the notch has a button.
+    Button(Preset),
 }
 
 /// What a setting can be set to.
@@ -351,8 +285,7 @@ impl Shown {
 
 /// One line of a card: something of the file, and how it is chosen.
 struct Setting {
-    section: Section,
-    /// The card it stands on; settings of one card follow each other.
+    /// The card it stands on, which a page of the map has; settings of one card follow each other.
     card: &'static str,
     title: &'static str,
     target: Target,
@@ -432,7 +365,6 @@ const FLYOUT_PLACES: [(&str, Answer); FlyoutPlace::ALL.len()] = {
 
 const SETTINGS: &[Setting] = &[
     Setting {
-        section: Section::General,
         card: updates::CARD,
         title: "Check automatically",
         target: Target::Table("update", "check"),
@@ -443,7 +375,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: updates::CARD,
         title: "Install automatically",
         target: Target::Table("update", "install"),
@@ -454,7 +385,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: updates::CARD,
         title: "Offer previews",
         target: Target::Table("update", "previews"),
@@ -465,9 +395,8 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: "Windows key",
-        title: "Opens the launcher",
+        title: "The Windows key opens the launcher",
         target: Target::Key("windows_key"),
         shown: Shown::Always,
         kind: Kind::Switch {
@@ -476,7 +405,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: "Contrast",
         title: "Keep text readable (WCAG 2.1 AA)",
         target: Target::Key("contrast"),
@@ -487,7 +415,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: "Notifications",
         title: "Banners",
         target: Target::Table("notifications", "banners"),
@@ -498,7 +425,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: "Notifications",
         title: "Do not disturb",
         target: Target::Table("notifications", "quiet"),
@@ -509,7 +435,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: "Notifications",
         title: "Seconds shown",
         target: Target::Table("notifications", "seconds"),
@@ -523,7 +448,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: "Notifications",
         title: "Volume flyout",
         target: Target::Table("flyout", "volume"),
@@ -534,7 +458,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::General,
         card: "Notifications",
         title: "Where flyouts appear",
         target: Target::Table("flyout", "place"),
@@ -542,7 +465,6 @@ const SETTINGS: &[Setting] = &[
         kind: Kind::Grid(&FLYOUT_PLACES),
     },
     Setting {
-        section: Section::Files,
         card: "Folders",
         title: "Open folders in Tessera",
         target: Target::Table("files", "own"),
@@ -553,7 +475,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Files,
         card: "Folders",
         title: "View",
         target: Target::Table("files", "view"),
@@ -566,7 +487,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Files,
         card: "Folders",
         title: "Group by",
         target: Target::Table("files", "group"),
@@ -578,7 +498,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Files,
         card: "Folders",
         title: "Folders first",
         target: Target::Table("files", "folders_first"),
@@ -589,7 +508,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Files,
         card: "Folders",
         title: "Show hidden files",
         target: Target::Table("files", "hidden"),
@@ -600,7 +518,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Files,
         card: "Folders",
         title: "Remember the view of each folder",
         target: Target::Table("files", "per_folder"),
@@ -611,7 +528,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Files,
         card: "Folders",
         title: "Reopen the last tabs",
         target: Target::Table("files", "restore"),
@@ -622,7 +538,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Widgets,
         card: "Clock",
         title: "Format",
         target: Target::Widget("clock", "format"),
@@ -636,7 +551,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Widgets,
         card: "Calendar",
         title: "Week starts on",
         target: Target::Widget("calendar", "week_start"),
@@ -647,7 +561,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Widgets,
         card: "Processor",
         title: "Style",
         target: Target::Widget("cpu", "style"),
@@ -655,7 +568,6 @@ const SETTINGS: &[Setting] = &[
         kind: STYLES,
     },
     Setting {
-        section: Section::Widgets,
         card: "Memory",
         title: "Style",
         target: Target::Widget("memory", "style"),
@@ -663,7 +575,6 @@ const SETTINGS: &[Setting] = &[
         kind: STYLES,
     },
     Setting {
-        section: Section::Widgets,
         card: "Memory",
         title: "Shows",
         target: Target::Widget("memory", "show"),
@@ -674,7 +585,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Widgets,
         card: "Battery",
         title: "Style",
         target: Target::Widget("battery", "style"),
@@ -682,7 +592,6 @@ const SETTINGS: &[Setting] = &[
         kind: STYLES,
     },
     Setting {
-        section: Section::Widgets,
         card: "Network",
         title: "Shows",
         target: Target::Widget("network", "show"),
@@ -690,7 +599,6 @@ const SETTINGS: &[Setting] = &[
         kind: Kind::Choice(&[("Name", Answer::Unset), ("Icon", Answer::Text("icon"))]),
     },
     Setting {
-        section: Section::Dock,
         card: "Dock",
         title: "Windows of every display",
         target: Target::Widget("windows", "all_displays"),
@@ -701,7 +609,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Dock,
         card: "Start menu",
         title: "Columns",
         target: Target::Widget("apps", "columns"),
@@ -715,7 +622,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Tray,
         card: "Tray",
         title: "Icons shown",
         target: Target::Widget("tray", "limit"),
@@ -729,7 +635,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Tray,
         card: "Tray",
         title: "Descriptions under the pointer",
         target: Target::Widget("tray", "tips"),
@@ -740,7 +645,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Windows,
         card: "Tiling",
         title: "Tile windows",
         target: Target::Table("tiling", "enabled"),
@@ -751,7 +655,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Windows,
         card: "Tiling",
         title: "Layout",
         target: Target::Table("tiling", "layout"),
@@ -765,7 +668,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Windows,
         card: "Tiling",
         title: "Gap",
         target: Target::Table("tiling", "gap"),
@@ -779,7 +681,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Windows,
         card: "Tiling",
         title: "Border of the window in front",
         target: Target::Table("tiling", "border"),
@@ -790,7 +691,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Windows,
         card: "Window switcher",
         title: "Window previews",
         target: Target::Table("switcher", "previews"),
@@ -801,7 +701,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Windows,
         card: "Window switcher",
         title: "Style",
         target: Target::Table("switcher", "style"),
@@ -814,7 +713,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Windows,
         card: "Window switcher",
         title: "Which windows",
         target: Target::Table("switcher", "scope"),
@@ -826,7 +724,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Windows,
         card: "Window switcher",
         title: "Minimized windows",
         target: Target::Table("switcher", "minimized"),
@@ -838,7 +735,6 @@ const SETTINGS: &[Setting] = &[
         ]),
     },
     Setting {
-        section: Section::Windows,
         card: "Workspaces",
         title: "Own workspaces",
         target: Target::Table("workspaces", "own"),
@@ -852,7 +748,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        section: Section::Windows,
         card: "Workspaces",
         title: "Keys with a digit",
         target: Target::Table("workspaces", "keys"),
@@ -882,8 +777,12 @@ impl Module for SettingsModule {
 /// Something to click, which also names its pointer feedback.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Control {
-    /// Shows a part.
-    Section(Section),
+    /// Shows a page.
+    Open(Route),
+    /// Shows the part the topic shown is of.
+    Back,
+    /// Shows the ready-made desktops, from the picture of the one in use.
+    Now,
     Quit,
     /// Ends Tessera and starts it again.
     Restart,
@@ -988,7 +887,9 @@ impl Control {
     fn stays(&self) -> bool {
         matches!(
             self,
-            Self::Section(_)
+            Self::Open(_)
+                | Self::Back
+                | Self::Now
                 | Self::Quit
                 | Self::Restart
                 | Self::Layout(_)
@@ -1325,21 +1226,29 @@ pub struct Settings {
     config: Option<Config>,
     /// The same as a table, for the keys looked up one by one.
     table: Option<toml::Table>,
-    /// The part shown.
-    section: Section,
-    /// The place of that part in the rail, which the mark behind it
+    /// The page shown.
+    route: Route,
+    /// The place of its part in the rail, which the mark behind it
     /// travels to.
     mark: Spring,
-    /// 0 when a part is chosen, 1 once its cards are seen in full.
-    arrival: Spring,
+    /// 1 while a part is marked there, 0 while something is searched for.
+    marked: Spring,
+    /// Counts the pages opened so far, so that each arrives anew.
+    opened: usize,
+    /// Where the page comes from.
+    entrance: Entrance,
+    /// The field of the search, and what is searched for, in small
+    /// letters.
+    search: Entity<TextField>,
+    query: Option<String>,
     /// 1 for each switch that is on, by the control that flips it.
     switches: HashMap<Control, Spring>,
     /// What Windows hands to this Tessera.
     handlers: Handlers,
     /// What Tessera comes with to choose from.
     offered: Offered,
-    /// The marketplaces of the parts that have one, made when first shown.
-    markets: HashMap<Section, AnyView>,
+    /// The marketplaces of the pages that have one, made when first shown.
+    markets: HashMap<Route, AnyView>,
     /// Why the last change was not made, or the file not read.
     failure: Option<SharedString>,
     /// The widgets a layout can name.
@@ -1401,14 +1310,16 @@ pub struct Settings {
 impl Settings {
     fn new(cx: &mut Context<Self>) -> Self {
         let motion = cx.global::<Theme>().motion;
-        let mut arrival = Spring::new(motion.effects, 0.);
-        arrival.animate_to(1.);
         let mut this = Self {
             config: None,
             table: None,
-            section: Section::General,
+            route: Route::of(Section::Look),
             mark: Spring::new(motion.spatial_fast, 0.),
-            arrival,
+            marked: Spring::new(motion.spatial_fast, 1.),
+            opened: 0,
+            entrance: Entrance::default(),
+            search: Self::search_field(cx),
+            query: None,
             switches: HashMap::new(),
             handlers: Handlers::default(),
             offered: Offered::read(),
@@ -1564,10 +1475,20 @@ impl Settings {
         let held = match target {
             Target::Widget(widget, key) => self.config.as_ref()?.option(widget, key),
             Target::Key(key) => self.table.as_ref()?.get(key),
-            Target::Table(table, key) => self.table.as_ref()?.get(table)?.get(key),
+            Target::Table(table, key) => {
+                let mut tables = table.split('.');
+                let outer = self.table.as_ref()?.get(tables.next()?)?;
+                tables
+                    .try_fold(outer, |outer, name| outer.get(name))?
+                    .get(key)
+            }
             Target::Tab(tab) => {
                 let tabs = &self.config.as_ref()?.notch.tabs;
                 return Some(tabs.contains(&tab).into());
+            }
+            Target::Button(preset) => {
+                let buttons = &self.config.as_ref()?.notch.buttons;
+                return Some(buttons.contains(&Button::Preset(preset)).into());
             }
         };
         held.cloned()
@@ -1590,16 +1511,32 @@ impl Settings {
         (tabs != NotchTab::ALL).then(|| tabs.into_iter().map(NotchTab::name).collect())
     }
 
+    /// The buttons of the notch with `preset` among them or not, as the
+    /// file writes them, those of the user's own included.
+    fn buttons_with(&self, preset: Preset, kept: bool) -> Option<toml_edit::Value> {
+        let held = self.config.as_ref().map(|config| &config.notch.buttons);
+        let button = Button::Preset(preset);
+        let mut buttons = held.cloned().unwrap_or_default();
+        buttons.retain(|other| *other != button);
+        if kept {
+            buttons.push(button);
+        }
+        let unset = buttons == NotchConfig::default().buttons;
+        (!unset).then(|| buttons.iter().map(Button::value).collect())
+    }
+
     /// Writes `answer` at `target`.
     fn put(&mut self, target: Target, answer: Answer, cx: &mut Context<Self>) {
         let value = match target {
             Target::Tab(tab) => self.tabs_with(tab, answer == Answer::Flag(true)),
+            Target::Button(preset) => self.buttons_with(preset, answer == Answer::Flag(true)),
             _ => answer.value(),
         };
         self.change(cx, |file| match target {
             Target::Widget(widget, key) => file.set_option(widget, key, value),
             Target::Table(table, key) => file.set_in(table, key, value),
             Target::Tab(_) => file.set_in("notch", "tabs", value),
+            Target::Button(_) => file.set_in("notch", "buttons", value),
             Target::Key(key) => {
                 file.set_key(key, value);
                 true
@@ -1607,22 +1544,31 @@ impl Settings {
         });
     }
 
-    /// Shows `section`: its cards arrive, and its marketplace is made.
-    fn show(&mut self, section: Section, cx: &mut Context<Self>) {
-        if self.section == section {
+    /// Has what is shown come in by `entrance`.
+    fn come_in(&mut self, entrance: Entrance) {
+        self.entrance = entrance;
+        self.opened += 1;
+    }
+
+    /// Shows the page `route`: its cards arrive, and its marketplace is
+    /// made. A search is over with it.
+    fn show(&mut self, route: Route, cx: &mut Context<Self>) {
+        let searched = self.end_search(cx);
+        if self.route == route {
+            if searched {
+                self.come_in(Entrance::default());
+                cx.notify();
+            }
             return;
         }
-        self.section = section;
+        self.come_in(Entrance::between(self.route, route));
+        self.route = route;
         self.removing_bar = None;
-        // One handle scrolls the page of every section, which opens at
-        // its top.
+        // One handle scrolls every page, which opens at its top.
         self.declared.scroll.set_offset(gpui::Point::default());
-        let place = Section::ALL.iter().position(|other| *other == section);
-        self.mark.animate_to(place.unwrap_or_default() as f32);
-        self.arrival.jump_to(0.);
-        self.arrival.animate_to(1.);
-        if let Some(shown) = section.market()
-            && !self.markets.contains_key(&section)
+        self.mark.animate_to(route.section.place() as f32);
+        if let Some(shown) = route.offers()
+            && !self.markets.contains_key(&route)
         {
             let mut options = toml::Table::new();
             let shown = shown.iter().map(|kind| toml::Value::from(kind.name()));
@@ -1647,22 +1593,20 @@ impl Settings {
                     };
                     cx.subscribe(&market, changed).detach();
                 }
-                self.markets.insert(section, market);
+                self.markets.insert(route, market);
             }
         }
         cx.notify();
     }
 
-    /// Shows the part whose marketplace offers `kind`, at its tab, with
+    /// Shows the page whose marketplace offers `kind`, at its tab, with
     /// the marketplace brought into sight.
     fn show_market(&mut self, kind: OfferKind, cx: &mut Context<Self>) {
-        let offers =
-            |section: &Section| section.market().is_some_and(|kinds| kinds.contains(&kind));
-        let Some(section) = Section::ALL.into_iter().find(offers) else {
+        let Some(route) = Route::of_offers(kind) else {
             return;
         };
-        self.show(section, cx);
-        let market = self.markets.get(&section).cloned();
+        self.show(route, cx);
+        let market = self.markets.get(&route).cloned();
         if let Some(market) = market.and_then(|market| market.downcast::<Marketplace>().ok()) {
             market.update(cx, |market, cx| market.show_kind(kind, cx));
             self.bring_into_sight(MARKETPLACE_WIDGET.to_owned());
@@ -1683,7 +1627,9 @@ impl Settings {
             return;
         }
         match *control {
-            Control::Section(section) => self.show(section, cx),
+            Control::Open(route) => self.show(route, cx),
+            Control::Back => self.show(Route::of(self.route.section), cx),
+            Control::Now => self.show(SCENES_PAGE, cx),
             Control::Market(kind) => self.show_market(kind, cx),
             Control::Handle(what) => self.toggle_handled(what, cx),
             Control::OpenFiles => {
@@ -2281,7 +2227,7 @@ impl Settings {
             selected: true,
         };
         let add = self.control(Control::NewCard, face, window, cx);
-        card(&theme, language.say("Cards"))
+        self.card(&theme, language, "Cards")
             .child(note(&theme, language.say(about)))
             .child(div().flex().child(add))
             .into_any_element()
@@ -2438,7 +2384,7 @@ impl Settings {
             };
             offers.push(self.control(Control::Pin(index), face, window, cx));
         }
-        card(&theme, language.say("Pinned applications"))
+        self.card(&theme, language, "Pinned applications")
             .child(if pinned.is_empty() {
                 note(&theme, language.say("Nothing is pinned.")).into_any_element()
             } else {
@@ -2461,7 +2407,7 @@ impl Settings {
             };
             choices.push(self.control(Control::Language(other), face, window, cx));
         }
-        card(&theme, language.say("Language"))
+        self.card(&theme, language, "Language")
             .child(wrap(&theme).children(choices))
             .child(note(
                 &theme,
@@ -2521,7 +2467,7 @@ impl Settings {
                     .flex_none()
                     .flex()
                     .items_center()
-                    .gap(theme.spacing.tiny)
+                    .gap(theme.spacing.small)
                     .child(less)
                     .child(div().w(room).flex().justify_center().child(shown))
                     .child(more)
@@ -2566,232 +2512,39 @@ impl Settings {
         .into_any_element()
     }
 
-    /// The cards of the settings of `section`: those that follow each
-    /// other with the same card stand on one. A setting of a widget the
-    /// layout lacks is left out, and a card named as its part is not
-    /// titled again.
-    fn setting_cards(
+    /// The card `name` of the settings that stand on it. A setting of a
+    /// widget the layout lacks, or that depends on what is off, is left
+    /// out, and so is a card without any.
+    fn setting_card(
         &mut self,
-        section: Section,
+        name: &'static str,
         config: &Config,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
+    ) -> Option<AnyElement> {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
-        let mut cards: Vec<(&'static str, Vec<AnyElement>)> = Vec::new();
+        let mut lines = Vec::new();
+        let mut switches = true;
         for (index, setting) in extras::every().enumerate() {
-            let missing = match setting.target {
-                Target::Widget(widget, _) => config.widget(widget).is_none(),
-                _ => false,
-            };
-            if setting.section != section || missing || !setting.shown.now(config) {
-                continue;
-            }
-            let chooser = self.chooser(index, window, cx);
-            let line = line(&theme, language.say(setting.title), chooser).into_any_element();
-            match cards.last_mut() {
-                Some((name, lines)) if *name == setting.card => lines.push(line),
-                _ if setting.card == updates::CARD => {
-                    cards.push((setting.card, vec![self.update_line(window, cx), line]));
-                }
-                _ => cards.push((setting.card, vec![line])),
+            if setting.card == name && setting.is_shown(config) {
+                switches &= matches!(setting.kind, Kind::Switch { .. });
+                let chooser = self.chooser(index, window, cx);
+                let title = language.say(setting.title);
+                lines.push(line(&theme, title, chooser).into_any_element());
             }
         }
-        { cards.into_iter() }
-            .map(|(name, lines)| {
-                let titled = name != section.title();
-                let title = titled.then(|| heading(&theme, language.say(name)));
-                ground(&theme)
-                    .children(title)
-                    .children(ruled(&theme, lines))
-                    .into_any_element()
-            })
-            .collect()
-    }
-
-    /// The rail: the title, the parts with a mark behind the one shown,
-    /// and at its end the buttons that start Tessera again and close it.
-    fn rail(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let theme = *cx.global::<Theme>();
-        let language = Language::of(cx);
-        let mark = self.mark.value(window);
-        let mut parts = Vec::new();
-        for section in Section::ALL {
-            parts.push(self.rail_item(
-                Control::Section(section),
-                section.glyph(),
-                language.say(section.title()),
-                section == self.section,
-                window,
-                cx,
-            ));
+        if name == updates::CARD {
+            lines.insert(0, self.update_line(window, cx));
         }
-        let restart = self.rail_item(
-            Control::Restart,
-            ICON_RESTART,
-            language.say("Restart Tessera"),
-            false,
-            window,
-            cx,
-        );
-        let quit = self.rail_item(
-            Control::Quit,
-            ICON_QUIT,
-            language.say("Quit Tessera"),
-            false,
-            window,
-            cx,
-        );
-        div()
-            .flex_none()
-            .w(RAIL_WIDTH)
-            .flex()
-            .flex_col()
-            .gap(theme.spacing.medium)
-            .child(title(language.say("Settings")).px(theme.spacing.small))
-            .child(
-                div()
-                    .relative()
-                    .flex()
-                    .flex_col()
-                    .gap(RAIL_GAP)
-                    .child(
-                        div()
-                            .absolute()
-                            .left(px(0.))
-                            .right(px(0.))
-                            .top((RAIL_ITEM + RAIL_GAP) * mark)
-                            .h(RAIL_ITEM)
-                            .rounded(theme.shape.full)
-                            .bg(theme.colors.secondary_container),
-                    )
-                    .children(parts),
-            )
-            .child(div().flex_1())
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(RAIL_GAP)
-                    .child(restart)
-                    .child(quit),
-            )
-            .into_any_element()
-    }
-
-    /// A line of the rail: an icon and a text.
-    fn rail_item(
-        &mut self,
-        control: Control,
-        glyph: &'static str,
-        text: &'static str,
-        chosen: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let theme = *cx.global::<Theme>();
-        let state = self
-            .interactions
-            .entry(control.clone())
-            .or_insert_with(|| Interaction::new(&theme.motion))
-            .state(window);
-        let color = if chosen {
-            theme.colors.primary
-        } else {
-            theme.colors.on_surface_variant
+        // A switch alone on its card says itself what it is.
+        let alone = lines.len() == 1 && switches;
+        let card = match alone {
+            true => ground(&theme),
+            false => self.card(&theme, language, name),
         };
-        let layer = crate::ui::layer_share(state);
-        let action = control.clone();
-        let item = div()
-            .id(SharedString::from(format!("{control:?}")))
-            .relative()
-            .h(RAIL_ITEM)
-            .px(theme.spacing.medium)
-            .flex()
-            .items_center()
-            .gap(theme.spacing.small + theme.spacing.tiny)
-            .rounded(theme.shape.full)
-            // The mark behind the part shown is seen through it.
-            .bg(theme.colors.on_surface.opacity(layer.clamp(0., 1.)))
-            .text_color(color)
-            .child(icon(&theme, glyph))
-            .child(text)
-            .keyboard_stop(&self.stops.of(control.clone(), cx), window, cx)
-            .on_click(cx.listener(move |this, _, _, cx| this.act(&action, cx)));
-        Interaction::track(item, cx, move |this: &mut Self| {
-            this.interactions.get_mut(&control)
-        })
-        .into_any_element()
-    }
-
-    /// The cards of the part shown, from the top down.
-    fn cards(
-        &mut self,
-        config: &Config,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
-        let theme = *cx.global::<Theme>();
-        let language = Language::of(cx);
-        let section = self.section;
-        let mut cards = Vec::new();
-        match section {
-            Section::General => {
-                cards.push(self.start_menus(config, window, cx));
-                cards.push(self.languages(window, cx));
-            }
-            Section::Startup => {
-                let own = "Start Tessera with Windows";
-                let own = self.handled_line(Handled::SignIn, own, window, cx);
-                cards.push(ground(&theme).child(own).into_any_element());
-                cards.push(self.startup(&theme, cx));
-            }
-            Section::Bars => {
-                cards.push(self.arrangements(config, window, cx));
-                cards.extend(self.bar_cards(config, window, cx));
-            }
-            Section::Desktop => {
-                cards.push(self.scenes(config, window, cx));
-                cards.push(self.desks(config, window, cx));
-                cards.push(self.desk_widgets(config, window, cx));
-                cards.extend(self.setting_cards(section, config, window, cx));
-                cards.push(self.desk(window, cx));
-                for (index, card) in config.cards.iter().enumerate() {
-                    cards.push(self.desk_card(index, card, window, cx));
-                }
-            }
-            // Applications are pinned to the `windows` widget.
-            Section::Dock => cards.extend(config.pinned().map(|pins| self.pins(&pins, window, cx))),
-            Section::Files => cards.push(self.file_manager(config, window, cx)),
-            Section::Keys => cards.push(self.keys(&config.keys, window, cx)),
-            Section::Themes => {
-                cards.push(self.themes(config.theme.as_deref(), window, cx));
-                let first = cards.len();
-                cards.extend(self.theme_cards(config, first, window, cx));
-            }
-            Section::Extensions => {
-                let first = cards.len();
-                cards.extend(self.extension_cards(config, first, window, cx));
-            }
-            Section::Widgets | Section::Tray | Section::Windows => {}
-        }
-        // On the desktop they come before the cards, of which there may be
-        // many.
-        if section != Section::Desktop {
-            cards.extend(self.setting_cards(section, config, window, cx));
-        }
-        if section == Section::General {
-            cards.push(self.icon_packs_card(config, window, cx));
-            cards.push(self.links_card(window, cx));
-        }
-        // A part that sets only widgets is left empty without them.
-        let of_widgets = matches!(section, Section::Widgets | Section::Dock | Section::Tray);
-        if of_widgets && cards.is_empty() {
-            let lacking = "None of the widgets set here is in the layout.";
-            cards.push(note(&theme, language.say(lacking)).into_any_element());
-        }
-        cards
+        let lines = ruled(&theme, lines);
+        (!lines.is_empty()).then(|| card.children(lines).into_any_element())
     }
 }
 
@@ -2817,31 +2570,68 @@ fn stepper_room(shows: &[SharedString], least: Pixels, theme: &Theme, window: &W
         .ceil()
 }
 
+impl Settings {
+    /// Does what the key pressed in the settings does, if anything;
+    /// whether it did.
+    fn key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if Pick::of(event) == Some(Pick::Leave) {
+            if self.unfolded.take().is_none() {
+                if !self.end_search(cx) {
+                    return false;
+                }
+                self.come_in(Entrance::default());
+                window.focus(&self.focus);
+            }
+            cx.notify();
+            return true;
+        }
+        if event.keystroke.key == "enter" && self.search.read(cx).is_focused(window) {
+            self.open_first_found(cx);
+            window.focus(&self.focus);
+            return true;
+        }
+        if self.goes_back(event, window) {
+            self.act(&Control::Back, cx);
+            return true;
+        }
+        self.begin_search(event, window, cx)
+            || focus::tab(event, Some(&self.declared.scroll), window, cx)
+    }
+}
+
 impl Render for Settings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let rail = self.rail(window, cx);
-        let arrival = self.arrival.value(window);
+        let searched = self.query.clone();
         let mut page = div()
-            .id(SharedString::from(format!("{:?}", self.section)))
+            .id(SharedString::from(match &searched {
+                Some(_) => "found".to_owned(),
+                None => format!("{:?}", self.route),
+            }))
             .flex_1()
             .min_h(px(0.))
             .overflow_y_scroll()
             .track_scroll(&self.declared.scroll)
-            .opacity(arrival.clamp(0., 1.))
             .flex()
             .flex_col()
             .gap(theme.spacing.small + theme.spacing.tiny);
         if let Some(config) = self.config.clone() {
-            let cards = self.cards(&config, window, cx);
-            // The marketplace follows the cards, in the one scroll of the
-            // page.
-            let market = self.markets.get(&self.section).cloned();
-            if market.is_some() {
-                self.seek(MARKETPLACE_WIDGET, cards.len());
-            }
-            page = page.children(cards).children(market);
+            let cards = match &searched {
+                Some(query) => self.found_cards(query, &config, window, cx),
+                None => self.cards(&config, window, cx),
+            };
+            page = page.children(self.arriving(cards));
         }
+        let heading = match searched {
+            Some(_) => title(Language::of(cx).say("Search")).into_any_element(),
+            None => self.page_title(window, cx),
+        };
         // What went wrong stands under the page, where it moves nothing.
         let failure = { self.failure.clone() }.map(|failure| {
             { note(&theme, failure).flex_none() }
@@ -2856,7 +2646,7 @@ impl Render for Settings {
             .flex()
             .flex_col()
             .gap(theme.spacing.medium)
-            .child(title(Language::of(cx).say(self.section.title())))
+            .child(heading)
             .child(page)
             .children(failure);
         if self._focus_lost.is_none() {
@@ -2877,14 +2667,19 @@ impl Render for Settings {
         div()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                if Pick::of(event) == Some(Pick::Leave) && this.unfolded.take().is_some() {
-                    cx.stop_propagation();
-                    cx.notify();
-                } else if focus::tab(event, Some(&this.declared.scroll), window, cx) {
+                if this.key_down(event, window, cx) {
                     cx.stop_propagation();
                 }
             }))
             .capture_any_mouse_down(|_, window, cx| focus::pointer_pressed(window, cx))
+            .on_mouse_down(
+                MouseButton::Navigate(NavigationDirection::Back),
+                cx.listener(|this, _, _, cx| {
+                    if this.route.topic.is_some() {
+                        this.act(&Control::Back, cx);
+                    }
+                }),
+            )
             .flex_1()
             .min_h(px(0.))
             .flex()
@@ -3026,21 +2821,6 @@ mod tests {
     }
 
     #[test]
-    fn every_setting_stands_on_one_card() {
-        for (index, setting) in extras::every().enumerate() {
-            let card = (setting.section, setting.card);
-            let mut before = extras::every().take(index);
-            let last = before.clone().last().map(|last| (last.section, last.card));
-            let earlier = before.any(|other| (other.section, other.card) == card);
-            assert!(
-                !earlier || last == Some(card),
-                "`{}` is split",
-                setting.card
-            );
-        }
-    }
-
-    #[test]
     fn a_setting_is_shown_while_what_it_depends_on_is_on() {
         let shown = |title: &str, text: &str| {
             let setting = extras::every().find(|setting| setting.title == title);
@@ -3061,10 +2841,9 @@ mod tests {
     #[test]
     fn a_card_keeps_a_setting_that_is_always_shown() {
         for setting in SETTINGS {
-            let card = (setting.section, setting.card);
-            let kept = SETTINGS.iter().any(|other| {
-                (other.section, other.card) == card && matches!(other.shown, Shown::Always)
-            });
+            let kept = SETTINGS
+                .iter()
+                .any(|other| other.card == setting.card && matches!(other.shown, Shown::Always));
             assert!(kept, "`{}` can be left empty", setting.card);
         }
     }

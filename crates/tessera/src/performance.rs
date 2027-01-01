@@ -20,8 +20,12 @@
 use gpui::{App, AppContext, AsyncApp, Context, Entity, Global};
 use serde::Deserialize;
 
+use crate::i18n::Language;
 use crate::motion::Calm;
-use crate::platform::{PowerChange, PowerState, animations_enabled};
+use crate::notch::{News, Notch};
+use crate::platform::{Battery, PowerChange, PowerState, animations_enabled};
+
+const ICON_CHARGING: &str = "\u{e945}";
 
 /// How much the shell spends on looks.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -278,8 +282,24 @@ impl Performance {
         if power.state() != self.power.state() {
             self.chosen = None;
         }
+        let plugged_in = self.power.on_battery && !power.on_battery;
         self.power = power;
         cx.notify();
+        if plugged_in {
+            cx.defer(Self::tell_of_mains);
+        }
+    }
+
+    /// Has the notch say that the battery charges, and how full it is.
+    fn tell_of_mains(cx: &mut App) {
+        if let Some(battery) = Battery::read() {
+            let text = Language::of(cx).say("Charging");
+            let news = News::Words {
+                glyph: ICON_CHARGING,
+                text: format!("{text}, {}%", battery.percent).into(),
+            };
+            Notch::announce(&news, cx);
+        }
     }
 
     /// Has the springs follow the mode in force, and move no more than

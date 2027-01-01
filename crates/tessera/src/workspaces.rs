@@ -50,9 +50,16 @@ use crate::platform::{
 };
 use crate::shell::Shell;
 use crate::tiling::listed;
+use crate::waiting::{Pace, Signal, either};
 
-/// How often it is checked whether something happened to the windows.
-const CHECK_INTERVAL: Duration = Duration::from_millis(100);
+/// How the workspaces follow the windows.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(100),
+    patience: Duration::from_millis(500),
+};
+
+/// Told when something begins to ask about the virtual desktops of Windows.
+static WANTED: Signal = Signal::new();
 
 /// How often the windows are looked at even though nothing was heard of
 /// them.
@@ -410,6 +417,9 @@ impl Survey {
     /// Notes that something asked of the desktops now, such as their
     /// names.
     fn want(&self) {
+        if !Self::recently(&self.wanted) {
+            WANTED.tell();
+        }
         self.wanted.set(Some(Instant::now()));
     }
 
@@ -859,11 +869,13 @@ impl Workspaces {
             let mut seen = None;
             let mut looked = Instant::now();
             loop {
+                let (happened, wanted) = (WindowEvents::generation(), WANTED.count());
                 let going = cx.update(|cx| Self::tick(task, &mut seen, &mut looked, cx));
                 if !matches!(going, Ok(true)) {
                     break;
                 }
-                cx.background_executor().timer(CHECK_INTERVAL).await;
+                let rest = PACE.rest(happened, cx.background_executor());
+                either(rest, WANTED.past(wanted)).await;
             }
         })
         .detach();

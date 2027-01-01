@@ -1396,7 +1396,6 @@ impl Render for Panel {
             }
         });
         // The outlines keep breathing.
-        crate::platform::Pace::quicken();
         window.request_animation_frame();
         let chrome = self.chrome.value(window);
         let slots = [0, 1, 2].map(|slot| self.arranged_slot(slot, &theme, chrome, window, cx));

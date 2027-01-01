@@ -13,7 +13,7 @@ pub mod clock;
 mod command;
 mod connections;
 mod control;
-mod day;
+pub mod day;
 mod decor;
 pub mod devices;
 mod display_mode;
@@ -44,7 +44,7 @@ mod runner;
 mod session;
 mod settings;
 mod settings_parts;
-mod sound;
+pub mod sound;
 mod spacer;
 mod start;
 mod startup;
@@ -115,6 +115,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(timer::TimerModule),
         Box::new(call::CallModule),
         Box::new(crate::notch::NotchModule),
+        Box::new(crate::assistant::AssistantModule),
         Box::new(look::LookModule),
         Box::new(hdr::HdrModule),
         Box::new(plan::PlanModule),

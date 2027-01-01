@@ -44,7 +44,7 @@ export function Desktops({ text }: { text: Content["desktops"] }) {
             {scene.surfaces.map((spec, index) => (
               <Surface key={index} spec={spec} />
             ))}
-            {scene.notch && <i className={styles.notch} />}
+            {scene.top && <i className={styles[scene.top]} />}
           </div>
         </div>
         <figure className={styles.file} style={{ "--lines": 24 } as CSSProperties}>

@@ -15,9 +15,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Bounds, Context, InteractiveElement, IntoElement,
-    ObjectFit, ParentElement, Pixels, Render, RenderImage, SharedString,
-    StatefulInteractiveElement, Styled, StyledImage, WeakEntity, Window, canvas, div, img, px,
+    AnyElement, App, AppContext, Bounds, Context, InteractiveElement, IntoElement, ObjectFit,
+    ParentElement, Pixels, Render, RenderImage, SharedString, StatefulInteractiveElement, Styled,
+    StyledImage, Window, canvas, div, img, px,
 };
 
 use crate::i18n::Language;
@@ -28,10 +28,14 @@ use crate::platform::{AppWindowId, DisplayKey, NativeSurface, ScreenRect, Thumbn
 use crate::theme::Theme;
 use crate::ui::spread::spread;
 use crate::ui::{STRONG, one_line, state_layer};
+use crate::waiting::Pace;
 use crate::workspaces::{Resident, Workspaces as Kept};
 
-/// How often the workspaces are looked at.
-const CHECK_INTERVAL: Duration = Duration::from_millis(300);
+/// How the windows on the workspaces are followed.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(100),
+    patience: Duration::from_millis(500),
+};
 
 /// How far below its place a card starts when it arrives, in pixels.
 const CARD_TRAVEL: f32 = 12.;
@@ -195,15 +199,8 @@ struct Overview {
 impl Overview {
     fn new(display: Option<DisplayKey>, cx: &mut Context<Self>) -> Self {
         let motion = cx.global::<Theme>().motion;
-        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            loop {
-                cx.background_executor().timer(CHECK_INTERVAL).await;
-                if this.update(cx, Self::look).is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
+        PACE.follow(cx, Self::look);
+        cx.observe_global::<Kept>(Self::look).detach();
         let mut this = Self {
             display,
             seen: Seen::now(display, cx),

@@ -39,8 +39,14 @@ pub fn growth(options: &toml::Table) -> f32 {
     most.map_or(0., |most| (most as f32).clamp(1., MOST) - 1.) + leap
 }
 
-/// How often it is looked whether the pointer is on the dock.
-pub(super) const LOOK: Duration = Duration::from_millis(40);
+/// How often it is looked whether the pointer is on the dock: while it is
+/// within [`NEAR`] of it, and while it is farther.
+const NEAR_LOOK: Duration = Duration::from_millis(40);
+pub(super) const FAR_LOOK: Duration = Duration::from_millis(160);
+
+/// How near the window of the dock the pointer is watched closely, in
+/// logical pixels.
+const NEAR: f32 = 200.;
 
 /// Where a dock is drawn. The window of one that magnifies reaches past its
 /// strip, and the pointer goes through it there to what is beneath.
@@ -95,6 +101,17 @@ impl Ground {
             right: frame.left + physical(left + self.panel.size.width),
             bottom: frame.top + physical(top + self.panel.size.height),
         })
+    }
+
+    /// How long the next look at the pointer may wait.
+    pub(super) fn pause(self) -> Duration {
+        let (Some((x, y)), Ok(frame)) = (pointer_at(), self.native.frame()) else {
+            return FAR_LOOK;
+        };
+        let near = (NEAR * self.scale) as i32;
+        let across = (frame.left - near..frame.right + near).contains(&x);
+        let down = (frame.top - near..frame.bottom + near).contains(&y);
+        if across && down { NEAR_LOOK } else { FAR_LOOK }
     }
 
     /// Whether the pointer is on the strip, beside the dock or on it.

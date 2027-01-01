@@ -100,12 +100,15 @@ struct WindowInvalidatorInner {
 
 #[derive(Clone)]
 pub(crate) struct WindowInvalidator {
+    wake: Rc<dyn Fn()>,
     inner: Rc<RefCell<WindowInvalidatorInner>>,
 }
 
 impl WindowInvalidator {
-    pub fn new() -> Self {
+    /// `wake` tells the platform that the window wants a frame.
+    pub fn new(wake: Rc<dyn Fn()>) -> Self {
         WindowInvalidator {
+            wake,
             inner: Rc::new(RefCell::new(WindowInvalidatorInner {
                 dirty: true,
                 draw_phase: DrawPhase::None,
@@ -119,6 +122,7 @@ impl WindowInvalidator {
         inner.dirty_views.insert(entity);
         if inner.draw_phase == DrawPhase::None {
             inner.dirty = true;
+            (self.wake)();
             cx.push_effect(Effect::Notify { emitter: entity });
             true
         } else {
@@ -131,7 +135,14 @@ impl WindowInvalidator {
     }
 
     pub fn set_dirty(&self, dirty: bool) {
-        self.inner.borrow_mut().dirty = dirty
+        self.inner.borrow_mut().dirty = dirty;
+        if dirty {
+            self.want_frame();
+        }
+    }
+
+    pub fn want_frame(&self) {
+        (self.wake)();
     }
 
     pub fn set_phase(&self, phase: DrawPhase) {
@@ -1012,7 +1023,7 @@ impl Window {
         let scale_factor = platform_window.scale_factor();
         let appearance = platform_window.appearance();
         let text_system = Arc::new(WindowTextSystem::new(cx.text_system().clone()));
-        let invalidator = WindowInvalidator::new();
+        let invalidator = WindowInvalidator::new(platform_window.frame_waker());
         let active = Rc::new(Cell::new(platform_window.is_active()));
         let hovered = Rc::new(Cell::new(platform_window.is_hovered()));
         let needs_present = Rc::new(Cell::new(false));
@@ -1049,11 +1060,11 @@ impl Window {
             let next_frame_callbacks = next_frame_callbacks.clone();
             let last_input_timestamp = last_input_timestamp.clone();
             move |request_frame_options| {
-                let next_frame_callbacks = next_frame_callbacks.take();
-                if !next_frame_callbacks.is_empty() {
+                let callbacks = next_frame_callbacks.take();
+                if !callbacks.is_empty() {
                     handle
                         .update(&mut cx, |_, window, cx| {
-                            for callback in next_frame_callbacks {
+                            for callback in callbacks {
                                 callback(window, cx);
                             }
                         })
@@ -1089,6 +1100,15 @@ impl Window {
                         window.complete_frame();
                     })
                     .log_err();
+
+                // The next frame is asked for only where there is a use for it.
+                if invalidator.is_dirty()
+                    || !next_frame_callbacks.borrow().is_empty()
+                    || (active.get()
+                        && last_input_timestamp.get().elapsed() < Duration::from_secs(1))
+                {
+                    invalidator.want_frame();
+                }
             }
         }));
         platform_window.on_resize(Box::new({
@@ -1670,6 +1690,7 @@ impl Window {
     /// Schedule the given closure to be run directly after the current frame is rendered.
     pub fn on_next_frame(&self, callback: impl FnOnce(&mut Window, &mut App) + 'static) {
         RefCell::borrow_mut(&self.next_frame_callbacks).push(Box::new(callback));
+        self.invalidator.want_frame();
     }
 
     /// Schedule a frame to be drawn on the next animation frame.
@@ -2457,7 +2478,9 @@ impl Window {
         result
     }
 
-    pub(crate) fn with_element_opacity<R>(
+    /// Draws what `f` draws with `opacity` of what it would have. This
+    /// method should only be called as part of element drawing.
+    pub fn with_element_opacity<R>(
         &mut self,
         opacity: Option<f32>,
         f: impl FnOnce(&mut Self) -> R,
@@ -3637,6 +3660,7 @@ impl Window {
     #[profiling::function]
     pub fn dispatch_event(&mut self, event: PlatformInput, cx: &mut App) -> DispatchEventResult {
         self.last_input_timestamp.set(Instant::now());
+        self.invalidator.want_frame();
         // Handlers may set this to false by calling `stop_propagation`.
         cx.propagate_event = true;
         // Handlers may set this to true by calling `prevent_default`.
@@ -3822,6 +3846,7 @@ impl Window {
     fn dispatch_key_event(&mut self, event: &dyn Any, cx: &mut App) {
         if self.invalidator.is_dirty() {
             self.draw(cx).clear();
+            self.invalidator.want_frame();
         }
 
         let node_id = self.focus_node_id_in_rendered_frame(self.focus);

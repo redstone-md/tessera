@@ -35,9 +35,19 @@ pub(super) struct Loudness {
     /// Whether something plays; nothing is read otherwise.
     playing: bool,
     reading: bool,
+    /// Whether the microphone is read rather than what plays.
+    hears: bool,
 }
 
 impl Loudness {
+    /// The bars of the microphone.
+    pub(super) fn of_voice() -> Self {
+        Self {
+            hears: true,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn set_playing(&mut self, playing: bool, cx: &mut Context<Self>) {
         self.playing = playing;
         if playing && !self.reading {
@@ -47,11 +57,16 @@ impl Loudness {
     }
 
     fn read(&self, cx: &mut Context<Self>) {
+        let hears = self.hears;
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let mut meter: Option<(LoudnessMeter, Instant)> = None;
             loop {
                 if { meter.as_ref() }.is_none_or(|(_, since)| since.elapsed() >= RENEW) {
-                    let fresh = LoudnessMeter::of_default_output().ok();
+                    let fresh = match hears {
+                        true => LoudnessMeter::of_default_input(),
+                        false => LoudnessMeter::of_default_output(),
+                    }
+                    .ok();
                     meter = fresh.map(|meter| (meter, Instant::now()));
                 }
                 let peak = { meter.as_ref() }.and_then(|(meter, _)| meter.peak().ok());

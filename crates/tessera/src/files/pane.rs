@@ -9,6 +9,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -17,11 +18,11 @@ use std::time::{Duration, Instant, SystemTime};
 
 use chrono::{DateTime, Local};
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Context, Entity, EventEmitter,
-    FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment, ListOffset,
-    ListState, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, Point, Render,
-    ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, Task, WeakEntity, Window,
-    canvas, div, img, list, prelude::FluentBuilder, px,
+    AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Context, ElementId, Entity,
+    EventEmitter, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment,
+    ListOffset, ListState, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels,
+    Point, Render, ScrollWheelEvent, SharedString, StatefulInteractiveElement, Styled, Task,
+    WeakEntity, Window, canvas, div, img, list, prelude::FluentBuilder, px,
 };
 use gpui::{NavigationDirection, ObjectFit, RenderImage, StyledImage, Subscription};
 
@@ -51,7 +52,7 @@ use crate::platform::{
 use crate::platform::{FileProperty, Overlays, PropertyValue, RecycleBin};
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
-use crate::ui::{InstantStates, STRONG, icon, one_line, tooltip};
+use crate::ui::{InstantStates, STRONG, arriving, icon, one_line, tooltip};
 
 use super::sidebar::ICON_HOME;
 use choice::ChoiceBar;
@@ -3072,6 +3073,8 @@ impl Render for FolderPane {
             }
             _ => self.render_list(&theme, cx),
         };
+        // A folder comes in as it is opened.
+        let content = arriving(self.arrival_id(), content);
         let choice = self.render_choice(&theme, window, cx);
         let width = self.width.clone();
         let entity = cx.entity().downgrade();
@@ -3128,6 +3131,18 @@ impl Render for FolderPane {
                 .absolute()
                 .size_full(),
             )
+    }
+}
+
+impl FolderPane {
+    /// Names what is shown, so that another folder arrives anew: as soon as
+    /// it is read, where that takes a while.
+    fn arrival_id(&self) -> ElementId {
+        let mut hasher = DefaultHasher::new();
+        self.history.current().hash(&mut hasher);
+        let read = !self.listing.is_empty() || self.reading.is_none();
+        read.hash(&mut hasher);
+        ElementId::NamedInteger("files-arrival".into(), hasher.finish())
     }
 }
 

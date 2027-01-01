@@ -9,7 +9,9 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use toml_edit::{Array, ArrayOfTables, DocumentMut, InlineTable, Item, Table, Value, value};
+use toml_edit::{
+    Array, ArrayOfTables, DocumentMut, InlineTable, Item, Table, TableLike, Value, value,
+};
 
 use super::arrangements::START;
 use super::{CONFIG_FILE, Config, DEFAULT, config_dir};
@@ -737,29 +739,11 @@ impl ConfigFile {
     }
 
     /// Sets `key` of the table `table`, which is created for it and taken
-    /// away with its last key; `None` takes the key away. Whether `table`
-    /// is something keys can be set in is returned.
+    /// away with its last key; `None` takes the key away. `table` may name
+    /// one in another, as `notch.gestures`. Whether it is something keys
+    /// can be set in is returned.
     pub fn set_in(&mut self, table: &str, key: &str, value: Option<Value>) -> bool {
-        if value.is_none() && self.document.get(table).is_none() {
-            return true;
-        }
-        let item = self.document.entry(table);
-        let item = item.or_insert_with(|| Item::Table(Table::new()));
-        let Some(entries) = item.as_table_like_mut() else {
-            return false;
-        };
-        match value {
-            Some(value) => {
-                entries.insert(key, Item::Value(value));
-            }
-            None => {
-                entries.remove(key);
-            }
-        }
-        if entries.is_empty() {
-            self.document.remove(table);
-        }
-        true
+        set_within(self.document.as_table_mut(), table, key, value)
     }
 
     /// Replaces the surfaces and popups by those `layout` holds. The
@@ -911,6 +895,36 @@ impl ConfigFile {
             Ok(())
         })
     }
+}
+
+/// Sets `key` of the table `path` names below `outer`, as
+/// [`ConfigFile::set_in`] does.
+fn set_within(outer: &mut dyn TableLike, path: &str, key: &str, value: Option<Value>) -> bool {
+    let (name, rest) =
+        { path.split_once('.') }.map_or((path, None), |(name, rest)| (name, Some(rest)));
+    if value.is_none() && outer.get(name).is_none() {
+        return true;
+    }
+    let item = outer.entry(name);
+    let item = item.or_insert_with(|| Item::Table(Table::new()));
+    let Some(entries) = item.as_table_like_mut() else {
+        return false;
+    };
+    let set = match (rest, value) {
+        (Some(rest), value) => set_within(entries, rest, key, value),
+        (None, Some(value)) => {
+            entries.insert(key, Item::Value(value));
+            true
+        }
+        (None, None) => {
+            entries.remove(key);
+            true
+        }
+    };
+    if entries.is_empty() {
+        outer.remove(name);
+    }
+    set
 }
 
 #[cfg(test)]

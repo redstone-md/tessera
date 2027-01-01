@@ -65,12 +65,12 @@ const TOGGLE_WIDTH: Pixels = px(64.);
 /// shuffle and repeat too.
 const ALL_BUTTONS: Pixels = px(260.);
 
-const ICON_NOTE: &str = "\u{ec4f}";
-const ICON_PREVIOUS: &str = "\u{e892}";
-const ICON_PLAY: &str = "\u{e768}";
-const ICON_PAUSE: &str = "\u{e769}";
-const ICON_NEXT: &str = "\u{e893}";
-const ICON_SHUFFLE: &str = "\u{e8b1}";
+pub(crate) const ICON_NOTE: &str = "\u{ec4f}";
+pub(crate) const ICON_PREVIOUS: &str = "\u{e892}";
+pub(crate) const ICON_PLAY: &str = "\u{e768}";
+pub(crate) const ICON_PAUSE: &str = "\u{e769}";
+pub(crate) const ICON_NEXT: &str = "\u{e893}";
+pub(crate) const ICON_SHUFFLE: &str = "\u{e8b1}";
 const ICON_REPEAT_ALL: &str = "\u{e8ee}";
 const ICON_REPEAT_ONE: &str = "\u{e8ed}";
 
@@ -432,7 +432,7 @@ impl Player {
     }
 
     /// Passes `command` on and reads what came of it.
-    fn send(&mut self, command: MediaCommand, cx: &mut Context<Self>) {
+    pub(crate) fn send(&mut self, command: MediaCommand, cx: &mut Context<Self>) {
         // The answer takes a moment; the button should not.
         if let Some(now) = &mut self.now {
             match command {
@@ -997,7 +997,7 @@ fn second_at(x: f32, left: f32, width: f32, length: u32) -> u32 {
 
 /// `seconds` as a player shows them: minutes and seconds, with hours in
 /// front once there are any.
-fn clock_time(seconds: u32) -> String {
+pub(crate) fn clock_time(seconds: u32) -> String {
     let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
     if hours > 0 {
         format!("{hours}:{minutes:02}:{seconds:02}")

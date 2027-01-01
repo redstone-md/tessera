@@ -4,10 +4,10 @@
 //! The part of the settings about Tessera Files: what opens it, where it
 //! is pinned, and who sends folders to it.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Window};
 
 use super::handlers::Handled;
-use super::page::{card, line, note, ruled};
+use super::page::{line, note, ruled};
 use super::{Control, Face, Settings};
 use crate::config::{Config, KeyConfig};
 use crate::i18n::Language;
@@ -59,15 +59,9 @@ impl Settings {
         rows.push(self.handled_line(Handled::Folders, folders, window, cx));
         let about =
             "It is in the Start menu and the search as well, and a widget of a bar opens it.";
-        card(&theme, language.say("File manager"))
+        self.card(&theme, language, "File manager")
             .child(note(&theme, language.say(about)))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(theme.spacing.small)
-                    .children(ruled(&theme, rows)),
-            )
+            .children(ruled(&theme, rows))
             .into_any_element()
     }
 

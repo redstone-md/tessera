@@ -23,6 +23,7 @@ pub use win32::PowerChoices;
 pub use win32::Process;
 pub use win32::QuickFolder;
 pub use win32::RecycledItem;
+pub use win32::Secret;
 pub use win32::SessionKey;
 pub use win32::ShellThread;
 pub use win32::ShellWindows;
@@ -41,6 +42,7 @@ pub use win32::paint_desktop;
 pub use win32::rename_new;
 pub use win32::save_screenshot;
 pub use win32::spatial_sound;
+pub use win32::speech;
 pub use win32::wheel_lines;
 pub use win32::{
     Account, AppSound, AppWindow, AppWindowId, AudioDevice, AudioOutput, BackdropPicture, Battery,
@@ -48,7 +50,7 @@ pub use win32::{
     Drive, DriveKind, EdgeReservation, FILES_APP, FILES_NAME, FileClipboard, FileWork, Hdr, Hotkey,
     Hotkeys, IconPixels, InputLanguage, KeyRecording, Link, Media, MediaCommand, MemoryLoad,
     Modifiers, NativeSurface, Network, NetworkTraffic, Notification, Notifications, NowPlaying,
-    Pace, PairedDevice, Passage, Place, Position, PowerAction, PowerPlan, ProcessorLoad, Recorded,
+    PairedDevice, Passage, Place, Position, PowerAction, PowerPlan, ProcessorLoad, Recorded,
     RecycleBin, ScreenBrightness, ScreenEdge, ScreenRect, SearchIndex, Shortcut, SmallBirth,
     TakenKeys, Taskbar, Thumbnail, Tray, TrayButton, TrayIcon, Typing, Veil, VideoState,
     VirtualDesktops, Vpn, VpnState, Wifi, WifiNetwork, WifiReach, WifiSecurity, WindowEvents,

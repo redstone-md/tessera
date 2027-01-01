@@ -35,8 +35,11 @@ const SCENES = [
   { id: "neon", layout: "island", start: "home", desk: "dashboard", theme: "synthwave" },
   { id: "control", layout: "side", start: "categories", desk: "system", theme: "graphite" },
   { id: "quiet", layout: "focus", start: "search", desk: "clock", theme: "forest" },
-  { id: "studio", layout: "bento", start: "home", desk: "studio", theme: "rosewood", notch: true },
-  { id: "board", layout: "bento", start: "home", desk: "board", theme: "sandstone", notch: true },
+  { id: "studio", layout: "bento", start: "home", desk: "studio", theme: "rosewood", top: "notch" },
+  { id: "board", layout: "bento", start: "home", desk: "board", theme: "sandstone", top: "notch" },
+  { id: "dusk", layout: "dusk", start: "grid", desk: "sides", theme: "dusk", top: "island" },
+  { id: "morning", layout: "tessera", start: "tessera", desk: "sides", theme: "matcha" },
+  { id: "terminal", layout: "void", start: "search", desk: "system", theme: "terminal" },
 ];
 
 function palette(colors, shape = {}) {

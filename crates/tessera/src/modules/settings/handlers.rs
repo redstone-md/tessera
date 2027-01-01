@@ -12,7 +12,7 @@ use gpui::{
     Window, div,
 };
 
-use super::{Control, Settings, card, line, note};
+use super::{Control, Settings, line, note};
 use crate::i18n::Language;
 use crate::platform::{FolderHandler, Installation, UriScheme};
 use crate::theme::Theme;
@@ -146,7 +146,7 @@ impl Settings {
     pub(super) fn links_card(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let open = self.handled_line(Handled::Links, "Open in Tessera", window, cx);
         let theme = *cx.global::<Theme>();
-        card(&theme, Language::of(cx).say("tessera:// links"))
+        self.card(&theme, Language::of(cx), "tessera:// links")
             .child(open)
             .into_any_element()
     }

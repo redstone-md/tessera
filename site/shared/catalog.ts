@@ -61,15 +61,18 @@ export type SceneId =
   | "control"
   | "quiet"
   | "studio"
-  | "board";
+  | "board"
+  | "dusk"
+  | "morning"
+  | "terminal";
 
 export interface Scene {
   id: SceneId;
   layout: string;
   theme: string | null;
   wallpaper: string;
-  /** Whether the pill of the notch hangs at the top edge. */
-  notch?: boolean;
+  /** What stands in the middle of the top edge, if anything does. */
+  top?: "notch" | "island";
   source: string;
   surfaces: SurfaceSpec[];
   cards: CardSpec[];

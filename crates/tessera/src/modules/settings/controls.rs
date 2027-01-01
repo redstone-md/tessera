@@ -19,10 +19,11 @@ use gpui::{
     UniformListScrollHandle, WeakEntity, Window, div, px, rgb, transparent_black, uniform_list,
 };
 
+use super::map::Route;
 use super::{
     CHIP_HEIGHT, CHIP_MARK, CHIP_TINT, Control, Face, ICON_LESS, ICON_MORE, ICON_REMOVE, LIFTED,
-    Lacking, Lifted, Menu, Offer, SMALL_BUTTON, Section, Settings, Stack, card, chip_padding,
-    heading, line_of, note, ruled, stepper_room, wrap,
+    Lacking, Lifted, Menu, Offer, SMALL_BUTTON, Settings, Stack, chip_padding, heading, line_of,
+    note, ruled, stepper_room, wrap,
 };
 use crate::config::Config;
 use crate::config::edit::ConfigFile;
@@ -216,7 +217,7 @@ impl DeclaredState {
 /// next; and the settings shown, which go there at once.
 #[derive(Default)]
 struct Destination {
-    asked: Option<(Section, Option<String>)>,
+    asked: Option<(Route, Option<String>)>,
     shown: Option<WeakEntity<Settings>>,
 }
 
@@ -283,20 +284,17 @@ fn write_now(row: &RowKey, value: Option<&toml::Value>, cx: &mut App) {
 }
 
 impl Settings {
-    /// Opens the settings at `section`, named by its English title in any
-    /// case, such as `extensions`, and brings the card of `item` into
+    /// Opens the settings at the page `section`, named as
+    /// [`Route::named`] takes it, and brings the card of `item` into
     /// sight, lit for a moment: an extension by its identifier or a theme
     /// by its name. Settings that are shown go there; otherwise the popup
     /// that holds them opens.
     pub fn open_at(section: &str, item: Option<&str>, cx: &mut App) {
-        let found = Section::ALL
-            .into_iter()
-            .find(|known| known.title().eq_ignore_ascii_case(section));
-        let Some(section) = found else {
-            report!("the settings have no part `{section}`");
+        let Some(route) = Route::named(section) else {
+            report!("the settings have no page `{section}`");
             return;
         };
-        let asked = (section, item.map(str::to_owned));
+        let asked = (route, item.map(str::to_owned));
         let shown = { cx.try_global::<Destination>() }
             .and_then(|destination| destination.shown.as_ref()?.upgrade());
         match shown {
@@ -326,9 +324,9 @@ impl Settings {
         }
     }
 
-    /// Shows `section`, and the card of `item` lit.
-    fn go_to(&mut self, (section, item): (Section, Option<String>), cx: &mut Context<Self>) {
-        self.show(section, cx);
+    /// Shows the page `route`, and the card of `item` lit.
+    fn go_to(&mut self, (route, item): (Route, Option<String>), cx: &mut Context<Self>) {
+        self.show(route, cx);
         if let Some(item) = item {
             let mut light = Spring::new(FADE, 1.);
             light.animate_to(0.);
@@ -569,7 +567,7 @@ impl Settings {
     fn browse(&mut self, row: &RowKey, decl: &OptionDecl, cx: &mut Context<Self>) {
         let folder = decl.pick == Some(PathPick::Folder);
         let prompt: SharedString = decl.label.text(Language::of(cx)).into();
-        let (row, decl, section) = (row.clone(), decl.clone(), self.section);
+        let (row, decl, route) = (row.clone(), decl.clone(), self.route);
         cx.defer(Popups::close);
         cx.spawn(async move |_, cx: &mut AsyncApp| {
             cx.background_executor().timer(BROWSE_AFTER).await;
@@ -597,7 +595,7 @@ impl Settings {
                     Some(Err(error)) => report!("{}: {error}", decl.label.english()),
                     None => {}
                 }
-                Self::open_at(section.title(), Some(row.owner.item()), cx);
+                Self::open_at(route.title(), Some(row.owner.item()), cx);
             })
             .ok();
         })
@@ -705,7 +703,8 @@ impl Settings {
             ));
         }
         if extensions.is_empty() {
-            let none = card(&theme, language.say("Installed extensions"))
+            let none = self
+                .card(&theme, language, "Installed extensions")
                 .child(note(&theme, language.say("No extension is installed.")));
             cards.push(none.into_any_element());
         }
@@ -866,7 +865,7 @@ impl Settings {
         }
         offers.extend(more);
         let texts = stack.texts();
-        let section = card(&theme, language.say(texts.title));
+        let section = self.card(&theme, language, texts.title);
         // What can be put on it may not be known yet.
         let known = match stack {
             Stack::Layers => true,

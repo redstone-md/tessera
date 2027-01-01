@@ -230,6 +230,8 @@ END
         "Neutral greys and nothing else, so that the work has the color."
     theme coral 1.0.0 \
         "Warm coral and sea foam on a sunlit shore."
+    theme dusk 1.0.0 \
+        "Dark glass with an amber light, for an evening over the dunes."
     theme dense 1.0.1 \
         "A layer: less space between and inside things and smaller bars and dock, over any theme."
     theme round 1.0.1 \
@@ -256,6 +258,8 @@ END
         "Blue-grey ridges under a pale sky."
     offer_wallpaper midnight "Midnight" 1.0.0 \
         "One bright star over indigo hills."
+    offer_wallpaper dusk "Dusk" 1.0.0 \
+        "An amber glow behind dark dunes."
     offer_layouts 1.0.0
 } > registry/registry.toml.new
 mv registry/registry.toml.new registry/registry.toml

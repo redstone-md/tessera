@@ -63,10 +63,14 @@ use crate::shell::Shell;
 use crate::surface::{EdgeSurface, edge_of, headroom_of};
 use crate::theme::Theme;
 use crate::ui::{Pick, icon, logo, one_line, outline_ring, state_layer};
+use crate::waiting::{Pace, either};
 use crate::workspaces::Workspaces;
 
-/// How often it is checked whether something happened to a window.
-const CHECK_INTERVAL: Duration = Duration::from_millis(100);
+/// How the dock follows the windows.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(100),
+    patience: Duration::from_secs(5),
+};
 
 /// For how long a window brought forward over a flyout of Windows waits
 /// for the flyout to close and hand the foreground back.
@@ -79,12 +83,6 @@ const FLYOUT_CHECK: Duration = Duration::from_millis(50);
 /// hide shown, unless it stops asking first: told again at each change of
 /// the dock, it lasts until the window is activated.
 const ATTENTION_REVEAL: Duration = Duration::from_secs(60 * 60);
-
-/// How many checks pass before the window list is read again although
-/// nothing was reported: every half second when Windows reports nothing at
-/// all, and every five seconds otherwise, for what goes unreported.
-const CHECKS_UNWATCHED: u32 = 5;
-const CHECKS_WATCHED: u32 = 50;
 
 /// How much the icon under the pointer grows, as a share of its size.
 const HOVER_GROWTH: f32 = 0.12;
@@ -713,40 +711,34 @@ impl WindowList {
         }
         let shell = shell_mode();
         TaskbarList::start(shell);
-        let patience = if WindowEvents::watch() {
-            CHECKS_WATCHED
-        } else {
+        if !WindowEvents::watch() {
             report!("Windows does not report window changes, so they are polled");
-            CHECKS_UNWATCHED
-        };
+        }
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             // Which windows there are changes with what happens to them
             // and with the buttons applications add and remove.
             let seen_now = || (WindowEvents::generation(), TaskbarList::tabs());
-            let mut seen = seen_now();
-            let mut told = TaskbarList::generation();
-            let mut quiet = 0;
+            let (mut seen, mut read) = (seen_now(), Instant::now());
             loop {
-                cx.background_executor().timer(CHECK_INTERVAL).await;
-                let (now, told_now) = (seen_now(), TaskbarList::generation());
-                quiet += 1;
-                if now == seen && quiet < patience {
-                    // An application that reports its progress tells
-                    // often: only what it told is read again then.
-                    let retold = told_now != told;
-                    told = told_now;
-                    let kept = match retold {
-                        true => this.update(cx, Self::retell).is_ok(),
-                        false => this.upgrade().is_some(),
-                    };
-                    if !kept {
-                        break;
+                let told = TaskbarList::generation();
+                let rest = PACE.rest(seen.0, cx.background_executor());
+                either(rest, TaskbarList::past(told)).await;
+                // An application that reports its progress tells often:
+                // only what it told is read again then.
+                let retold =
+                    seen_now() == seen && WindowEvents::watched() && read.elapsed() < PACE.patience;
+                let kept = match retold {
+                    true => this.update(cx, Self::retell),
+                    false => {
+                        (seen, read) = (seen_now(), Instant::now());
+                        this.update(cx, Self::refresh)
                     }
-                    continue;
-                }
-                (seen, told, quiet) = (now, told_now, 0);
-                if this.update(cx, Self::refresh).is_err() {
+                };
+                if kept.is_err() {
                     break;
+                }
+                if retold {
+                    cx.background_executor().timer(PACE.apart).await;
                 }
             }
         })
@@ -807,20 +799,23 @@ impl WindowList {
     /// not.
     fn guard_pointer(cx: &mut Context<Self>) {
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            let mut pause = magnify::FAR_LOOK;
             loop {
-                cx.background_executor().timer(magnify::LOOK).await;
+                cx.background_executor().timer(pause).await;
                 let guarded = this.update(cx, |this, cx| {
                     let Some(ground) = this.ground.get() else {
-                        return;
+                        return magnify::FAR_LOOK;
                     };
                     let size = cx.global::<Theme>().dock.item_size;
                     let here = ground.guard(this.magnifier.is_swollen(), size);
                     if !here && this.magnifier.follow(None) {
                         cx.notify();
                     }
+                    ground.pause()
                 });
-                if guarded.is_err() {
-                    break;
+                match guarded {
+                    Ok(next) => pause = next,
+                    Err(_) => break,
                 }
             }
         })

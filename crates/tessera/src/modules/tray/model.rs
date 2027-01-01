@@ -17,8 +17,9 @@ use crate::platform::{Tray, TrayIcon, TrayPromotion};
 use crate::tray_settings::{
     Arranged, IconKey, Place, TrayConfig, TraySettings, WindowsChoice, windows_choice,
 };
+use crate::waiting::either;
 
-/// How often the icons are checked for changes.
+/// How far apart two looks at the icons are at least.
 const REFRESH_INTERVAL: Duration = Duration::from_millis(250);
 
 /// How often the choices made in the settings of Windows are read again.
@@ -107,10 +108,13 @@ impl TrayModel {
     fn new(cx: &mut Context<Self>) -> Self {
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             loop {
+                let changes = Tray::changes();
                 if this.update(cx, Self::refresh).is_err() {
                     break;
                 }
-                cx.background_executor().timer(REFRESH_INTERVAL).await;
+                let executor = cx.background_executor();
+                executor.timer(REFRESH_INTERVAL).await;
+                either(Tray::past(changes), executor.timer(CHOICES_INTERVAL)).await;
             }
         })
         .detach();

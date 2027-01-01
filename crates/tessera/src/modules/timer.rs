@@ -16,6 +16,7 @@ use crate::actions::{Action, Actions};
 use crate::banners::{Banners, Notice};
 use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
+use crate::notch::{News, Notch};
 
 const ICON_TIMER: &str = "\u{e916}";
 
@@ -167,6 +168,11 @@ impl Timer {
 /// Tells that a timer of `whole` is over.
 fn tell(whole: Duration, cx: &mut App) {
     let language = Language::of(cx);
+    let news = News::Words {
+        glyph: ICON_TIMER,
+        text: language.say("Time is up").into(),
+    };
+    Notch::announce(&news, cx);
     let notice = Notice {
         app: language.say("Timer").to_owned(),
         title: language.say("Time is up").to_owned(),

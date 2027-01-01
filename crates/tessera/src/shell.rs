@@ -11,6 +11,7 @@ use anyhow::{Context as _, bail};
 use gpui::{App, AsyncApp, DisplayId, Global, Task, WindowHandle, px};
 
 use crate::actions::Actions;
+use crate::assistant::Assistant;
 use crate::banners::Banners;
 use crate::cat::Cat;
 use crate::clipboard::ClipHistory;
@@ -201,6 +202,7 @@ impl Shell {
         Releases::start(&config.update, cx);
         NotificationStore::configure(&config.notifications, &config.notification_rules, cx);
         Flyouts::configure(&config.flyout, cx);
+        Assistant::configure(&config.assistant, cx);
         Notch::configure(&config.notch, cx);
         Cat::configure(&config.cat, cx);
         Switcher::configure(&config.switcher, cx);
@@ -501,6 +503,7 @@ impl Shell {
         Releases::configure(&config.update, cx);
         NotificationStore::configure(&config.notifications, &config.notification_rules, cx);
         Flyouts::configure(&config.flyout, cx);
+        Assistant::configure(&config.assistant, cx);
         Notch::configure(&config.notch, cx);
         Cat::configure(&config.cat, cx);
         Switcher::configure(&config.switcher, cx);

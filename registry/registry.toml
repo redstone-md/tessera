@@ -516,6 +516,16 @@ preview = "previews/coral.jpg"
 preview_sha256 = "9edb05805d6c0325220999e400c3d9c07ed32113eb2ef9a86aa3d8763c29bdcc"
 
 [[theme]]
+id = "dusk"
+name = "Dusk"
+description = "Dark glass with an amber light, for an evening over the dunes."
+version = "1.0.0"
+file = "themes/dusk.toml"
+sha256 = "e0e50d5e31a9789c3775b0de3fd81e60ad888e1c06bbda5c2a9593aa2547427b"
+preview = "previews/dusk.jpg"
+preview_sha256 = "abb762c5d8c47b0f5da4e068d304f8a11163bdd81d9b8a0693f7ecd6c45f12f5"
+
+[[theme]]
 id = "dense"
 name = "Dense"
 description = "A layer: less space between and inside things and smaller bars and dock, over any theme."
@@ -660,6 +670,16 @@ file = "wallpapers/midnight.jpg"
 sha256 = "54b31de1c768a57b0d4bd662ff127c52cf5262d22d65f28c256c1016d399fb1b"
 preview = "wallpapers/midnight.jpg"
 preview_sha256 = "54b31de1c768a57b0d4bd662ff127c52cf5262d22d65f28c256c1016d399fb1b"
+
+[[wallpaper]]
+id = "dusk"
+name = "Dusk"
+description = "An amber glow behind dark dunes."
+version = "1.0.0"
+file = "wallpapers/dusk.jpg"
+sha256 = "942b643b85d3fd40bddc213e12149332726be905c06b6848e0f052d1693faff9"
+preview = "wallpapers/dusk.jpg"
+preview_sha256 = "942b643b85d3fd40bddc213e12149332726be905c06b6848e0f052d1693faff9"
 
 [[tiling_layout]]
 id = "tall"

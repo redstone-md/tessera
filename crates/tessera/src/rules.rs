@@ -41,13 +41,17 @@ use crate::platform::{
 };
 use crate::snap::{Zone, carried};
 use crate::tiling::Tiler;
+use crate::waiting::Pace;
 use crate::workspaces::Workspaces;
 
 use self::matching::{Condition, MatchMode, Named, Naming};
 use self::memory::{Kept, Memory};
 
-/// How often it is checked whether something happened to the windows.
-const CHECK_INTERVAL: Duration = Duration::from_millis(300);
+/// How the rules follow the windows.
+const PACE: Pace = Pace {
+    apart: Duration::from_millis(300),
+    patience: Duration::from_millis(2000),
+};
 
 /// For how long after a window is first seen it is placed again where
 /// its rules put it, if it moved: many programs put their window where
@@ -594,25 +598,29 @@ impl Rules {
             report!("Windows does not report window changes, so rules apply late");
         }
         cx.spawn(async move |cx: &mut AsyncApp| {
-            let mut seen = None;
+            let mut looked = None;
             loop {
+                let seen = WindowEvents::generation();
+                let settling = |cx: &App| {
+                    { cx.global::<Self>().seen.values() }.any(|seen| seen.placed.is_some())
+                };
                 let going = cx.update(|cx| {
                     if cx.global::<Self>().task != task {
-                        return false;
+                        return None;
                     }
-                    let now = WindowEvents::generation();
-                    let settling =
-                        { cx.global::<Self>().seen.values() }.any(|seen| seen.placed.is_some());
-                    if seen != Some(now) || settling {
-                        seen = Some(now);
+                    if looked != Some(seen) || settling(cx) {
+                        looked = Some(seen);
                         Self::look(cx);
                     }
-                    true
+                    Some(settling(cx))
                 });
-                if !matches!(going, Ok(true)) {
+                let Ok(Some(settling)) = going else {
                     break;
+                };
+                match settling {
+                    true => cx.background_executor().timer(PACE.apart).await,
+                    false => PACE.rest(seen, cx.background_executor()).await,
                 }
-                cx.background_executor().timer(CHECK_INTERVAL).await;
             }
         })
         .detach();
