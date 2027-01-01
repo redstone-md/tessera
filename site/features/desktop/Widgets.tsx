@@ -49,10 +49,24 @@ function clock(spec: WidgetSpec) {
   return format === "%H:%M" ? "14:32" : "Thu 26 Nov  14:32";
 }
 
+/** The menus of Tessera Files, which is in front. */
+function Menus() {
+  return (
+    <span className={styles.menus}>
+      <Mark />
+      <b>Tessera Files</b>
+      <span>File</span>
+      <span>Go</span>
+      <span>Help</span>
+    </span>
+  );
+}
+
 /** One widget of a bar; those that show nothing by default draw nothing. */
 export function BarWidget({ spec }: { spec: WidgetSpec }) {
   const name = widgetName(spec);
   if (name === "clock") return <span className={styles.label}>{clock(spec)}</span>;
+  if (name === "menu-bar") return <Menus />;
   if (name === "workspaces") return <Workspaces />;
   if (name === "windows") return <Apps start={typeof spec !== "string" && "start" in spec} />;
   if (name === "cpu" || name === "memory") {

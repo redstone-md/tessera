@@ -30,10 +30,13 @@ const BUILT_IN = {
 const SCENES = [
   { id: "tessera", layout: "tessera", start: "tessera", desk: "day", theme: null, wallpaper: "void" },
   { id: "macos", layout: "macos", start: "grid", desk: "tiles", theme: "macos" },
+  { id: "macos-dark", layout: "macos", start: "grid", desk: "tiles", theme: "macos-dark" },
   { id: "windows", layout: "windows", start: "home", desk: "clock", theme: "fluent" },
   { id: "neon", layout: "island", start: "home", desk: "dashboard", theme: "synthwave" },
   { id: "control", layout: "side", start: "categories", desk: "system", theme: "graphite" },
   { id: "quiet", layout: "focus", start: "search", desk: "clock", theme: "forest" },
+  { id: "studio", layout: "bento", start: "home", desk: "studio", theme: "rosewood", notch: true },
+  { id: "board", layout: "bento", start: "home", desk: "board", theme: "sandstone", notch: true },
 ];
 
 function palette(colors, shape = {}) {

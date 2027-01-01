@@ -1,0 +1,208 @@
+.list,
+.row,
+.song,
+.habits,
+.quote {
+  height: 100%;
+  margin: 0;
+  padding: calc(18 * var(--u));
+}
+.list small,
+.row small,
+.song small,
+.habits small {
+  color: var(--muted);
+  font-size: calc(13 * var(--u));
+}
+.list {
+  display: grid;
+  align-content: center;
+  gap: calc(9 * var(--u));
+}
+.list b,
+.row b,
+.song b {
+  font-size: calc(17 * var(--u));
+}
+.list strong {
+  font-size: calc(46 * var(--u));
+  line-height: 1;
+}
+.list > span:not(.glasses) {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  font-size: calc(15 * var(--u));
+}
+.list > span > i {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border: calc(2 * var(--u)) solid var(--muted);
+  border-radius: 50%;
+}
+.list [data-done] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.list [data-done] > i {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.glasses {
+  display: flex;
+  gap: calc(6 * var(--u));
+}
+.list .glasses > i {
+  flex: 1;
+  height: calc(26 * var(--u));
+  border: 0;
+  border-radius: calc(5 * var(--u));
+  background: var(--high);
+}
+.list .glasses > [data-on] {
+  background: var(--accent);
+}
+.row,
+.song {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+}
+.row > div,
+.song > div {
+  display: grid;
+  flex: 1;
+  gap: calc(6 * var(--u));
+}
+.row svg {
+  width: calc(64 * var(--u));
+  fill: var(--accent);
+}
+.row .shade {
+  fill: var(--high);
+}
+.cover {
+  display: grid;
+  width: calc(112 * var(--u));
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: calc(16 * var(--u));
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.cover svg {
+  width: 40%;
+}
+.spine {
+  width: calc(56 * var(--u));
+  height: calc(82 * var(--u));
+  border-radius: calc(5 * var(--u));
+  background: var(--accent);
+}
+.progress {
+  height: calc(6 * var(--u));
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--high);
+}
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.quote {
+  display: grid;
+  align-content: center;
+  font-size: calc(17 * var(--u));
+  font-weight: 550;
+}
+.habits {
+  display: grid;
+  grid-template-columns: 1fr repeat(7, calc(24 * var(--u)));
+  align-items: center;
+  justify-items: center;
+  gap: calc(8 * var(--u));
+}
+.habits b,
+.habits span {
+  justify-self: start;
+}
+.habits i {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 30%;
+  background: var(--high);
+}
+.habits [data-on] {
+  background: var(--accent);
+}
+.dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: calc(14 * var(--u));
+}
+.dots span {
+  display: grid;
+  grid-template-columns: repeat(3, calc(13 * var(--u)));
+  gap: calc(5 * var(--u));
+}
+.dots i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.dots [data-on] {
+  background: #fff;
+  box-shadow: 0 calc(2 * var(--u)) calc(10 * var(--u)) rgb(0 0 0 / 35%);
+}
+/* Pictures of nobody's: plain colours of the theme stand for them. */
+.photos,
+.board {
+  height: 100%;
+}
+.photos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.photos i {
+  width: 36%;
+  height: 84%;
+  border: calc(8 * var(--u)) solid #fff;
+  border-bottom-width: calc(26 * var(--u));
+  background: linear-gradient(160deg, var(--accent), var(--high));
+  box-shadow: 0 calc(8 * var(--u)) calc(22 * var(--u)) rgb(0 0 0 / 28%);
+  rotate: -6deg;
+}
+.photos i:nth-child(2) {
+  z-index: 1;
+  background: linear-gradient(200deg, var(--high), var(--muted));
+  rotate: 2deg;
+}
+.photos i:nth-child(3) {
+  background: linear-gradient(140deg, var(--chosen), var(--accent));
+  rotate: 7deg;
+}
+.board {
+  display: grid;
+  grid-template: 1fr 1fr / 1.5fr 1fr 1fr;
+  gap: calc(6 * var(--u));
+  padding: calc(10 * var(--u));
+}
+.board i {
+  border-radius: calc(10 * var(--u));
+  background: var(--accent);
+}
+.board i:first-child {
+  grid-row: span 2;
+}
+.board i:nth-child(2) {
+  background: var(--high);
+}
+.board i:nth-child(3) {
+  background: var(--muted);
+}
+.board i:nth-child(4) {
+  background: var(--chosen);
+}
