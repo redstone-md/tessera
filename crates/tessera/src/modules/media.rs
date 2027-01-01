@@ -30,6 +30,7 @@ use gpui::{
 };
 
 use crate::actions::{Action, Actions};
+use crate::files::drop_pictures;
 use crate::flyout::media_app_name;
 use crate::i18n::Language;
 use crate::icons::{Icon, image_of_bytes};
@@ -338,9 +339,12 @@ impl Player {
         cx: &mut Context<Self>,
     ) {
         if let Some(cover) = cover {
-            self.cover = cover;
+            let old = std::mem::replace(&mut self.cover, cover);
             self.revision += 1;
             cx.notify();
+            // The bars live for as long as the shell and would keep the
+            // picture of every piece otherwise.
+            drop_pictures(old.into_iter().collect(), cx);
         }
         match read {
             Ok(now) => {
