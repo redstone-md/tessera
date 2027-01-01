@@ -10,6 +10,8 @@
 //! machine shared by every widget that shows it and read off the thread of
 //! the interface, and a [`TileView`] that shows a [`Face`].
 
+mod footer;
+
 use std::time::{Duration, Instant};
 
 use gpui::{
@@ -434,7 +436,8 @@ impl Module for QuickModule {
         widgets.register_panel("tiles", |context, cx| {
             let context = context.clone();
             cx.new(|cx| Tiles::new(&context, cx)).into()
-        })
+        })?;
+        widgets.register("quick-footer", footer::Footer::view)
     }
 }
 
