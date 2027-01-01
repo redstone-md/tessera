@@ -7,7 +7,7 @@ edge = "top"
 thickness = 32
 floating = false
 opacity = 1.0
-start = [{ widget = "workspaces", look = "dots" }, { widget = "focused", show = "program" }]
+start = [{ widget = "workspaces", look = "dots" }]
 center = [{ widget = "clock", popup = "calendar", format = "%-d %b  %H:%M" }]
 end = ["update", "problems", "privacy", "devices", "tray", "keyboard", { widget = "status", popup = "quick-settings" }]
 
