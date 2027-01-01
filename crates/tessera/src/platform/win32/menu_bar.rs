@@ -76,7 +76,8 @@ fn read_entry(menu: HMENU, index: u32) -> Option<(ProgramEntry, HMENU)> {
     let entry = ProgramEntry {
         text,
         keys,
-        enabled: !info.fState.contains(MFS_DISABLED),
+        // Two bits, for greyed and for disabled, and either stands alone.
+        enabled: info.fState.0 & MFS_DISABLED.0 == 0,
         checked: info.fState.contains(MFS_CHECKED),
         kind,
     };
