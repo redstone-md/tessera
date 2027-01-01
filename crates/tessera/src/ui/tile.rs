@@ -6,8 +6,8 @@
 //! and the narrow button beside one that unfolds what it has more to say.
 
 use gpui::{
-    Div, ElementId, InteractiveElement, ParentElement, Pixels, SharedString, Stateful, Styled, div,
-    px,
+    Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString, Stateful,
+    Styled, div, px, white,
 };
 
 use super::{DISABLED_OPACITY, STRONG, icon, one_line, state_layer, state_layer_of};
@@ -28,7 +28,7 @@ const ICON_FOLD: &str = "\u{e70e}";
 #[derive(Clone, Debug, PartialEq)]
 pub struct TileFace {
     /// A character of the theme's icon font.
-    pub glyph: &'static str,
+    pub glyph: SharedString,
     pub title: SharedString,
     /// What stands under the title: the state, or why it cannot be used.
     pub note: SharedString,
@@ -70,7 +70,7 @@ pub fn tile(
         .bg(ground)
         .text_color(ink)
         .opacity(if face.usable { 1. } else { DISABLED_OPACITY })
-        .child(icon(theme, face.glyph).flex_none())
+        .child(icon(theme, face.glyph.clone()).flex_none())
         .child(
             div()
                 .flex_1()
@@ -92,6 +92,106 @@ pub fn tile(
                         .child(one_line(face.note.clone())),
                 ),
         )
+}
+
+/// How a tile is built.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TileShape {
+    /// The whole of it is filled, with the glyph beside the texts.
+    #[default]
+    Row,
+    /// The glyph in a circle, which alone is filled, beside the texts.
+    Pill,
+    /// The glyph alone, in a circle as large as the tile.
+    Round,
+}
+
+impl TileShape {
+    /// The shape the option `look` names.
+    pub fn named(name: Option<&str>) -> Self {
+        match name {
+            Some("pill") => Self::Pill,
+            Some("round") => Self::Round,
+            _ => Self::Row,
+        }
+    }
+}
+
+/// How large the circle of a tile of the shape [`TileShape::Pill`] is.
+pub const PILL_CIRCLE: Pixels = px(38.);
+/// How strong the ground of that circle is while the tile is off.
+pub const PILL_REST: f32 = 0.08;
+/// How far the circle stays from the edge of the tile.
+const PILL_INSET: Pixels = px(13.);
+
+/// The circle with the glyph of `face`, filled `lit` of the way: white
+/// with the glyph in color on glass, as macOS has it. `rest` is how strong
+/// its ground is while it is off.
+pub fn tile_circle(
+    theme: &Theme,
+    id: impl Into<ElementId>,
+    face: &TileFace,
+    rest: f32,
+    lit: f32,
+    state: InteractionState,
+) -> Stateful<Div> {
+    let lit = lit.clamp(0., 1.);
+    let colors = theme.colors;
+    let (on, on_ink) = match theme.is_glass() {
+        true => (white(), colors.primary),
+        false => (colors.primary, colors.on_primary),
+    };
+    let ground = mix(colors.on_surface.opacity(rest), on, lit);
+    let ink = mix(colors.on_surface, on_ink, lit);
+    let ground = match face.usable {
+        true => state_layer_of(ground, ink, state),
+        false => ground,
+    };
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .rounded(theme.shape.full)
+        .bg(ground)
+        .text_color(ink)
+        .opacity(if face.usable { 1. } else { DISABLED_OPACITY })
+        .child(icon(theme, face.glyph.clone()))
+}
+
+/// The title and the note of `face` beside its circle.
+pub fn tile_texts(theme: &Theme, face: &TileFace) -> Div {
+    div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .child(
+            div()
+                .min_w_0()
+                .font_weight(STRONG)
+                .child(one_line(face.title.clone())),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .text_size(theme.typography.label_medium())
+                .text_color(theme.colors.on_surface_variant)
+                .child(one_line(face.note.clone())),
+        )
+}
+
+/// A tile of the shape [`TileShape::Pill`] out of its two parts.
+pub fn tile_pill(theme: &Theme, circle: impl IntoElement, texts: impl IntoElement) -> Div {
+    div()
+        .size_full()
+        .px(PILL_INSET)
+        .flex()
+        .items_center()
+        .gap(theme.spacing.small)
+        .child(circle)
+        .child(texts)
 }
 
 /// The narrow button beside a tile that unfolds its details, or folds
