@@ -41,6 +41,8 @@ pub(super) fn card(
         ("", body) => (entry.app.as_str(), body),
         (title, body) => (title, body),
     };
+    // The card has room for two lines, and a line break would take one.
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let hovered = SharedString::from(format!("notice-{key}"));
     let keys: Vec<u64> = match stacked {
         true => { group.members.iter() }
@@ -108,7 +110,8 @@ pub(super) fn card(
                         .text_size(caption)
                         .text_color(colors.on_surface)
                         .line_clamp(2)
-                        .child(SharedString::from(text.to_owned())),
+                        .text_ellipsis()
+                        .child(SharedString::from(text)),
                 ),
         );
     let openable = entry.id.is_some() && !entry.app_id.is_empty();
