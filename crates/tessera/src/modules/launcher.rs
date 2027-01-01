@@ -480,7 +480,11 @@ impl Launcher {
         let shortcuts = Shortcut::start_menu();
         let apps = shortcuts.len();
         let groups = Groups::of(&shortcuts);
-        let field = cx.new(|cx| TextField::new(setup.placeholder, cx).with_glyph(ICON_SEARCH));
+        let field = TextField::new(setup.placeholder, cx).with_glyph(ICON_SEARCH);
+        let field = cx.new(|_| match setup.form {
+            Form::Full => field,
+            Form::Compact => field.bare(),
+        });
         cx.observe(&field, |this, _, cx| this.typed(cx)).detach();
         let pins = Pins::shared(cx);
         cx.observe(&pins, |this, _, cx| {

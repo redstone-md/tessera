@@ -10,6 +10,7 @@
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
+use gpui::prelude::FluentBuilder;
 use gpui::{
     App, AsyncApp, Bounds, ClipboardItem, ContentMask, Context, ElementInputHandler, Entity,
     EntityInputHandler, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
@@ -17,7 +18,7 @@ use gpui::{
     Styled, Task, TextRun, UTF16Selection, WeakEntity, Window, canvas, div, fill, point, px, size,
 };
 
-use crate::theme::Theme;
+use crate::theme::{Controls, Theme};
 use crate::ui::{KeyboardStop, icon};
 
 /// What stands for each letter of a field that hides what is typed.
@@ -154,6 +155,9 @@ pub struct TextField {
     glyph: Option<&'static str>,
     /// How high it is where the theme does not say so.
     height: Option<Pixels>,
+    /// Whether its panel is the field itself where the controls are those of
+    /// macOS, as the line of Spotlight is.
+    bare: bool,
     /// Whether dots stand for what is typed.
     hidden: bool,
     focus: FocusHandle,
@@ -185,6 +189,7 @@ impl TextField {
             placeholder,
             glyph: None,
             height: None,
+            bare: false,
             hidden: false,
             focus: cx.focus_handle().tab_stop(true),
             focused: false,
@@ -209,6 +214,13 @@ impl TextField {
 
     pub fn with_height(mut self, height: Pixels) -> Self {
         self.height = Some(height);
+        self
+    }
+
+    /// The field as the whole panel it stands in, with larger letters and
+    /// no ground of its own, where the controls are those of macOS.
+    pub fn bare(mut self) -> Self {
+        self.bare = true;
         self
     }
 
@@ -683,8 +695,14 @@ impl Render for TextField {
             .flex()
             .items_center()
             .gap(theme.spacing.small)
-            .rounded(theme.control_radius())
-            .bg(theme.colors.surface_container_highest)
+            .map(
+                |field| match self.bare && theme.controls == Controls::MacOs {
+                    true => field.text_size(theme.typography.headline_small()),
+                    false => field
+                        .rounded(theme.control_radius())
+                        .bg(theme.colors.surface_container_highest),
+                },
+            )
             .children(glyph)
             .child(text)
             .keyboard_stop(&self.focus, window, cx)
