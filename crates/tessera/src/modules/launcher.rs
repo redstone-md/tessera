@@ -178,7 +178,8 @@ pub fn launcher_view(context: &WidgetContext, form: Form, cx: &mut App) -> AnyVi
     let tiles = form == Form::Full && tiles;
     // The tabs are there where the layout asks for a view of its own.
     let chose = matches!(view, View::Home | View::Favorites | View::Categories);
-    let tabs = form == Form::Full && context.flag("tabs").unwrap_or(chose);
+    let corner = context.text("tabs") == Some("corner");
+    let tabs = form == Form::Full && (corner || context.flag("tabs").unwrap_or(chose));
     let defaults = RunnerOptions {
         recent_when_empty: form == Form::Compact,
     };
@@ -208,6 +209,7 @@ pub fn launcher_view(context: &WidgetContext, form: Form, cx: &mut App) -> AnyVi
         tiles,
         view,
         tabs,
+        corner,
         form,
         runners,
     };
@@ -381,6 +383,8 @@ struct Setup {
     view: View,
     home: Vec<AnyView>,
     tabs: bool,
+    /// Whether one button in the corner takes the place of the tabs.
+    corner: bool,
     form: Form,
     runners: Runners,
 }
@@ -452,6 +456,8 @@ struct Launcher {
     /// switch it are there.
     view: View,
     tabs: bool,
+    /// Whether one button in the corner takes the place of the tabs.
+    corner: bool,
     /// What [`View::Home`] holds; empty where the launcher has no Home.
     home: Vec<AnyView>,
     home_scroll: ScrollHandle,
@@ -517,6 +523,7 @@ impl Launcher {
             menu: MenuSlot::default(),
             view: setup.view,
             tabs: setup.tabs,
+            corner: setup.corner,
             groups,
             group: 0,
             filters: setup.filters,
@@ -1506,7 +1513,12 @@ impl Render for Launcher {
             true => View::All,
             false => View::Home,
         };
-        let tabs = (self.tabs && browsing).then(|| {
+        let corner = (self.corner && browsing).then(|| {
+            views::render_corner(self.view, &theme, cx, |this: &mut Self, view, cx| {
+                this.choose_view(view, cx);
+            })
+        });
+        let tabs = (self.tabs && !self.corner && browsing).then(|| {
             views::render_tabs(first, self.view, &theme, cx, |this: &mut Self, view, cx| {
                 this.choose_view(view, cx);
             })
@@ -1588,6 +1600,12 @@ impl Render for Launcher {
             (true, false) => format!("launcher-{:?}-{:?}", self.view, self.group),
         };
         let body = arriving(SharedString::from(shown), body);
+        // Home has the button beside its first title, another view under a
+        // title of its own.
+        let (title, aside) = match self.at_home() {
+            true => (None, corner),
+            false => (corner, None),
+        };
         div()
             .flex_1()
             .min_h(px(0.))
@@ -1598,7 +1616,17 @@ impl Render for Launcher {
             .child(div().flex_none().flex().child(self.field.clone()))
             .children(filters)
             .children(tabs)
-            .child(body)
+            .children(title)
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h(px(0.))
+                    .flex()
+                    .flex_col()
+                    .child(body)
+                    .children(aside.map(|aside| div().absolute().top_0().right_0().child(aside))),
+            )
             .children(self.menu.render())
     }
 }

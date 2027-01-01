@@ -8,6 +8,7 @@
 //! A right click on a pinned application opens its menu (start/menu.rs),
 //! the one the rows of the launcher have too.
 
+mod fold;
 mod menu;
 mod recommended;
 
@@ -17,7 +18,8 @@ use std::time::Duration;
 use gpui::{
     AnyElement, AnyView, App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement,
     IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Render, SharedString,
-    StatefulInteractiveElement, Styled, WeakEntity, Window, div, img, px, relative,
+    StatefulInteractiveElement, Styled, WeakEntity, Window, div, img, prelude::FluentBuilder, px,
+    relative,
 };
 
 use crate::config::edit::ConfigFile;
@@ -34,17 +36,18 @@ use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::{STRONG, absent, icon, state_layer, state_layer_of};
 
+use fold::{FOLD_TRAVEL, Fold};
 pub use menu::{AppMenu, ItemKind, MenuSlot, Remover};
 
 /// How many pinned applications a row holds unless the layout says.
 const DEFAULT_COLUMNS: usize = 5;
 
-/// The side of the icon of a pinned application.
 /// How many tiles stand in a row of Home of the launcher, and how many
 /// rows of applications started often.
 const HOME_COLUMNS: usize = 6;
 const HOME_ROWS: usize = 2;
 
+/// The side of the icon of a pinned application.
 const TILE_ICON: Pixels = px(36.);
 
 /// How far below its place a tile starts when it appears.
@@ -94,7 +97,8 @@ impl Module for StartModule {
                 actions = with_updates(&actions);
             }
             let account = (context.flag("account") == Some(true)).then(|| account_pill(cx));
-            cx.new(|cx| Power::new(actions, account, cx)).into()
+            let folded = context.flag("folded") == Some(true);
+            cx.new(|cx| Power::new(actions, account, folded, cx)).into()
         })
     }
 }
@@ -522,6 +526,8 @@ struct Power {
     /// Who is signed in, at the other end of the row, where the layout
     /// asks for it.
     account: Option<AnyView>,
+    /// The button the others come out of, where the layout folds them.
+    fold: Option<Fold>,
     /// What the computer can do, once it has been read; until then only
     /// what needs no asking is shown.
     choices: Option<PowerChoices>,
@@ -534,7 +540,12 @@ struct Power {
 }
 
 impl Power {
-    fn new(actions: Vec<PowerAction>, account: Option<AnyView>, cx: &mut Context<Self>) -> Self {
+    fn new(
+        actions: Vec<PowerAction>,
+        account: Option<AnyView>,
+        folded: bool,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let asked = actions.iter().any(|&action| {
             matches!(
                 action,
@@ -558,6 +569,7 @@ impl Power {
         Self {
             actions,
             account,
+            fold: folded.then(|| Fold::new(&cx.global::<Theme>().motion)),
             choices: None,
             armed: None,
             clicks: 0,
@@ -658,7 +670,11 @@ impl Power {
                     .opacity(asked.clamp(0., 1.))
                     .overflow_hidden()
                     .whitespace_nowrap()
-                    .child(div().pr(theme.spacing.medium).child(question)),
+                    .child(
+                        div()
+                            .pr(theme.spacing.medium)
+                            .child(Language::of(cx).say(question)),
+                    ),
             )
             .on_click(cx.listener(move |this, _, _, cx| this.click(action, cx)));
         Interaction::track(element, cx, move |this: &mut Self| {
@@ -672,6 +688,7 @@ impl Power {
 impl Render for Power {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
+        let open = { self.fold.as_mut() }.map_or(1., |fold| fold.open.value(window).clamp(0., 1.));
         let mut buttons = Vec::new();
         for action in self.actions.clone() {
             if self.shows(action) {
@@ -690,7 +707,17 @@ impl Render for Power {
                     .flex()
                     .children(self.account.clone()),
             )
-            .children(buttons)
+            .when(open > 0.01, |row| {
+                let buttons = div()
+                    .flex()
+                    .gap(theme.spacing.small)
+                    .opacity(open)
+                    .relative()
+                    .left(FOLD_TRAVEL * (1. - open))
+                    .children(buttons);
+                row.child(buttons)
+            })
+            .children(self.render_fold(&theme, window, cx))
     }
 }
 
