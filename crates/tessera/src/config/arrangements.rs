@@ -25,7 +25,7 @@ macro_rules! layout {
 
 /// The arrangements, by name: the surfaces and popups of a layout. The
 /// first is the built-in one.
-pub const LAYOUTS: [(&str, &str); 8] = [
+pub const LAYOUTS: [(&str, &str); 9] = [
     ("Tessera", layout!("tessera", "tessera")),
     ("Windows", layout!("windows", "home")),
     ("macOS", layout!("macos", "grid", "macos")),
@@ -34,6 +34,7 @@ pub const LAYOUTS: [(&str, &str); 8] = [
     ("Island", layout!("island", "home")),
     ("Focus", layout!("focus", "search")),
     ("Bento", layout!("bento", "home")),
+    ("Dusk", layout!("dusk", "grid")),
 ];
 
 /// The Start menus to choose from, by name: each the popup `launcher`.
@@ -51,7 +52,7 @@ pub const STARTS: [(&str, &str); 6] = [
 ];
 
 /// The sets of cards to lay on the desktop, by name; the first is none.
-pub const DESKS: [(&str, &str); 8] = [
+pub const DESKS: [(&str, &str); 9] = [
     ("Empty", ""),
     ("Clock", include_str!("../layouts/desk/clock.toml")),
     ("Tiles", include_str!("../layouts/desk/tiles.toml")),
@@ -60,6 +61,7 @@ pub const DESKS: [(&str, &str); 8] = [
     ("Overview", include_str!("../layouts/desk/dashboard.toml")),
     ("Studio", include_str!("../layouts/desk/studio.toml")),
     ("Mood board", include_str!("../layouts/desk/board.toml")),
+    ("Both sides", include_str!("../layouts/desk/sides.toml")),
 ];
 
 /// The popup every Start button opens.

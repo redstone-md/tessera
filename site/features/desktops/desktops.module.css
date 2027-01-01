@@ -99,7 +99,8 @@
     margin: 0 -8px;
   }
 }
-.notch {
+.notch,
+.island {
   position: absolute;
   top: 0;
   left: 50%;
@@ -108,4 +109,9 @@
   border-radius: 0 0 calc(16 * var(--u)) calc(16 * var(--u));
   background: #000;
   translate: -50%;
+}
+
+.island {
+  top: calc(8 * var(--u));
+  border-radius: 99px;
 }

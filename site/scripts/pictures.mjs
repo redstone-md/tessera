@@ -112,7 +112,7 @@ async function desktops() {
   const page = await open({ width: 1440, height: 1000 }, 1.5);
   await visit(page, "");
   const buttons = page.locator("#desktops [role=group] button");
-  for (const [index, name] of ["tessera", "macos", "macos-dark", "windows", "neon", "control", "quiet", "studio", "board"].entries()) {
+  for (const [index, name] of ["tessera", "macos", "macos-dark", "windows", "neon", "control", "quiet", "studio", "board", "dusk", "morning", "terminal"].entries()) {
     await buttons.nth(index).click();
     await page.waitForTimeout(1200);
     const file = join(FRAMES, `${name}.png`);

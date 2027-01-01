@@ -34,7 +34,7 @@
 ## Contents
 
 - [What it replaces](#what-it-replaces)
-- [Nine ready desktops](#nine-ready-desktops)
+- [Twelve ready desktops](#twelve-ready-desktops)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Memory](#memory)
@@ -53,7 +53,7 @@
 
 Every layer is a separate surface you can move, change or switch off. A control that cannot do something says so, and a watchdog brings the Windows taskbar back however Tessera exits.
 
-## Nine ready desktops
+## Twelve ready desktops
 
 One click under **Settings → Desktop** sets the bars, the Start menu, the cards and the theme. Your pinned apps and wallpaper stay.
 
@@ -73,6 +73,11 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 <td><img src="assets/readme/desktop-control.webp" alt="A dock at the left, a clock and system rings"><br><b>Control room</b> · a dock at the left, meters</td>
 <td><img src="assets/readme/desktop-quiet.webp" alt="A clock over a forest, the bars almost hidden"><br><b>Quiet</b> · bars slide away</td>
 </tr>
+<tr>
+<td><img src="assets/readme/desktop-dusk.webp" alt="An island at the top and cards of dark glass at both sides over dunes at dusk"><br><b>Dusk</b> · an island, cards at both sides</td>
+<td><img src="assets/readme/desktop-morning.webp" alt="Cards at both sides over green hills, fields at the top, a dock below"><br><b>Morning</b> · the same cards by day</td>
+<td><img src="assets/readme/desktop-terminal.webp" alt="Flat bars, a clock and system rings in green on black"><br><b>Terminal</b> · flat bars, phosphor green</td>
+</tr>
 </table>
 
 ## Features
@@ -86,11 +91,11 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 | **Switcher** | Alt+Tab replacement with live window thumbnails. |
 | **Quick settings** | Wi‑Fi (join, password), VPN, Bluetooth, volume per app and device, microphone, brightness over DDC/CI, HDR, power plan, light/dark mode. |
 | **Status** | Clock and calendar, notification centre and banners, media controls with artwork, tray icons, CPU, memory, battery, disk and network meters, keyboard layout, Recycle Bin, updates. |
-| **Desktop** | Nine ready desktops that set bars, Start menu, widgets and theme in one click; cards with clocks, a calendar, system rings, tasks, habits, notes, what plays, photographs and a mood board; [an island or a notch, with a player, your own buttons and an assistant to talk to, and a cat on the dock](docs/NOTCH-AND-CARDS.md); wallpapers (pictures, slideshows, video). |
-| **Customisation** | 31 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
+| **Desktop** | Twelve ready desktops that set bars, Start menu, widgets and theme in one click; cards with clocks, a calendar, system rings, tasks, habits, notes, what plays, photographs and a mood board; [an island or a notch, with a player, your own buttons and an assistant to talk to, and a cat on the dock](docs/NOTCH-AND-CARDS.md); wallpapers (pictures, slideshows, video). |
+| **Customisation** | 32 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
 | **Updates** | Checks for releases, verifies the checksum, puts the new version in place and offers a restart; every step can be switched off. |
-| **Marketplace** | 17 plugins and 31 themes to install from registries, with pictures, checksums and a permission prompt. |
+| **Marketplace** | 17 plugins and 32 themes to install from registries, with pictures, checksums and a permission prompt. |
 
 ## How it works
 
@@ -155,7 +160,7 @@ Every theme sets colours, shapes, spacing, type and motion. Install them from **
 The [website](https://redstone-md.github.io/tessera/) puts any of them on with a click.
 
 <details>
-<summary><b>All 31 themes</b></summary>
+<summary><b>All 32 themes</b></summary>
 
 | Theme | Scheme | Character |
 | --- | --- | --- |
@@ -164,6 +169,7 @@ The [website](https://redstone-md.github.io/tessera/) puts any of them on with a
 | [Citrus](registry/previews/citrus.jpg) | light | lemon and lime, playful |
 | [Compact](registry/previews/compact.jpg) | dark | small, square, calm |
 | [Coral](registry/previews/coral.jpg) | light | coral and sea foam |
+| [Dusk](registry/previews/dusk.jpg) | dark | dark glass, amber light |
 | [Ember](registry/previews/ember.jpg) | dark | charcoal and glowing orange |
 | [Expressive](registry/previews/expressive.jpg) | dark | larger, rounder, livelier |
 | [Fjord](registry/previews/fjord.jpg) | dark | muted blue-grey |

@@ -87,7 +87,7 @@ export const en = {
     ],
   },
   desktops: {
-    title: "Nine desktops ready to use",
+    title: "Twelve desktops ready to use",
     lead: "One click sets the bars, the Start menu, the cards and the theme. Your pinned apps and wallpaper stay.",
     names: {
       tessera: "Tessera",
@@ -99,6 +99,9 @@ export const en = {
       quiet: "Quiet",
       studio: "Studio",
       board: "Board",
+      dusk: "Dusk",
+      morning: "Morning",
+      terminal: "Terminal",
     },
     notes: {
       tessera: "Fields at the top, a dock below, your day at the side.",
@@ -110,6 +113,9 @@ export const en = {
       quiet: "The bars slide away until you need them.",
       studio: "The song that plays, tasks and water on cards, a notch at the top and a cat on the dock.",
       board: "Your photographs, a mood board, habits and the book you read.",
+      dusk: "An island that tells the time and what plays, cards at both sides in dark glass.",
+      morning: "Your day at both sides in the green of matcha.",
+      terminal: "Flat bars and meters in phosphor green.",
     },
     source: "This layout is a text file. Change it and Tessera follows within about two seconds.",
     pick: "Choose a desktop",
