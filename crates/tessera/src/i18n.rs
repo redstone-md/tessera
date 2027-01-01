@@ -244,15 +244,22 @@ impl Language {
 
     /// `text` in this language, or as it is where the table lacks it.
     pub fn say(self, text: &'static str) -> &'static str {
+        self.found(text).unwrap_or(text)
+    }
+
+    /// As [`Language::say`], for a text that a layout holds.
+    pub fn said(self, text: &str) -> String {
+        self.found(text).unwrap_or(text).to_owned()
+    }
+
+    fn found(self, text: &str) -> Option<&'static str> {
         let table = match self {
-            Self::English => return text,
+            Self::English => return None,
             Self::Russian => RUSSIAN,
-            Self::File(tongue) => {
-                return tongue.file.texts.get(text).map_or(text, String::as_str);
-            }
+            Self::File(tongue) => return tongue.file.texts.get(text).map(String::as_str),
         };
         let found = table.iter().find(|(english, _)| *english == text);
-        found.map_or(text, |&(_, said)| said)
+        found.map(|&(_, said)| said)
     }
 
     /// `text` in this language, or as it is where the table lacks it, for
@@ -267,6 +274,17 @@ impl Language {
             Self::File(tongue) => tongue.file.texts.get(text).map(String::as_str),
         };
         said.unwrap_or(text).to_owned()
+    }
+
+    /// The word for days as it follows the number `count`.
+    pub fn days(self, count: u64) -> &'static str {
+        let few = matches!(count % 10, 2..=4) && !matches!(count % 100, 12..=14);
+        let one = match self.code() {
+            "ru" | "uk" if few => return self.say("days (2 to 4)"),
+            "ru" | "uk" => count % 10 == 1 && count % 100 != 11,
+            _ => count == 1,
+        };
+        self.say(if one { "day" } else { "days" })
     }
 
     /// The word of the calendar with the number `index`, counted from
@@ -2203,6 +2221,198 @@ const RUSSIAN: &[(&str, &str)] = &[
         "Start Tessera with Windows",
         "Запускать Tessera вместе с Windows",
     ),
+    // The notch, the cat, the cards of a day and of decoration, the menu
+    // bar, the Control Center, the search and their settings.
+    ("day", "день"),
+    ("days", "дней"),
+    ("days (2 to 4)", "дня"),
+    ("Bento", "Бенто"),
+    ("Studio", "Студия"),
+    ("Board", "Доска"),
+    ("Mood board", "Мудборд"),
+    ("Application", "Приложение"),
+    ("Apps", "Приложения"),
+    ("Book", "Книга"),
+    ("Clock of dots", "Часы из точек"),
+    ("Control Center", "Пункт управления"),
+    ("Countdown", "Обратный отсчёт"),
+    ("Habits", "Привычки"),
+    ("Line of the day", "Фраза дня"),
+    ("Menu bar", "Строка меню"),
+    ("Moon", "Луна"),
+    ("Notes", "Заметки"),
+    ("Photos", "Фотографии"),
+    ("Planner", "Планировщик"),
+    ("Timer", "Таймер"),
+    ("Water", "Вода"),
+    ("Widgets one by one", "Виджеты по одному"),
+    (
+        "A click lays a widget where there is room, or takes it off.",
+        "Щелчок кладёт виджет на свободное место или убирает его.",
+    ),
+    ("Microphone is muted", "Микрофон выключен"),
+    ("Mute the microphone", "Выключить микрофон"),
+    ("Mute the sound", "Выключить звук"),
+    (
+        "No application uses the microphone",
+        "Микрофоном никто не пользуется",
+    ),
+    ("Sound is muted", "Звук выключен"),
+    ("Dark mode", "Тёмный режим"),
+    ("Page", "Страница"),
+    ("Pages", "Страницы"),
+    ("Reading", "Чтение"),
+    (
+        "Write down the book you read",
+        "Запишите книгу, которую читаете",
+    ),
+    ("Choose a day to count down to", "Выберите день для отсчёта"),
+    ("A new habit", "Новая привычка"),
+    ("A new note", "Новая заметка"),
+    ("Cups of water a day", "Стаканов воды в день"),
+    ("What you wait for", "Чего вы ждёте"),
+    (
+        "Write how many pages it has",
+        "Запишите, сколько в ней страниц",
+    ),
+    (
+        "Write the day as 2027-02-14",
+        "Запишите день как 2027-02-14",
+    ),
+    ("YYYY-MM-DD", "ГГГГ-ММ-ДД"),
+    ("This week", "Эта неделя"),
+    ("Write down a habit to keep", "Запишите привычку"),
+    ("Nothing is noted", "Заметок нет"),
+    ("What is to be done", "Что нужно сделать"),
+    ("Add a task for today", "Добавить задачу на сегодня"),
+    ("Nothing is planned for today", "На сегодня ничего нет"),
+    ("Cups of water today", "Стаканов воды сегодня"),
+    (
+        "There are no pictures in the folder of this card",
+        "В папке этой карточки нет картинок",
+    ),
+    (
+        "Ask the question you keep avoiding.",
+        "Задайте вопрос, который откладываете.",
+    ),
+    (
+        "Begin with the smallest part.",
+        "Начните с самой малой части.",
+    ),
+    (
+        "Done today beats perfect someday.",
+        "Сделано сегодня лучше, чем идеально когда-нибудь.",
+    ),
+    (
+        "Drink some water, then decide.",
+        "Выпейте воды, потом решайте.",
+    ),
+    (
+        "Keep what helps and let the rest go.",
+        "Оставьте то, что помогает, остальное отпустите.",
+    ),
+    (
+        "Leave room for a good surprise.",
+        "Оставьте место хорошему сюрпризу.",
+    ),
+    (
+        "Look out of the window for a minute.",
+        "Посмотрите минуту в окно.",
+    ),
+    (
+        "One thing at a time, all the way.",
+        "По одному делу за раз, и до конца.",
+    ),
+    ("Rest is part of the work.", "Отдых — часть работы."),
+    (
+        "Say thank you to someone today.",
+        "Скажите сегодня кому-нибудь спасибо.",
+    ),
+    ("Slow is still moving.", "Медленно — тоже вперёд."),
+    (
+        "Tidy one corner and see what follows.",
+        "Приберите один угол и посмотрите, что будет.",
+    ),
+    ("First quarter", "Первая четверть"),
+    ("Full in", "Полнолуние через"),
+    ("Full moon", "Полнолуние"),
+    ("Full within a day", "Полнолуние в течение суток"),
+    ("Last quarter", "Последняя четверть"),
+    ("New moon", "Новолуние"),
+    ("Waning crescent", "Убывающий серп"),
+    ("Waning gibbous", "Убывающая луна"),
+    ("Waxing crescent", "Растущий серп"),
+    ("Waxing gibbous", "Растущая луна"),
+    ("Everything", "Всё"),
+    ("Lyrics", "Текст песни"),
+    ("Actual size", "Исходный размер"),
+    ("Edit", "Правка"),
+    ("Find…", "Найти…"),
+    ("Go", "Переход"),
+    ("macOS Dark", "macOS, тёмная"),
+    ("Help of the program", "Справка программы"),
+    ("Open…", "Открыть…"),
+    ("Print…", "Печать…"),
+    ("Save as…", "Сохранить как…"),
+    ("Tessera on GitHub", "Tessera на GitHub"),
+    ("Window", "Окно"),
+    ("Zoom in", "Увеличить"),
+    ("Zoom out", "Уменьшить"),
+    ("Hide", "Скрыть"),
+    ("Hide the others", "Скрыть остальные"),
+    ("Show all windows", "Показать все окна"),
+    ("About this PC", "Об этом компьютере"),
+    ("Lock", "Заблокировать"),
+    ("Restart or shut down…", "Перезагрузить или выключить…"),
+    ("Tessera settings", "Настройки Tessera"),
+    ("Windows settings", "Параметры Windows"),
+    ("A little", "Немного"),
+    ("Clearly", "Заметно"),
+    ("A lot", "Сильно"),
+    ("At the end of the dock", "В конце дока"),
+    ("Bars that move with the sound", "Столбики под звук"),
+    ("Black", "Чёрный"),
+    ("Cat", "Котик"),
+    ("Cat that walks on the dock", "Котик гуляет по доку"),
+    ("Color of the cover", "Цвет обложки"),
+    ("Downloads and Recycle Bin", "Загрузки и корзина"),
+    ("Filters by kind", "Фильтры по типу"),
+    ("Fur", "Шёрстка"),
+    ("Ginger", "Рыжий"),
+    ("Gray", "Серый"),
+    ("White", "Белый"),
+    (
+        "Icons grow under the pointer",
+        "Значки растут под указателем",
+    ),
+    (
+        "Icons jump while a program starts",
+        "Значки прыгают при запуске",
+    ),
+    (
+        "Lyrics (asked of lrclib.net)",
+        "Текст песни (с сайта lrclib.net)",
+    ),
+    ("Motion and folders", "Движение и папки"),
+    ("Notch", "Чёлка"),
+    ("Notch at the top of the display", "Чёлка вверху экрана"),
+    ("Nothing", "Ничего"),
+    ("Preview of what is chosen", "Просмотр выбранного"),
+    ("Search field", "Строка поиска"),
+    ("Search in the Start menu", "Поиск в меню «Пуск»"),
+    ("Stays where it is", "Сидит на месте"),
+    ("Tabs of the notch", "Вкладки чёлки"),
+    ("Every tab is switched off", "Все вкладки выключены"),
+    ("Time is up", "Время вышло"),
+    ("Pause", "Пауза"),
+    ("Resume", "Продолжить"),
+    ("Stop", "Стоп"),
+    ("Open the folder", "Открыть папку"),
+    ("Call", "Звонок"),
+    ("Clipboard", "Буфер обмена"),
+    ("Show the desktop", "Показать рабочий стол"),
+    ("Project to a second screen", "Вывести на второй экран"),
+    ("Screenshot", "Снимок экрана"),
 ];
 
 #[cfg(test)]
