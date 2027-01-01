@@ -1,0 +1,99 @@
+# Tessera theme «Adwaita»: The dark look of GNOME: neutral greys, round cards and a clear blue.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "adwaita"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/adwaita.jpg.
+
+name = "Adwaita"
+seed = "#3584e4"
+scheme = "dark"
+controls = "macos"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#28282c"
+surface_container_high = "#36363a"
+surface_container_highest = "#46464b"
+on_surface = "#ffffff"
+on_surface_variant = "#c0c0c4"
+outline = "#8b8b91"
+outline_variant = "#414146"
+primary = "#81b4f2"
+on_primary = "#062a55"
+secondary_container = "#26456c"
+tertiary = "#dc8add"
+error = "#ff938c"
+
+[shape]
+small = 9
+medium = 12
+large = 18
+
+[spacing]
+tiny = 4
+small = 8
+medium = 14
+
+[typography]
+label_size = 13
+icon_size = 16
+
+[motion.spatial]
+stiffness = 420
+damping_ratio = 1.0
+
+[motion.spatial_fast]
+stiffness = 900
+damping_ratio = 1.0
+
+[bar]
+pill_height = 28
+radius = 999
+color = "#000000"
+
+[dock]
+container_height = 80
+item_size = 64
+icon_size = 52
+indicator_height = 4
+indicator_width = 4
+indicator_active_width = 4
+
+[launcher]
+field_height = 40
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.adwaita]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "green", label = { en = "Green", ru = "Зелёный" }, overlay = { seed = "#3a944a" } },
+    { value = "orange", label = { en = "Orange", ru = "Оранжевый" }, overlay = { seed = "#ed5b00" } },
+    { value = "purple", label = { en = "Purple", ru = "Фиолетовый" }, overlay = { seed = "#9141ac" } },
+    { value = "slate", label = { en = "Slate", ru = "Сланец" }, overlay = { seed = "#6f8396" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]

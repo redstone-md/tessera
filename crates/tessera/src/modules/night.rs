@@ -779,7 +779,7 @@ impl Render for NightSlider {
             .gap(theme.spacing.small)
             .child(
                 div()
-                    .size(slider.handle_height)
+                    .size(slider.height())
                     .flex_none()
                     .flex()
                     .items_center()

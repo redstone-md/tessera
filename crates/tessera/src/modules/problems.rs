@@ -211,7 +211,7 @@ impl Render for List {
             .id("clear-problems")
             .px(theme.spacing.small + theme.spacing.tiny)
             .py(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .text_color(theme.colors.primary)
             .bg(state_layer(&theme, theme.colors.surface_container, state))
             .on_click(cx.listener(|_, _, _, _| report::clear()))

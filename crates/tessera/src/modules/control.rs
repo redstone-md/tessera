@@ -17,17 +17,20 @@ use gpui::{
 };
 
 use crate::config::WidgetSpec;
-use crate::glass;
+use crate::glass::Clear;
 use crate::i18n::Language;
 use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::modules::quick::tile_specs;
 use crate::theme::Theme;
-use crate::ui::{STRONG, arriving, one_line, outline_ring, tooltip};
+use crate::ui::{STRONG, arriving, one_line, tooltip};
 use grid::Span;
 
 /// The side of a cell, and the space between two.
 const CELL: f32 = 64.;
 const GAP: f32 = 12.;
+
+/// How far what a tile holds keeps from its round ends.
+const INSET: f32 = 16.;
 
 /// How many cells stand in a row.
 const COLUMNS: usize = 4;
@@ -110,7 +113,7 @@ impl ControlCenter {
     }
 }
 
-fn cell(index: usize, cell: &Cell, at: Span, theme: &Theme, language: Language) -> AnyElement {
+fn cell(index: usize, cell: &Cell, at: Span, clear: &Clear, language: Language) -> AnyElement {
     let radius = px(CELL / 2.);
     let frame = div()
         .id(("control", index))
@@ -120,17 +123,17 @@ fn cell(index: usize, cell: &Cell, at: Span, theme: &Theme, language: Language) 
         .w(px(length(cell.span.0)))
         .h(px(length(cell.span.1)))
         .rounded(radius);
-    let frame = glass::on_glass(frame, theme, radius);
+    let frame = clear.on(frame, radius);
     let frame = match &cell.name {
         Some(name) => frame.tooltip(tooltip(SharedString::from(language.said(name)))),
         None => frame,
     };
     let inside = div().absolute().top_0().left_0().size_full();
+    let inside = inside.text_color(clear.theme.colors.on_surface);
     let inside = match cell.fills {
         true => inside.child(cell.view.clone()),
         false => inside
-            .px(theme.spacing.medium)
-            .py(theme.spacing.small)
+            .px(px(INSET))
             .flex()
             .flex_col()
             .justify_center()
@@ -142,19 +145,20 @@ fn cell(index: usize, cell: &Cell, at: Span, theme: &Theme, language: Language) 
             .child(cell.view.clone()),
     };
     frame
-        .child(glass::scope(theme, inside))
-        .child(outline_ring(theme, radius))
+        .child(clear.scope(inside))
+        .child(clear.edge(radius))
         .into_any_element()
 }
 
 impl Render for ControlCenter {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
+        let clear = Clear::of(&theme, window, cx);
         let language = Language::of(cx);
         let spans: Vec<_> = self.cells.iter().map(|cell| cell.span).collect();
         let (places, rows) = grid::places(&spans, COLUMNS);
         let cells = { self.cells.iter().zip(places).enumerate() }.map(|(index, (shown, at))| {
-            let cell = cell(index, shown, at, &theme, language);
+            let cell = cell(index, shown, at, &clear, language);
             arriving(("cell-arrival", index), cell).after(index)
         });
         div()

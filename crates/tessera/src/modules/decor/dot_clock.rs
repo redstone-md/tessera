@@ -12,7 +12,7 @@ use gpui::{
 
 use crate::i18n::Language;
 use crate::module::WidgetContext;
-use crate::modules::clock::{capital, follow_minutes};
+use crate::modules::clock::{capital, follow_formats, format_of};
 use crate::theme::Theme;
 use crate::ui::dot_text;
 
@@ -31,10 +31,9 @@ pub(super) struct DotClock {
 
 impl DotClock {
     pub(super) fn of(context: &WidgetContext) -> Self {
-        let text = |key, usual: &str| context.text(key).unwrap_or(usual).to_owned();
         Self {
-            format: text("format", "%H:%M"),
-            date: text("date", "%A, %-d %B"),
+            format: format_of(context, "format", "%H:%M"),
+            date: format_of(context, "date", "%A, %-d %B"),
             height: context.number("height").unwrap_or(64.).clamp(14., 240.) as f32,
             on_wallpaper: context.flag("on_wallpaper") == Some(true),
         }
@@ -50,7 +49,7 @@ impl DotClock {
     }
 
     pub(super) fn follow(self, cx: &mut Context<Self>) -> Self {
-        follow_minutes(cx);
+        follow_formats(&[&self.format, &self.date], cx);
         self
     }
 }

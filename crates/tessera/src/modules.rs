@@ -4,6 +4,7 @@
 //! The modules the shell is assembled from.
 
 mod airplane;
+mod app_icons;
 mod bluetooth;
 mod brightness;
 mod calendar;
@@ -25,6 +26,7 @@ mod keyboard;
 mod label;
 mod launcher;
 mod look;
+pub mod mac_keys;
 mod marketplace;
 pub mod media;
 mod menu_bar;
@@ -48,6 +50,7 @@ pub mod sound;
 mod spacer;
 mod start;
 mod startup;
+mod status;
 pub mod system;
 mod tiling;
 pub mod timer;
@@ -107,6 +110,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(settings::SettingsModule),
         Box::new(start::StartModule),
         Box::new(startup::StartupModule),
+        Box::new(status::StatusModule),
         Box::new(sound::SoundModule),
         Box::new(spacer::SpacerModule),
         Box::new(brightness::BrightnessModule),
@@ -130,6 +134,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(wifi::WifiModule),
         Box::new(windows::WindowsModule),
         Box::new(windows_keys::WindowsKeysModule),
+        Box::new(mac_keys::MacKeysModule),
         Box::new(winx::WinxModule),
         Box::new(workspaces::WorkspacesModule),
         Box::new(overview::OverviewModule),

@@ -19,11 +19,18 @@ use gpui::{
 use crate::i18n::Language;
 use crate::platform::{FILES_APP, Shortcut, app_id_in};
 use crate::theme::Theme;
-use crate::ui::{InstantStates, chip, one_line};
+use crate::ui::{InstantStates, STRONG, chip, icon, one_line};
 
 /// How wide the rail of the categories is, and how high its rows are.
 pub const RAIL_WIDTH: Pixels = px(176.);
 const RAIL_ROW: Pixels = px(32.);
+
+/// The button in the corner of a launcher without tabs: its height, its
+/// arrows and their size.
+const CORNER_HEIGHT: Pixels = px(24.);
+const CORNER_ARROW: Pixels = px(10.);
+const ICON_ON: &str = "\u{e76c}";
+const ICON_BACK: &str = "\u{e76b}";
 
 /// What the launcher shows while nothing is typed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -202,6 +209,50 @@ pub fn render_tabs<V: 'static>(
         .flex()
         .gap(theme.spacing.small)
         .children(tabs)
+        .into_any_element()
+}
+
+/// What stands in the place of the tabs in a launcher as the Start menu of
+/// Windows 11 is: a button to every application from Home, and from there
+/// the name of the view with a button back.
+pub fn render_corner<V: 'static>(
+    shown: View,
+    theme: &Theme,
+    cx: &mut Context<V>,
+    choose: fn(&mut V, View, &mut Context<V>),
+) -> AnyElement {
+    let language = Language::of(cx);
+    let home = shown == View::Home;
+    let (before, text, after, to) = match home {
+        true => (None, View::All.label(), Some(ICON_ON), View::All),
+        false => (Some(ICON_BACK), "Back", None, View::Home),
+    };
+    let arrow = |glyph: &'static str| icon(theme, glyph).text_size(CORNER_ARROW);
+    let ground = theme.colors.surface_container_high;
+    let button = div()
+        .id("launcher-corner")
+        .flex_none()
+        .h(CORNER_HEIGHT)
+        .px(theme.spacing.small)
+        .flex()
+        .items_center()
+        .gap(theme.spacing.small)
+        .rounded(theme.shape.small)
+        .text_size(theme.typography.label_medium())
+        .bg(ground)
+        .instant_states(ground, theme.colors.on_surface)
+        .children(before.map(arrow))
+        .child(language.say(text))
+        .children(after.map(arrow))
+        .on_click(cx.listener(move |this, _, _, cx| choose(this, to, cx)));
+    let title = (!home).then(|| div().font_weight(STRONG).child(language.say(shown.label())));
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_between()
+        .children(title)
+        .child(button)
         .into_any_element()
 }
 

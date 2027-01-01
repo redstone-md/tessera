@@ -4,4 +4,4 @@
 name = "quick-settings"
 width = 412
 height = 720
-content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider"]
+content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider", "quick-footer"]

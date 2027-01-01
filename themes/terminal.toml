@@ -6,6 +6,7 @@
 name = "Terminal"
 seed = "#39ff6a"
 scheme = "dark"
+controls = "fluent"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]
@@ -43,6 +44,7 @@ damping_ratio = 1.0
 
 [bar]
 pill_height = 26
+radius = 0
 flat = true
 
 [dock]

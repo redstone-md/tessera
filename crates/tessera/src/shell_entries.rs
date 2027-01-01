@@ -22,7 +22,7 @@ use async_channel::Receiver;
 use gpui::{AnyWindowHandle, App, AsyncApp, Context, WeakEntity, Window};
 
 use crate::i18n::Language;
-use crate::menu::{MenuEntry, Menus};
+use crate::menu::MenuEntry;
 use crate::platform::{
     Intercept, MenuOutcome, NewTemplate, OpenWithHandler, SendToTarget, ShellMenu, ShellVerb,
     choose_app,
@@ -257,23 +257,6 @@ fn shown(verb: &ShellVerb, more: &[&str]) -> bool {
     }
 }
 
-/// An entry that opens the menu `entries` in place of the one it is in.
-pub fn submenu(
-    glyph: &'static str,
-    label: &str,
-    entries: Vec<MenuEntry>,
-    anchor: PopupAnchor,
-) -> MenuEntry {
-    MenuEntry::new(glyph, label.to_owned(), move |cx| {
-        let entries = entries.clone();
-        // The menu that holds the entry closes once the click is handled.
-        cx.spawn(async move |cx: &mut AsyncApp| {
-            cx.update(|cx| Menus::open(entries, anchor, cx)).ok();
-        })
-        .detach();
-    })
-}
-
 /// The entries the Shell gives a menu: New and Open with, which a menu
 /// may place among its own, and the rest, which go after them.
 pub struct ShellEntries {
@@ -293,7 +276,7 @@ impl ShellEntries {
 }
 
 /// A menu of files that is opened: what it is about, the window it was
-/// opened in, where, and the anchor of its submenus.
+/// opened in, where, and the anchor it opens at.
 pub struct MenuTarget<H: FileMenu> {
     pub host: WeakEntity<H>,
     pub window: AnyWindowHandle,
@@ -337,7 +320,7 @@ impl<H: FileMenu> MenuTarget<H> {
             })
             .collect();
         let new =
-            (!kinds.is_empty()).then(|| submenu(ICON_NEW, language.say("New"), kinds, self.anchor));
+            (!kinds.is_empty()).then(|| MenuEntry::submenu(ICON_NEW, language.say("New"), kinds));
         let open_with =
             (!choices.open_with.is_empty()).then(|| self.open_with(choices.open_with, language));
         if !choices.send_to.is_empty() {
@@ -350,7 +333,7 @@ impl<H: FileMenu> MenuTarget<H> {
                 })
                 .collect();
             let label = language.say("Send to");
-            rest.push(submenu(ICON_SEND_TO, label, targets, self.anchor));
+            rest.push(MenuEntry::submenu(ICON_SEND_TO, label, targets));
         }
         if let Some(menu) = choices.menu {
             rest.extend(self.verb_entries(menu.verbs(), &menu));
@@ -391,12 +374,7 @@ impl<H: FileMenu> MenuTarget<H> {
                 }
             },
         ));
-        submenu(
-            ICON_OPEN_WITH,
-            language.say("Open with"),
-            programs,
-            self.anchor,
-        )
+        MenuEntry::submenu(ICON_OPEN_WITH, language.say("Open with"), programs)
     }
 
     /// The entries of `verbs` of `menu` that Tessera's menu shows: an
@@ -407,7 +385,7 @@ impl<H: FileMenu> MenuTarget<H> {
             .map(|verb| {
                 if verb.submenu {
                     let children = self.verb_entries(&verb.children, menu);
-                    return submenu(ICON_VERB, &verb.label, children, self.anchor);
+                    return MenuEntry::submenu(ICON_VERB, verb.label.clone(), children);
                 }
                 let (menu, target, id) = (menu.clone(), self.clone(), verb.id);
                 MenuEntry::new(ICON_VERB, verb.label.clone(), move |cx| {

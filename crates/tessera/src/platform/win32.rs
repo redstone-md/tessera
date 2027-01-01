@@ -76,6 +76,7 @@ mod radios;
 mod registry;
 mod renaming;
 mod run_history;
+mod screen;
 mod screenshot;
 mod secrets;
 mod send_to;
@@ -225,6 +226,7 @@ pub use quick_access::{QuickAccess, ShellPlace, onedrive, recent_files, wsl_dist
 pub use radios::{RadioId, RadioInfo, RadioType, Radios, airplane_mode};
 pub use renaming::rename_new;
 pub use run_history::RunHistory;
+pub use screen::copy_screen;
 pub use screenshot::save_screenshot;
 pub use secrets::Secret;
 pub use send_to::SendToTarget;

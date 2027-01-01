@@ -46,6 +46,7 @@ const fn control(key: u8) -> Chord {
         control: true,
         shift: false,
         alt: false,
+        windows: false,
         key: key as u16,
     }
 }
@@ -55,6 +56,7 @@ const fn alone(key: u16) -> Chord {
         control: false,
         shift: false,
         alt: false,
+        windows: false,
         key,
     }
 }

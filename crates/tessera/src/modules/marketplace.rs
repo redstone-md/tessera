@@ -862,7 +862,7 @@ impl Marketplace {
                 .flex_none()
                 .px(theme.spacing.small + theme.spacing.tiny)
                 .py(theme.spacing.tiny)
-                .rounded(theme.shape.full)
+                .rounded(theme.control_radius())
                 .text_color(match chosen {
                     true => theme.colors.primary,
                     false => theme.colors.on_surface_variant,
@@ -904,7 +904,7 @@ fn pill(
         .flex_none()
         .px(theme.spacing.small + theme.spacing.tiny)
         .py(theme.spacing.tiny)
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .text_color(theme.colors.primary)
         .bg(state_layer(theme, base, state))
         .child(Language::of(cx).say(label))

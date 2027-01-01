@@ -6,6 +6,7 @@
 
 use super::updates;
 use crate::extension::registry::Kind as OfferKind;
+use crate::modules::app_icons;
 
 /// What a page is put together of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +18,7 @@ pub(super) enum Piece {
     Scenes,
     Themes,
     IconPacks,
+    AppIcons,
     /// The marketplace, showing these kinds.
     Market(&'static [OfferKind]),
     Desks,
@@ -66,6 +68,7 @@ pub(super) static LOOK: Part = Part {
         topic("Ready-made desktops", "\u{e7f4}", &[Piece::Scenes]),
         topic("Theme", "\u{e771}", &[Piece::Themes]),
         topic("Icon packs", "\u{ecaa}", &[Piece::IconPacks]),
+        topic(app_icons::PAGE, "\u{e70f}", &[Piece::AppIcons]),
         topic(
             "Marketplace",
             "\u{e719}",
@@ -76,7 +79,7 @@ pub(super) static LOOK: Part = Part {
             ])],
         ),
     ],
-    below: &[Piece::Card("Contrast")],
+    below: &[Piece::Card("Controls"), Piece::Card("Contrast")],
 };
 
 pub(super) static DESKTOP: Part = Part {
@@ -186,6 +189,8 @@ pub(super) static WINDOWS: Part = Part {
         ),
         topic("Workspaces", "\u{e737}", &[Piece::Card("Workspaces")]),
         topic("Keys", "\u{e765}", &[Piece::Keys]),
+        topic("Keys of a Mac", "\u{e144}", &[Piece::Card("Keys of a Mac")]),
+        topic("Hot corners", "\u{e744}", &[Piece::Card("Hot corners")]),
     ],
     below: &[],
 };

@@ -15,7 +15,7 @@ use gpui::App;
 
 use crate::actions::{Action, Actions};
 use crate::i18n::Language;
-use crate::menu::{MenuEntry, Menus};
+use crate::menu::{MenuEntry, Menus, grouped};
 use crate::platform::{AppWindow, AppWindowId, Display, Launch};
 use crate::rules::write_rule_for;
 use crate::shell::Shell;
@@ -83,13 +83,13 @@ pub fn open(id: AppWindowId, cx: &mut App) {
         return;
     };
     let say = |text: &'static str| Language::of(cx).say(text);
-    let mut entries = Vec::new();
+    let mut stack = Vec::new();
     let above = id.is_topmost();
     let (glyph, label) = match above {
         false => (ICON_ABOVE, say("Keep above other windows")),
         true => (ICON_NOT_ABOVE, say("Stop keeping above other windows")),
     };
-    entries.push(MenuEntry::new(glyph, label, move |_| {
+    stack.push(MenuEntry::new(glyph, label, move |_| {
         id.set_topmost(!above);
     }));
     let below = id.is_kept_below();
@@ -97,31 +97,34 @@ pub fn open(id: AppWindowId, cx: &mut App) {
         false => (ICON_BELOW, say("Keep below other windows")),
         true => (ICON_NOT_BELOW, say("Stop keeping below other windows")),
     };
-    entries.push(MenuEntry::new(glyph, label, move |_| id.keep_below(!below)));
+    stack.push(MenuEntry::new(glyph, label, move |_| id.keep_below(!below)));
     let current = nearest_opacity(id.opacity());
-    for opacity in OPACITIES.into_iter().filter(|&opacity| opacity != current) {
-        let label = format!("{} {opacity} %", say("Window opacity"));
-        entries.push(MenuEntry::new(ICON_OPACITY, label, move |_| {
+    let opacities = OPACITIES.map(|opacity| {
+        let set = move |_: &mut App| {
             id.set_opacity(opacity as f32 / 100.);
-        }));
-    }
-    entries.extend(workspace_entries(id, cx));
+        };
+        MenuEntry::new("", format!("{opacity} %"), set).checked(opacity == current)
+    });
+    let label = say("Window opacity");
+    stack.push(MenuEntry::submenu(ICON_OPACITY, label, opacities.into()));
+    let mut place = workspace_entries(id, cx);
     if Display::all().len() > 1 {
         let label = say("Move to the next display");
-        entries.push(MenuEntry::new(ICON_DISPLAY, label, move |cx| {
+        place.push(MenuEntry::new(ICON_DISPLAY, label, move |cx| {
             Snapper::move_to_display(id, false, cx);
         }));
     }
     let snap = |glyph, label, arg: &'static str| {
         MenuEntry::new(glyph, label, move |cx| Snapper::snap_window(id, arg, cx))
     };
-    entries.push(snap(ICON_LEFT, say("Snap to the left half"), "left-half"));
-    entries.push(snap(
+    let mut shape = Vec::new();
+    shape.push(snap(ICON_LEFT, say("Snap to the left half"), "left-half"));
+    shape.push(snap(
         ICON_RIGHT,
         say("Snap to the right half"),
         "right-half",
     ));
-    entries.push(match id.is_maximized() {
+    shape.push(match id.is_maximized() {
         true => snap(
             ICON_RESTORE,
             say("Restore the size of the window"),
@@ -129,29 +132,31 @@ pub fn open(id: AppWindowId, cx: &mut App) {
         ),
         false => snap(ICON_MAXIMIZE, say("Maximize the window"), "maximize"),
     });
-    entries.extend(shape_entries(id, display, cx));
-    entries.push(MenuEntry::new(
+    shape.extend(shape_entries(id, display, cx));
+    let mut end = Vec::new();
+    end.push(MenuEntry::new(
         ICON_MINIMIZE,
         say("Minimize the window"),
         move |_| {
             id.minimize();
         },
     ));
-    entries.push(MenuEntry::new(
+    end.push(MenuEntry::new(
         ICON_CLOSE,
         say("Close the window"),
         move |_| {
             id.close();
         },
     ));
-    entries.push(MenuEntry::new(ICON_KILL, say("Kill process"), move |cx| {
+    end.push(MenuEntry::new(ICON_KILL, say("Kill process"), move |cx| {
         // The menu closes first, so that the question takes the keyboard.
         cx.defer(move |cx| ask_to_kill(id, cx));
     }));
     let label = say("Create a rule for this window");
-    entries.push(MenuEntry::new(ICON_RULE, label, move |cx| {
+    let rule = vec![MenuEntry::new(ICON_RULE, label, move |cx| {
         create_rule(id, cx)
-    }));
+    })];
+    let entries = grouped([stack, place, shape, rule, end]);
     let point = match id.frame() {
         Some(frame) => (
             (frame.left + frame.right) / 2,
@@ -206,8 +211,8 @@ fn shape_entries(id: AppWindowId, display: Display, cx: &App) -> Vec<MenuEntry> 
 }
 
 /// An entry that shows the window `id` on all workspaces of Tessera's own
-/// or no longer, and one for each workspace other than its own, which
-/// sends it there; none where the workspaces are
+/// or no longer, and one that lists the workspaces, each of which takes
+/// it; none where the workspaces are
 /// the virtual desktops of Windows, which take no window of another
 /// program.
 fn workspace_entries(id: AppWindowId, cx: &App) -> Vec<MenuEntry> {
@@ -234,14 +239,14 @@ fn workspace_entries(id: AppWindowId, cx: &App) -> Vec<MenuEntry> {
         .position(|row| row.iter().any(|resident| resident.id == id));
     let say = language.say("Move to workspace");
     let moves = (0..rows.len())
-        .filter(|&index| Some(index) != home)
         .map(|index| {
-            let label = format!("{say} {}", Workspaces::label(index, cx));
-            MenuEntry::new(ICON_WORKSPACE, label, move |cx| {
+            MenuEntry::new("", Workspaces::label(index, cx), move |cx| {
                 Workspaces::move_window(id, index, cx);
             })
-        });
-    std::iter::once(everywhere).chain(moves).collect()
+            .checked(Some(index) == home)
+        })
+        .collect();
+    vec![everywhere, MenuEntry::submenu(ICON_WORKSPACE, say, moves)]
 }
 
 /// Writes a rule for windows like `id` and opens the configuration file

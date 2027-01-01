@@ -1,0 +1,328 @@
+# SPDX-License-Identifier: GPL-3.0-only AND MIT
+# Copyright (C) 2026 Tessera contributors.
+#
+# Written by registry/icons/packs.py. The symbols are those of Phosphor
+# Icons, under this license:
+#
+# MIT License
+#
+# Copyright (c) 2023 Phosphor Icons
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+id = "stamp"
+name = "Stamp"
+author = "Tessera contributors, Phosphor Icons"
+version = "1.0.0"
+description = "Solid plates with the symbols cut out, in the color of the theme."
+
+[apps]
+"msedge.exe" = { icon = "apps/browser.svg", monochrome = true }
+"chrome.exe" = { icon = "apps/browser.svg", monochrome = true }
+"chromium.exe" = { icon = "apps/browser.svg", monochrome = true }
+"brave.exe" = { icon = "apps/browser.svg", monochrome = true }
+"opera.exe" = { icon = "apps/browser.svg", monochrome = true }
+"vivaldi.exe" = { icon = "apps/browser.svg", monochrome = true }
+"firefox.exe" = { icon = "apps/fox-browser.svg", monochrome = true }
+"librewolf.exe" = { icon = "apps/fox-browser.svg", monochrome = true }
+"zen.exe" = { icon = "apps/fox-browser.svg", monochrome = true }
+"waterfox.exe" = { icon = "apps/fox-browser.svg", monochrome = true }
+"explorer.exe" = { icon = "apps/files.svg", monochrome = true }
+"Tessera Files" = { icon = "apps/files.svg", monochrome = true }
+"totalcmd64.exe" = { icon = "apps/files.svg", monochrome = true }
+"doublecmd.exe" = { icon = "apps/files.svg", monochrome = true }
+"files.exe" = { icon = "apps/files.svg", monochrome = true }
+"cmd.exe" = { icon = "apps/terminal.svg", monochrome = true }
+"powershell.exe" = { icon = "apps/terminal.svg", monochrome = true }
+"pwsh.exe" = { icon = "apps/terminal.svg", monochrome = true }
+"windowsterminal.exe" = { icon = "apps/terminal.svg", monochrome = true }
+"wezterm-gui.exe" = { icon = "apps/terminal.svg", monochrome = true }
+"alacritty.exe" = { icon = "apps/terminal.svg", monochrome = true }
+"Microsoft.WindowsTerminal_8wekyb3d8bbwe!App" = { icon = "apps/terminal.svg", monochrome = true }
+"code.exe" = { icon = "apps/code.svg", monochrome = true }
+"vscodium.exe" = { icon = "apps/code.svg", monochrome = true }
+"cursor.exe" = { icon = "apps/code.svg", monochrome = true }
+"zed.exe" = { icon = "apps/code.svg", monochrome = true }
+"sublime_text.exe" = { icon = "apps/code.svg", monochrome = true }
+"Visual Studio Code" = { icon = "apps/code.svg", monochrome = true }
+"devenv.exe" = { icon = "apps/studio.svg", monochrome = true }
+"idea64.exe" = { icon = "apps/studio.svg", monochrome = true }
+"pycharm64.exe" = { icon = "apps/studio.svg", monochrome = true }
+"webstorm64.exe" = { icon = "apps/studio.svg", monochrome = true }
+"rider64.exe" = { icon = "apps/studio.svg", monochrome = true }
+"clion64.exe" = { icon = "apps/studio.svg", monochrome = true }
+"rustrover64.exe" = { icon = "apps/studio.svg", monochrome = true }
+"studio64.exe" = { icon = "apps/studio.svg", monochrome = true }
+"notepad.exe" = { icon = "apps/notes.svg", monochrome = true }
+"notepad++.exe" = { icon = "apps/notes.svg", monochrome = true }
+"obsidian.exe" = { icon = "apps/notes.svg", monochrome = true }
+"notion.exe" = { icon = "apps/notes.svg", monochrome = true }
+"onenote.exe" = { icon = "apps/notes.svg", monochrome = true }
+"Microsoft.WindowsNotepad_8wekyb3d8bbwe!App" = { icon = "apps/notes.svg", monochrome = true }
+"Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe!App" = { icon = "apps/notes.svg", monochrome = true }
+"calc.exe" = { icon = "apps/calculator.svg", monochrome = true }
+"calculatorapp.exe" = { icon = "apps/calculator.svg", monochrome = true }
+"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App" = { icon = "apps/calculator.svg", monochrome = true }
+"systemsettings.exe" = { icon = "apps/settings.svg", monochrome = true }
+"control.exe" = { icon = "apps/settings.svg", monochrome = true }
+"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel" = { icon = "apps/settings.svg", monochrome = true }
+"outlook.exe" = { icon = "apps/mail.svg", monochrome = true }
+"olk.exe" = { icon = "apps/mail.svg", monochrome = true }
+"thunderbird.exe" = { icon = "apps/mail.svg", monochrome = true }
+"Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows" = { icon = "apps/mail.svg", monochrome = true }
+"discord.exe" = { icon = "apps/chat.svg", monochrome = true }
+"slack.exe" = { icon = "apps/chat.svg", monochrome = true }
+"ms-teams.exe" = { icon = "apps/chat.svg", monochrome = true }
+"element.exe" = { icon = "apps/chat.svg", monochrome = true }
+"MSTeams_8wekyb3d8bbwe!MSTeams" = { icon = "apps/chat.svg", monochrome = true }
+"telegram.exe" = { icon = "apps/messenger.svg", monochrome = true }
+"ayugram.exe" = { icon = "apps/messenger.svg", monochrome = true }
+"signal.exe" = { icon = "apps/messenger.svg", monochrome = true }
+"viber.exe" = { icon = "apps/messenger.svg", monochrome = true }
+"whatsapp.exe" = { icon = "apps/phone-chat.svg", monochrome = true }
+"5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App" = { icon = "apps/phone-chat.svg", monochrome = true }
+"zoom.exe" = { icon = "apps/meeting.svg", monochrome = true }
+"webex.exe" = { icon = "apps/meeting.svg", monochrome = true }
+"skype.exe" = { icon = "apps/meeting.svg", monochrome = true }
+"spotify.exe" = { icon = "apps/music.svg", monochrome = true }
+"foobar2000.exe" = { icon = "apps/music.svg", monochrome = true }
+"aimp.exe" = { icon = "apps/music.svg", monochrome = true }
+"itunes.exe" = { icon = "apps/music.svg", monochrome = true }
+"musicbee.exe" = { icon = "apps/music.svg", monochrome = true }
+"SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify" = { icon = "apps/music.svg", monochrome = true }
+"vlc.exe" = { icon = "apps/player.svg", monochrome = true }
+"mpv.exe" = { icon = "apps/player.svg", monochrome = true }
+"mpc-hc64.exe" = { icon = "apps/player.svg", monochrome = true }
+"mpc-be64.exe" = { icon = "apps/player.svg", monochrome = true }
+"potplayermini64.exe" = { icon = "apps/player.svg", monochrome = true }
+"Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic" = { icon = "apps/player.svg", monochrome = true }
+"photos.exe" = { icon = "apps/photos.svg", monochrome = true }
+"irfanview.exe" = { icon = "apps/photos.svg", monochrome = true }
+"i_view64.exe" = { icon = "apps/photos.svg", monochrome = true }
+"imageglass.exe" = { icon = "apps/photos.svg", monochrome = true }
+"Microsoft.Windows.Photos_8wekyb3d8bbwe!App" = { icon = "apps/photos.svg", monochrome = true }
+"windowscamera.exe" = { icon = "apps/camera.svg", monochrome = true }
+"Microsoft.WindowsCamera_8wekyb3d8bbwe!App" = { icon = "apps/camera.svg", monochrome = true }
+"mspaint.exe" = { icon = "apps/paint.svg", monochrome = true }
+"krita.exe" = { icon = "apps/paint.svg", monochrome = true }
+"paintdotnet.exe" = { icon = "apps/paint.svg", monochrome = true }
+"Microsoft.Paint_8wekyb3d8bbwe!App" = { icon = "apps/paint.svg", monochrome = true }
+"photoshop.exe" = { icon = "apps/image-editor.svg", monochrome = true }
+"gimp.exe" = { icon = "apps/image-editor.svg", monochrome = true }
+"gimp-3.exe" = { icon = "apps/image-editor.svg", monochrome = true }
+"affinity.exe" = { icon = "apps/image-editor.svg", monochrome = true }
+"photo.exe" = { icon = "apps/image-editor.svg", monochrome = true }
+"illustrator.exe" = { icon = "apps/drawing.svg", monochrome = true }
+"inkscape.exe" = { icon = "apps/drawing.svg", monochrome = true }
+"figma.exe" = { icon = "apps/drawing.svg", monochrome = true }
+"designer.exe" = { icon = "apps/drawing.svg", monochrome = true }
+"blender.exe" = { icon = "apps/modeling.svg", monochrome = true }
+"blender-launcher.exe" = { icon = "apps/modeling.svg", monochrome = true }
+"3dsmax.exe" = { icon = "apps/modeling.svg", monochrome = true }
+"maya.exe" = { icon = "apps/modeling.svg", monochrome = true }
+"cinema 4d.exe" = { icon = "apps/modeling.svg", monochrome = true }
+"resolve.exe" = { icon = "apps/film.svg", monochrome = true }
+"adobe premiere pro.exe" = { icon = "apps/film.svg", monochrome = true }
+"capcut.exe" = { icon = "apps/film.svg", monochrome = true }
+"afterfx.exe" = { icon = "apps/film.svg", monochrome = true }
+"kdenlive.exe" = { icon = "apps/film.svg", monochrome = true }
+"obs64.exe" = { icon = "apps/broadcast.svg", monochrome = true }
+"streamlabs obs.exe" = { icon = "apps/broadcast.svg", monochrome = true }
+"audacity.exe" = { icon = "apps/audio-editor.svg", monochrome = true }
+"reaper.exe" = { icon = "apps/audio-editor.svg", monochrome = true }
+"fl64.exe" = { icon = "apps/audio-editor.svg", monochrome = true }
+"ableton live 12 suite.exe" = { icon = "apps/audio-editor.svg", monochrome = true }
+"soundrecorder.exe" = { icon = "apps/recorder.svg", monochrome = true }
+"Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe!App" = { icon = "apps/recorder.svg", monochrome = true }
+"hxcalendarappimm.exe" = { icon = "apps/calendar.svg", monochrome = true }
+"time.exe" = { icon = "apps/clock.svg", monochrome = true }
+"Microsoft.WindowsAlarms_8wekyb3d8bbwe!App" = { icon = "apps/clock.svg", monochrome = true }
+"Microsoft.BingWeather_8wekyb3d8bbwe!App" = { icon = "apps/weather.svg", monochrome = true }
+"maps.exe" = { icon = "apps/maps.svg", monochrome = true }
+"Microsoft.WindowsMaps_8wekyb3d8bbwe!App" = { icon = "apps/maps.svg", monochrome = true }
+"winword.exe" = { icon = "apps/writer.svg", monochrome = true }
+"swriter.exe" = { icon = "apps/writer.svg", monochrome = true }
+"wordpad.exe" = { icon = "apps/writer.svg", monochrome = true }
+"excel.exe" = { icon = "apps/sheets.svg", monochrome = true }
+"scalc.exe" = { icon = "apps/sheets.svg", monochrome = true }
+"powerpnt.exe" = { icon = "apps/slides.svg", monochrome = true }
+"simpress.exe" = { icon = "apps/slides.svg", monochrome = true }
+"dbeaver.exe" = { icon = "apps/database.svg", monochrome = true }
+"datagrip64.exe" = { icon = "apps/database.svg", monochrome = true }
+"pgadmin4.exe" = { icon = "apps/database.svg", monochrome = true }
+"ssms.exe" = { icon = "apps/database.svg", monochrome = true }
+"heidisql.exe" = { icon = "apps/database.svg", monochrome = true }
+"acrobat.exe" = { icon = "apps/reader.svg", monochrome = true }
+"acrord32.exe" = { icon = "apps/reader.svg", monochrome = true }
+"sumatrapdf.exe" = { icon = "apps/reader.svg", monochrome = true }
+"foxitpdfreader.exe" = { icon = "apps/reader.svg", monochrome = true }
+"calibre.exe" = { icon = "apps/reader.svg", monochrome = true }
+"steam.exe" = { icon = "apps/games.svg", monochrome = true }
+"epicgameslauncher.exe" = { icon = "apps/games.svg", monochrome = true }
+"galaxyclient.exe" = { icon = "apps/games.svg", monochrome = true }
+"xboxpcapp.exe" = { icon = "apps/games.svg", monochrome = true }
+"battle.net.exe" = { icon = "apps/games.svg", monochrome = true }
+"Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App" = { icon = "apps/games.svg", monochrome = true }
+"minecraftlauncher.exe" = { icon = "apps/blocks.svg", monochrome = true }
+"prismlauncher.exe" = { icon = "apps/blocks.svg", monochrome = true }
+"minecraft.exe" = { icon = "apps/blocks.svg", monochrome = true }
+"winstore.app.exe" = { icon = "apps/store.svg", monochrome = true }
+"Microsoft.WindowsStore_8wekyb3d8bbwe!App" = { icon = "apps/store.svg", monochrome = true }
+"qbittorrent.exe" = { icon = "apps/downloads.svg", monochrome = true }
+"transmission-qt.exe" = { icon = "apps/downloads.svg", monochrome = true }
+"utorrent.exe" = { icon = "apps/downloads.svg", monochrome = true }
+"fdm.exe" = { icon = "apps/downloads.svg", monochrome = true }
+"7zfm.exe" = { icon = "apps/archive.svg", monochrome = true }
+"winrar.exe" = { icon = "apps/archive.svg", monochrome = true }
+"nanazipg.exe" = { icon = "apps/archive.svg", monochrome = true }
+"peazip.exe" = { icon = "apps/archive.svg", monochrome = true }
+"onedrive.exe" = { icon = "apps/cloud.svg", monochrome = true }
+"dropbox.exe" = { icon = "apps/cloud.svg", monochrome = true }
+"googledrivefs.exe" = { icon = "apps/cloud.svg", monochrome = true }
+"nextcloud.exe" = { icon = "apps/cloud.svg", monochrome = true }
+"securityhealthsystray.exe" = { icon = "apps/security.svg", monochrome = true }
+"Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI" = { icon = "apps/security.svg", monochrome = true }
+"1password.exe" = { icon = "apps/passwords.svg", monochrome = true }
+"bitwarden.exe" = { icon = "apps/passwords.svg", monochrome = true }
+"keepassxc.exe" = { icon = "apps/passwords.svg", monochrome = true }
+"keepass.exe" = { icon = "apps/passwords.svg", monochrome = true }
+"taskmgr.exe" = { icon = "apps/monitor.svg", monochrome = true }
+"procexp64.exe" = { icon = "apps/monitor.svg", monochrome = true }
+"hwinfo64.exe" = { icon = "apps/monitor.svg", monochrome = true }
+"msiafterburner.exe" = { icon = "apps/monitor.svg", monochrome = true }
+"regedit.exe" = { icon = "apps/registry.svg", monochrome = true }
+"services.exe" = { icon = "apps/registry.svg", monochrome = true }
+"mmc.exe" = { icon = "apps/registry.svg", monochrome = true }
+"githubdesktop.exe" = { icon = "apps/git.svg", monochrome = true }
+"gitkraken.exe" = { icon = "apps/git.svg", monochrome = true }
+"fork.exe" = { icon = "apps/git.svg", monochrome = true }
+"sourcetree.exe" = { icon = "apps/git.svg", monochrome = true }
+"docker desktop.exe" = { icon = "apps/containers.svg", monochrome = true }
+"podman desktop.exe" = { icon = "apps/containers.svg", monochrome = true }
+"virtualbox.exe" = { icon = "apps/machines.svg", monochrome = true }
+"vmware.exe" = { icon = "apps/machines.svg", monochrome = true }
+"vmconnect.exe" = { icon = "apps/machines.svg", monochrome = true }
+"mstsc.exe" = { icon = "apps/machines.svg", monochrome = true }
+"snippingtool.exe" = { icon = "apps/snip.svg", monochrome = true }
+"sharex.exe" = { icon = "apps/snip.svg", monochrome = true }
+"flameshot.exe" = { icon = "apps/snip.svg", monochrome = true }
+"Microsoft.ScreenSketch_8wekyb3d8bbwe!App" = { icon = "apps/snip.svg", monochrome = true }
+"deepl.exe" = { icon = "apps/translate.svg", monochrome = true }
+"claude.exe" = { icon = "apps/assistant.svg", monochrome = true }
+"chatgpt.exe" = { icon = "apps/assistant.svg", monochrome = true }
+"copilot.exe" = { icon = "apps/assistant.svg", monochrome = true }
+"todo.exe" = { icon = "apps/tasks.svg", monochrome = true }
+"todoist.exe" = { icon = "apps/tasks.svg", monochrome = true }
+"ticktick.exe" = { icon = "apps/tasks.svg", monochrome = true }
+"Microsoft.Todos_8wekyb3d8bbwe!App" = { icon = "apps/tasks.svg", monochrome = true }
+
+[files]
+folder = { icon = "files/folder.svg", monochrome = true }
+drive = { icon = "files/drive.svg", monochrome = true }
+recycle-bin-empty = { icon = "files/recycle-bin-empty.svg", monochrome = true }
+recycle-bin-full = { icon = "files/recycle-bin-full.svg", monochrome = true }
+txt = { icon = "files/text.svg", monochrome = true }
+log = { icon = "files/text.svg", monochrome = true }
+ini = { icon = "files/text.svg", monochrome = true }
+cfg = { icon = "files/text.svg", monochrome = true }
+conf = { icon = "files/text.svg", monochrome = true }
+md = { icon = "files/markdown.svg", monochrome = true }
+rst = { icon = "files/markdown.svg", monochrome = true }
+rs = { icon = "files/code.svg", monochrome = true }
+py = { icon = "files/code.svg", monochrome = true }
+js = { icon = "files/code.svg", monochrome = true }
+ts = { icon = "files/code.svg", monochrome = true }
+tsx = { icon = "files/code.svg", monochrome = true }
+jsx = { icon = "files/code.svg", monochrome = true }
+c = { icon = "files/code.svg", monochrome = true }
+cpp = { icon = "files/code.svg", monochrome = true }
+h = { icon = "files/code.svg", monochrome = true }
+cs = { icon = "files/code.svg", monochrome = true }
+go = { icon = "files/code.svg", monochrome = true }
+java = { icon = "files/code.svg", monochrome = true }
+kt = { icon = "files/code.svg", monochrome = true }
+php = { icon = "files/code.svg", monochrome = true }
+rb = { icon = "files/code.svg", monochrome = true }
+lua = { icon = "files/code.svg", monochrome = true }
+sh = { icon = "files/code.svg", monochrome = true }
+ps1 = { icon = "files/code.svg", monochrome = true }
+bat = { icon = "files/code.svg", monochrome = true }
+html = { icon = "files/code.svg", monochrome = true }
+css = { icon = "files/code.svg", monochrome = true }
+json = { icon = "files/code.svg", monochrome = true }
+toml = { icon = "files/code.svg", monochrome = true }
+yaml = { icon = "files/code.svg", monochrome = true }
+yml = { icon = "files/code.svg", monochrome = true }
+xml = { icon = "files/code.svg", monochrome = true }
+sql = { icon = "files/code.svg", monochrome = true }
+doc = { icon = "files/document.svg", monochrome = true }
+docx = { icon = "files/document.svg", monochrome = true }
+odt = { icon = "files/document.svg", monochrome = true }
+rtf = { icon = "files/document.svg", monochrome = true }
+xls = { icon = "files/sheet.svg", monochrome = true }
+xlsx = { icon = "files/sheet.svg", monochrome = true }
+ods = { icon = "files/sheet.svg", monochrome = true }
+csv = { icon = "files/sheet.svg", monochrome = true }
+ppt = { icon = "files/slides.svg", monochrome = true }
+pptx = { icon = "files/slides.svg", monochrome = true }
+odp = { icon = "files/slides.svg", monochrome = true }
+pdf = { icon = "files/pdf.svg", monochrome = true }
+epub = { icon = "files/pdf.svg", monochrome = true }
+djvu = { icon = "files/pdf.svg", monochrome = true }
+png = { icon = "files/picture.svg", monochrome = true }
+jpg = { icon = "files/picture.svg", monochrome = true }
+jpeg = { icon = "files/picture.svg", monochrome = true }
+gif = { icon = "files/picture.svg", monochrome = true }
+webp = { icon = "files/picture.svg", monochrome = true }
+svg = { icon = "files/picture.svg", monochrome = true }
+bmp = { icon = "files/picture.svg", monochrome = true }
+ico = { icon = "files/picture.svg", monochrome = true }
+avif = { icon = "files/picture.svg", monochrome = true }
+heic = { icon = "files/picture.svg", monochrome = true }
+tiff = { icon = "files/picture.svg", monochrome = true }
+psd = { icon = "files/picture.svg", monochrome = true }
+mp3 = { icon = "files/music.svg", monochrome = true }
+flac = { icon = "files/music.svg", monochrome = true }
+wav = { icon = "files/music.svg", monochrome = true }
+ogg = { icon = "files/music.svg", monochrome = true }
+m4a = { icon = "files/music.svg", monochrome = true }
+opus = { icon = "files/music.svg", monochrome = true }
+aac = { icon = "files/music.svg", monochrome = true }
+mp4 = { icon = "files/video.svg", monochrome = true }
+mkv = { icon = "files/video.svg", monochrome = true }
+avi = { icon = "files/video.svg", monochrome = true }
+mov = { icon = "files/video.svg", monochrome = true }
+webm = { icon = "files/video.svg", monochrome = true }
+wmv = { icon = "files/video.svg", monochrome = true }
+zip = { icon = "files/archive.svg", monochrome = true }
+7z = { icon = "files/archive.svg", monochrome = true }
+rar = { icon = "files/archive.svg", monochrome = true }
+tar = { icon = "files/archive.svg", monochrome = true }
+gz = { icon = "files/archive.svg", monochrome = true }
+xz = { icon = "files/archive.svg", monochrome = true }
+zst = { icon = "files/archive.svg", monochrome = true }
+iso = { icon = "files/disk.svg", monochrome = true }
+img = { icon = "files/disk.svg", monochrome = true }
+vhdx = { icon = "files/disk.svg", monochrome = true }
+ttf = { icon = "files/font.svg", monochrome = true }
+otf = { icon = "files/font.svg", monochrome = true }
+woff = { icon = "files/font.svg", monochrome = true }
+woff2 = { icon = "files/font.svg", monochrome = true }
+msi = { icon = "files/setup.svg", monochrome = true }
+msix = { icon = "files/setup.svg", monochrome = true }
+appx = { icon = "files/setup.svg", monochrome = true }

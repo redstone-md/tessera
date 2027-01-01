@@ -407,6 +407,10 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Banners", "Баннеры"),
     ("Do not disturb", "Не беспокоить"),
     ("Seconds shown", "Секунд на экране"),
+    (
+        "Keep the history on this computer",
+        "Хранить историю на компьютере",
+    ),
     ("Volume flyout", "Индикатор громкости"),
     ("Privacy", "Приватность"),
     ("Network speed", "Скорость сети"),
@@ -649,6 +653,9 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Memory", "Память"),
     ("Battery", "Батарея"),
     ("Style", "Вид"),
+    ("Controls", "Элементы управления"),
+    ("As the theme", "Как в теме"),
+    ("Show less", "Свернуть"),
     ("Wave", "Волна"),
     ("Text", "Текст"),
     ("Shows", "Показывает"),
@@ -719,6 +726,15 @@ const RUSSIAN: &[(&str, &str)] = &[
     // Settings: what is said beside the choices.
     ("Off", "Выкл."),
     ("Keys", "Клавиши"),
+    ("Task View", "Обзор задач"),
+    ("Windows of the program", "Окна программы"),
+    ("Quick settings", "Быстрые настройки"),
+    ("Hot corners", "Активные углы"),
+    ("Keys of a Mac", "Клавиши как на Mac"),
+    (
+        "Alt does what Command does on a Mac",
+        "Alt работает как Command на Mac",
+    ),
     (
         "Key combinations Tessera answers wherever they are pressed.",
         "Сочетания клавиш, на которые Tessera отвечает, где бы их ни нажали.",
@@ -1567,6 +1583,15 @@ const RUSSIAN: &[(&str, &str)] = &[
         "Разрешить, установить и добавить в док",
     ),
     ("Icon packs", "Наборы значков"),
+    ("Application icons", "Значки приложений"),
+    ("Find an application", "Найти приложение"),
+    ("Choose an icon", "Выбрать значок"),
+    ("Its own icon", "Вернуть свой значок"),
+    ("Show more", "Показать ещё"),
+    (
+        "The picture could not be used. It can be a PNG, JPEG or ICO file.",
+        "Картинка не подошла. Нужен файл PNG, JPEG или ICO.",
+    ),
     ("Wallpapers", "Обои"),
     ("Tiling layouts", "Раскладки тайлинга"),
     (
@@ -1701,6 +1726,8 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("New window", "Новое окно"),
     ("Unpin", "Открепить"),
     ("Pin to the dock", "Закрепить на доке"),
+    ("Keep in the Dock", "Оставить в Dock"),
+    ("Options", "Параметры"),
     ("Close window", "Закрыть окно"),
     ("Close all windows", "Закрыть все окна"),
     ("Window menu", "Меню окна"),
@@ -1904,6 +1931,9 @@ const RUSSIAN: &[(&str, &str)] = &[
     // files-previews: thumbnails, the preview and details panes, columns of
     // the Shell, cloud states, the Recycle Bin and undo labels.
     ("Status", "Состояние"),
+    ("Offline", "Нет сети"),
+    ("no internet", "без интернета"),
+    ("Network, sound and battery", "Сеть, звук и батарея"),
     ("Original location", "Исходное расположение"),
     ("Date deleted", "Дата удаления"),
     ("Title", "Название"),

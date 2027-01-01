@@ -17,7 +17,9 @@ use crate::platform::{accent_color, light_mode};
 use crate::wallpaper::wallpaper_color;
 
 mod contrast;
+mod controls;
 pub use contrast::Ground;
+pub use controls::Controls;
 mod tonal;
 
 /// The theme name that stands for colors derived from the accent color of
@@ -258,6 +260,12 @@ pub struct Motion {
 #[derive(Clone, Copy, Debug)]
 pub struct BarMetrics {
     pub pill_height: Pixels,
+    /// What the background of a bar is made of, where it is not what the
+    /// panels are made of.
+    pub color: Option<Hsla>,
+    /// The corner radius of the fields of the widgets, and of what lies
+    /// over one under the pointer.
+    pub radius: Pixels,
     /// Whether the widgets of a bar stand on it without a field of their
     /// own behind them.
     pub flat: bool,
@@ -279,6 +287,18 @@ pub struct GlassMetrics {
     pub opacity: f32,
 }
 
+/// How much of a button of a thin bar its icon takes.
+const COMPACT_ICON: f32 = 0.72;
+
+impl DockMetrics {
+    /// The dock as buttons of a bar whose others are `height` high.
+    pub fn compact(&mut self, height: Pixels) {
+        self.container_height = height;
+        self.item_size = height;
+        self.icon_size = height * COMPACT_ICON;
+    }
+}
+
 /// Dock measurements.
 #[derive(Clone, Copy, Debug)]
 pub struct DockMetrics {
@@ -286,6 +306,9 @@ pub struct DockMetrics {
     pub item_size: Pixels,
     pub icon_size: Pixels,
     pub indicator_height: Pixels,
+    /// How long the mark of an application is that runs but is not in
+    /// front; no less than it is high.
+    pub indicator_width: Pixels,
     pub indicator_active_width: Pixels,
 }
 
@@ -294,7 +317,6 @@ pub struct DockMetrics {
 pub struct SliderMetrics {
     pub track_height: Pixels,
     pub handle_width: Pixels,
-    /// Also the height of the whole control.
     pub handle_height: Pixels,
     /// Space between the handle and the track on each side.
     pub handle_gap: Pixels,
@@ -302,6 +324,16 @@ pub struct SliderMetrics {
     pub inner_radius: Pixels,
     /// Room for the value shown next to the track.
     pub value_width: Pixels,
+}
+
+/// The least height a slider takes a press in, however low its handle is.
+const LEAST_SLIDER: Pixels = px(28.);
+
+impl SliderMetrics {
+    /// The height of the whole control.
+    pub fn height(&self) -> Pixels {
+        self.handle_height.max(LEAST_SLIDER)
+    }
 }
 
 /// Measurements of the wavy line that shows a level.
@@ -339,6 +371,8 @@ pub struct Theme {
     pub followed: Followed,
     /// Whether what is read is kept apart from what it lies on.
     pub legible: bool,
+    /// The family the controls are drawn after.
+    pub controls: Controls,
     pub colors: ColorRoles,
     pub shape: Shape,
     pub spacing: Spacing,
@@ -359,6 +393,7 @@ impl Default for Theme {
         Self {
             followed: Followed::default(),
             legible: false,
+            controls: Controls::default(),
             colors: ColorRoles {
                 surface_container: rgb(0x1e211a).into(),
                 surface_container_high: rgb(0x282b24).into(),
@@ -415,6 +450,8 @@ impl Default for Theme {
             },
             bar: BarMetrics {
                 pill_height: px(36.),
+                color: None,
+                radius: px(9999.),
                 flat: false,
             },
             dock: DockMetrics {
@@ -422,24 +459,12 @@ impl Default for Theme {
                 item_size: px(48.),
                 icon_size: px(32.),
                 indicator_height: px(4.),
+                indicator_width: px(0.),
                 indicator_active_width: px(16.),
             },
             calendar: CalendarMetrics { cell_size: px(36.) },
-            slider: SliderMetrics {
-                track_height: px(16.),
-                handle_width: px(4.),
-                handle_height: px(36.),
-                handle_gap: px(6.),
-                inner_radius: px(2.),
-                value_width: px(44.),
-            },
-            meter: MeterMetrics {
-                width: px(44.),
-                stroke: px(3.),
-                amplitude: px(2.5),
-                wavelength: px(14.),
-                gap: px(4.),
-            },
+            slider: Controls::default().slider(),
+            meter: Controls::default().meter(),
             launcher: LauncherMetrics {
                 field_height: px(44.),
                 row_height: px(44.),
@@ -458,7 +483,12 @@ impl Theme {
     /// round as small things are, but never rounder than the panel.
     pub fn card_radius(&self) -> Pixels {
         let panel = self.shape.large;
-        Shape::within(panel, self.spacing.medium).max(self.shape.small.min(panel))
+        // The groups of the settings of a Mac are round by themselves.
+        let least = match self.controls {
+            Controls::MacOs => self.shape.medium,
+            Controls::Material | Controls::Fluent => self.shape.small,
+        };
+        Shape::within(panel, self.spacing.medium).max(least.min(panel))
     }
 
     /// This theme on black, as the notch has it, with its other colors
@@ -560,6 +590,11 @@ impl Theme {
         }
     }
 
+    /// What the background of a bar is made of.
+    pub fn bar_ground(&self) -> Hsla {
+        self.bar.color.unwrap_or(self.colors.surface_container)
+    }
+
     /// Whether `text` is a theme file whose settings can be used. What of
     /// it is out of range is not looked at: that is reported when the theme
     /// is applied.
@@ -576,7 +611,8 @@ impl Theme {
     /// values its settings are given. With `contrast`, colors that are
     /// read are then moved away from what they lie on until they have the
     /// contrast WCAG 2.1 asks for. A theme that cannot be used is
-    /// reported and left out.
+    /// reported and left out. Controls `config` asks for replace those of
+    /// the themes.
     pub fn from_config(config: &Config) -> Self {
         let base = config.theme.as_deref().unwrap_or(BUILTIN_THEME);
         let layers = config.theme_layers.iter().map(String::as_str);
@@ -585,6 +621,9 @@ impl Theme {
             if let Some(file) = source(name) {
                 merge.layer(name, &file, config.theme_options.get(name));
             }
+        }
+        if let Some(controls) = config.controls {
+            merge.theme.control_with(controls);
         }
         merge.finish(config.contrast)
     }
@@ -903,10 +942,12 @@ impl Theme {
             "typography.label_size" => &mut self.typography.label_size,
             "typography.icon_size" => &mut self.typography.icon_size,
             "bar.pill_height" => &mut self.bar.pill_height,
+            "bar.radius" => &mut self.bar.radius,
             "dock.container_height" => &mut self.dock.container_height,
             "dock.item_size" => &mut self.dock.item_size,
             "dock.icon_size" => &mut self.dock.icon_size,
             "dock.indicator_height" => &mut self.dock.indicator_height,
+            "dock.indicator_width" => &mut self.dock.indicator_width,
             "dock.indicator_active_width" => &mut self.dock.indicator_active_width,
             "calendar.cell_size" => &mut self.calendar.cell_size,
             "slider.track_height" => &mut self.slider.track_height,
@@ -953,6 +994,9 @@ struct ThemeFile {
     /// what the Windows settings say for the taskbar. Dark where neither
     /// this nor a theme below says.
     scheme: Option<Scheme>,
+    /// The family its controls are drawn after; those of the theme below
+    /// where it does not say.
+    controls: Option<Controls>,
     #[serde(default)]
     colors: ColorOverrides,
     #[serde(default)]
@@ -1076,6 +1120,9 @@ impl ThemeFile {
     /// sentence.
     fn apply_measures_to(&self, theme: &mut Theme) -> Vec<String> {
         let mut problems = Vec::new();
+        if let Some(controls) = self.controls {
+            theme.control_with(controls);
+        }
         self.shape
             .apply_to(&mut theme.shape, "shape", &mut problems);
         self.spacing
@@ -1174,6 +1221,8 @@ impl GlassOverrides {
 #[serde(deny_unknown_fields)]
 struct BarOverrides {
     pill_height: Option<f32>,
+    color: Option<String>,
+    radius: Option<f32>,
     flat: Option<bool>,
 }
 
@@ -1184,6 +1233,17 @@ impl BarOverrides {
             .and_then(|height| within(height, (0., LENGTH_LIMIT), "bar.pill_height", problems));
         if let Some(height) = height {
             bar.pill_height = px(height);
+        }
+        let radius = self.radius;
+        let radius =
+            radius.and_then(|radius| within(radius, (0., LENGTH_LIMIT), "bar.radius", problems));
+        if let Some(radius) = radius {
+            bar.radius = px(radius);
+        }
+        match self.color.as_deref().map(parse_color) {
+            Some(Ok(color)) => bar.color = Some(color),
+            Some(Err(error)) => problems.push(format!("`bar.color`: {error:#}")),
+            None => {}
         }
         if let Some(flat) = self.flat {
             bar.flat = flat;
@@ -1201,6 +1261,7 @@ length_overrides!(
         item_size,
         icon_size,
         indicator_height,
+        indicator_width,
         indicator_active_width,
     }
 );

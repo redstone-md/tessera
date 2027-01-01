@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tessera contributors.
 
-//! Glass: panels the wallpaper shines through, as if they were of frosted
-//! glass. What lies behind a panel is not known to Tessera, and Windows
-//! blurs it only behind whole windows, so the panel is painted with the
-//! part of the wallpaper it stands over, made soft; over another window it
-//! still shows the wallpaper, as Mica does.
+//! Glass: panels that what lies behind them shines through, as if they were
+//! of frosted glass. Windows blurs only behind whole windows, so a panel is
+//! painted with a soft picture of what is there. For a popup that is what
+//! the screen showed when it opened ([`look_behind`]); anything that stays
+//! shows the part of the wallpaper it stands over, as Mica does.
 //!
 //! A theme turns it on with `[glass]`.
 
+mod clear;
+mod rim;
 mod soft;
 
 use std::collections::{HashMap, VecDeque};
@@ -18,13 +20,19 @@ use std::time::{Duration, SystemTime};
 
 use gpui::{
     AnyElement, App, AsyncApp, BorrowAppContext, Bounds, Corners, Div, Element, Global, Hsla,
-    IntoElement, ParentElement, Pixels, RenderImage, Styled, Window, canvas, div, fill, white,
+    IntoElement, ParentElement, Pixels, RenderImage, Styled, Window, WindowId, canvas, div, fill,
+    white,
 };
 
-use crate::platform::{DisplayKey, NativeSurface, ScreenRect, ShellThread, SystemWallpaper};
+use crate::platform::{
+    DisplayKey, NativeSurface, ScreenRect, ShellThread, SystemWallpaper, copy_screen,
+};
 use crate::theme::Theme;
 use crate::theme_scope::ThemeScope;
 use crate::wallpaper::Wallpaper;
+pub use clear::Clear;
+use clear::Veil;
+pub use rim::rim_ring;
 use soft::Soft;
 
 /// How often it is looked whether the wallpaper changed.
@@ -57,13 +65,37 @@ struct Behind {
     soft: Option<Arc<Soft>>,
 }
 
-type PartKey = (DisplayKey, [i32; 4]);
+/// What the screen showed behind a window when it opened.
+struct Seen {
+    /// Counts the pictures, so that no part of an earlier one is taken.
+    number: u64,
+    frame: ScreenRect,
+    soft: Arc<Soft>,
+}
+
+/// What a part is of.
+#[derive(Clone, Copy, PartialEq)]
+enum Source {
+    Wallpaper(DisplayKey),
+    Screen(u64),
+}
+
+type PartKey = (Source, [i32; 4]);
+
+/// A part that was painted, and how light it is, from 0 to 1.
+#[derive(Clone)]
+struct Part {
+    image: Arc<RenderImage>,
+    light: f32,
+}
 
 /// The soft wallpapers, and the parts of them that were painted last.
 #[derive(Default)]
 struct Glass {
     behind: HashMap<DisplayKey, Behind>,
-    parts: VecDeque<(PartKey, Arc<RenderImage>)>,
+    seen: HashMap<WindowId, Seen>,
+    looks: u64,
+    parts: VecDeque<(PartKey, Part)>,
     watching: bool,
 }
 
@@ -90,31 +122,50 @@ impl Glass {
         })
     }
 
-    /// The part of the wallpaper of `display` at `part`, in physical
-    /// pixels of the desktop.
+    /// What lies behind `window`, with the frame it covers.
+    fn of(
+        window: &Window,
+        display: DisplayKey,
+        frame: ScreenRect,
+        cx: &mut App,
+    ) -> Option<(Source, ScreenRect, Arc<Soft>)> {
+        let id = window.window_handle().window_id();
+        let seen = { cx.try_global::<Self>() }.and_then(|this| this.seen.get(&id));
+        if let Some(seen) = seen {
+            return Some((Source::Screen(seen.number), seen.frame, seen.soft.clone()));
+        }
+        let soft = Self::behind(display, frame, cx)?;
+        Some((Source::Wallpaper(display), frame, soft))
+    }
+
+    /// The part at `part`, in physical pixels of the desktop, of what lies
+    /// behind `window`.
     fn part(
         display: DisplayKey,
         frame: ScreenRect,
         part: ScreenRect,
         window: &mut Window,
         cx: &mut App,
-    ) -> Option<Arc<RenderImage>> {
-        let soft = Self::behind(display, frame, cx)?;
+    ) -> Option<Part> {
+        let (source, frame, soft) = Self::of(window, display, frame, cx)?;
         let (found, old) = cx.update_global(|this: &mut Self, _| {
-            let key = (display, [part.left, part.top, part.right, part.bottom]);
+            let key = (source, [part.left, part.top, part.right, part.bottom]);
             if let Some(at) = this.parts.iter().position(|(kept, _)| *kept == key) {
-                let image = this.parts[at].1.clone();
+                let found = this.parts[at].1.clone();
                 // The part used last is the one dropped last.
                 this.parts.make_contiguous()[at..].rotate_left(1);
-                return (image, None);
+                return (found, None);
             }
-            let image = Arc::new(soft.part(frame, part));
-            this.parts.push_back((key, image.clone()));
+            let found = Part {
+                image: Arc::new(soft.part(frame, part)),
+                light: soft.light(frame, part),
+            };
+            this.parts.push_back((key, found.clone()));
             let old = (this.parts.len() > KEPT).then(|| this.parts.pop_front());
-            (image, old.flatten())
+            (found, old.flatten())
         });
         if let Some((_, old)) = old {
-            cx.drop_image(old, Some(window));
+            cx.drop_image(old.image, Some(window));
         }
         Some(found)
     }
@@ -175,8 +226,8 @@ impl Glass {
                     behind.origin = origin;
                     behind.soft = soft.map(Arc::new);
                 }
-                for (_, image) in std::mem::take(&mut this.parts) {
-                    cx.drop_image(image, None);
+                for (_, part) in std::mem::take(&mut this.parts) {
+                    cx.drop_image(part.image, None);
                 }
                 cx.refresh_windows();
             })?;
@@ -206,50 +257,103 @@ fn place_of(
     Some((native.display(), frame, part))
 }
 
-/// The theme of a bar without a ground of its own, drawn in the whole of
-/// `window`: with the ink that is read on the wallpaper behind it. The
-/// theme itself where the wallpaper is not known.
-pub fn on_wallpaper(theme: &Theme, window: &Window, cx: &mut App) -> Theme {
+/// Has the glass of `window`, about to be shown at `frame`, show what the
+/// screen shows there now.
+pub fn look_behind(window: &Window, frame: ScreenRect, cx: &mut App) {
+    if !cx.global::<Theme>().is_glass() {
+        return;
+    }
+    let soft = match copy_screen(frame) {
+        Ok(pixels) => Soft::near(pixels, frame, window.scale_factor()),
+        Err(error) => {
+            report!("what is behind a popup is not known: {error:#}");
+            None
+        }
+    };
+    let id = window.window_handle().window_id();
+    let this = cx.default_global::<Glass>();
+    this.looks += 1;
+    let number = this.looks;
+    let seen = soft.map(|soft| Seen {
+        number,
+        frame,
+        soft: Arc::new(soft),
+    });
+    match seen {
+        Some(seen) => this.seen.insert(id, seen),
+        None => this.seen.remove(&id),
+    };
+}
+
+/// Forgets what was behind `window`, which closes or is to show something
+/// else.
+pub fn forget_behind(window: &Window, cx: &mut App) {
+    let id = window.window_handle().window_id();
+    if cx.has_global::<Glass>() {
+        cx.global_mut::<Glass>().seen.remove(&id);
+    }
+}
+
+/// How light what lies behind `window` is, from 0 to 1, where it is known.
+fn light_behind(window: &Window, cx: &mut App) -> Option<f32> {
     let whole = Bounds {
         origin: gpui::Point::default(),
         size: window.viewport_size(),
     };
-    let soft = place_of(window, whole).and_then(|(display, frame, part)| {
-        let soft = Glass::behind(display, frame, cx)?;
-        Some(soft.light(frame, part))
-    });
-    match soft {
+    let (display, frame, part) = place_of(window, whole)?;
+    let (_, frame, soft) = Glass::of(window, display, frame, cx)?;
+    Some(soft.light(frame, part))
+}
+
+/// The theme of a bar without a ground of its own, drawn in the whole of
+/// `window`: with the ink that is read on the wallpaper behind it. The
+/// theme itself where the wallpaper is not known.
+pub fn on_wallpaper(theme: &Theme, window: &Window, cx: &mut App) -> Theme {
+    match light_behind(window, cx) {
         Some(light) => theme.inked(light < LIGHT),
         None => *theme,
     }
 }
 
-/// Paints the glass of `theme` at `bounds` of `window`.
-fn paint(bounds: Bounds<Pixels>, radius: Pixels, theme: &Theme, window: &mut Window, cx: &mut App) {
-    let image = place_of(window, bounds)
+/// Paints glass at `bounds` of `window` with `veil` over what is behind.
+fn paint(bounds: Bounds<Pixels>, radius: Pixels, veil: Veil, window: &mut Window, cx: &mut App) {
+    let behind = place_of(window, bounds)
         .and_then(|(display, frame, part)| Glass::part(display, frame, part, window, cx));
     let corners = Corners::all(radius);
-    let strength = match &image {
-        Some(_) => theme.glass.opacity,
-        None => theme.glass.opacity.max(UNKNOWN),
+    let tint = match &behind {
+        Some(part) => veil.over(part.light),
+        None => veil.over(1.).alpha(UNKNOWN),
     };
-    if let Some(image) = image {
+    if let Some(Part { image, .. }) = behind {
         window.paint_image(bounds, corners, image, 0, false).ok();
     }
-    let tint = theme.colors.surface_container.opacity(strength);
     window.paint_quad(fill(bounds, tint).corner_radii(corners));
+}
+
+/// A layer of glass with `veil` over what is behind, for a panel with
+/// corners of `radius`.
+fn layer(veil: Veil, radius: Pixels) -> Div {
+    let painted = canvas(
+        |_, _, _| {},
+        move |bounds, (), window, cx| paint(bounds, radius, veil, window, cx),
+    );
+    let layer = div().absolute().top_0().left_0().size_full();
+    layer.child(painted.size_full())
 }
 
 /// What a panel of `theme` with corners of `radius` stands on, to be the
 /// first child of the panel, which then has no background of its own.
 pub fn ground(theme: &Theme, radius: Pixels) -> Div {
-    let theme = *theme;
-    let painted = canvas(
-        |_, _, _| {},
-        move |bounds, (), window, cx| paint(bounds, radius, &theme, window, cx),
-    );
-    let layer = div().absolute().top_0().left_0().size_full();
-    layer.child(painted.size_full())
+    let color = theme.colors.surface_container;
+    layer(Veil::Flat(color.opacity(theme.glass.opacity)), radius)
+}
+
+/// The soft wallpaper behind a view that covers its display, `strength` of
+/// it under the color of the panels of `theme`.
+pub fn backdrop(theme: &Theme, strength: f32) -> Div {
+    let mut theme = *theme;
+    theme.glass.opacity = strength;
+    ground(&theme, Pixels::ZERO)
 }
 
 /// The light along the rim of a glass panel.

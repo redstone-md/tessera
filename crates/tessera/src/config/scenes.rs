@@ -16,6 +16,10 @@ use super::{Config, config_dir};
 /// it is written where the user does not have it.
 type SceneTheme = (&'static str, &'static str);
 
+/// What a desktop has that looks as one without an island: it would cover
+/// the clock or the windows named in the middle of its bar.
+const NO_ISLAND: &[(&str, &str, &str)] = &[("notch", "enabled", "false")];
+
 /// A whole desktop, put together from what can be chosen by itself.
 pub struct Scene {
     pub name: &'static str,
@@ -31,10 +35,17 @@ pub struct Scene {
 }
 
 /// The checksums of the theme files earlier versions of Tessera wrote, with
-/// the line ends of Unix: macOS Light and macOS Dark of 0.7.0.
-const EARLIER: [&str; 2] = [
+/// the line ends of Unix: macOS Light and macOS Dark of 0.7.0, then Fluent,
+/// Fluent Light, Void, Terminal, macOS Light and macOS Dark of 0.8.0.
+const EARLIER: [&str; 8] = [
     "9f710c81a2eb71220a4c18f1b3fdc5354df77cee527ac9cfe49c169a0bfe9c94",
     "87e1d225f2541fad2b06e6f22ac53872a182be6f5d1aa68c248ca5f839633529",
+    "a4b51d4b774118293c5fb930eee1a5a9bae35067acc1b41fb002ec57a1ae42d6",
+    "1477e39e6d49eeb69194a5bfa29c5a33dc640ae5e3d50b0839d5df56f06c3255",
+    "253907e5c6892a491142201952ef0a8e81f42c61b35c2b2d5dbc1b37298850ff",
+    "e47b596bc341918d010952500f555aefa01d49a196f0dd3ad3ae1bcc74e28e10",
+    "53b935831721ac8eb354dd2023ce9084f8757eae7404123a9f3026d5238c3e53",
+    "1174221e3a22b022271056c0f9ce883adb35c95ca2c8e29eb7a77ef6f57f4166",
 ];
 
 macro_rules! theme {
@@ -46,7 +57,7 @@ macro_rules! theme {
     };
 }
 
-pub const SCENES: [Scene; 12] = [
+pub const SCENES: [Scene; 17] = [
     Scene {
         name: "Tessera",
         layout: "Tessera",
@@ -73,7 +84,42 @@ pub const SCENES: [Scene; 12] = [
         layout: "Windows",
         desk: "Clock",
         theme: theme!("fluent"),
-        extras: &[],
+        extras: NO_ISLAND,
+    },
+    Scene {
+        name: "Windows 11 Light",
+        layout: "Windows",
+        desk: "Clock",
+        theme: theme!("fluent-light"),
+        extras: NO_ISLAND,
+    },
+    Scene {
+        name: "GNOME",
+        layout: "GNOME",
+        desk: "Clock",
+        theme: theme!("adwaita"),
+        extras: NO_ISLAND,
+    },
+    Scene {
+        name: "Plasma",
+        layout: "Plasma",
+        desk: "Clock",
+        theme: theme!("breeze"),
+        extras: NO_ISLAND,
+    },
+    Scene {
+        name: "Xfce",
+        layout: "Xfce",
+        desk: "System",
+        theme: theme!("greybird"),
+        extras: NO_ISLAND,
+    },
+    Scene {
+        name: "Void",
+        layout: "Void",
+        desk: "Clock",
+        theme: theme!("void"),
+        extras: NO_ISLAND,
     },
     Scene {
         name: "Neon",
@@ -193,6 +239,21 @@ impl Scene {
         fs::create_dir_all(&directory)
             .and_then(|()| fs::write(&file, text))
             .map_err(|error| format!("{}: {error}", file.display()))
+    }
+}
+
+/// Brings up to date the files of the themes of the scenes an earlier
+/// version of Tessera wrote and the user has not changed.
+pub fn renew_themes() {
+    let Some(directory) = config_dir().map(|directory| directory.join("themes")) else {
+        return;
+    };
+    for (name, text) in SCENES.iter().filter_map(|scene| scene.theme) {
+        let file = directory.join(name).with_extension("toml");
+        let earlier = fs::read_to_string(&file).is_ok_and(|held| is_one_of(&held, &EARLIER));
+        if earlier && let Err(error) = fs::write(&file, text) {
+            report!("{}: {error}", file.display());
+        }
     }
 }
 

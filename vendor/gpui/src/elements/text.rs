@@ -356,10 +356,7 @@ impl TextLayout {
                 let (truncate_width, truncation_suffix) =
                     if let Some(text_overflow) = text_style.text_overflow.clone() {
                         let width = known_dimensions.width.or(match available_space.width {
-                            crate::AvailableSpace::Definite(x) => match text_style.line_clamp {
-                                Some(max_lines) => Some(x * max_lines),
-                                None => Some(x),
-                            },
+                            crate::AvailableSpace::Definite(x) => Some(x),
                             _ => None,
                         });
 
@@ -378,15 +375,21 @@ impl TextLayout {
                 }
 
                 let mut line_wrapper = cx.text_system().line_wrapper(text_style.font(), font_size);
-                let text = if let Some(truncate_width) = truncate_width {
-                    line_wrapper.truncate_line(
+                let text = match (truncate_width, text_style.line_clamp, wrap_width) {
+                    (Some(_), Some(max_lines), Some(wrap_width)) => line_wrapper.truncate_wrapped(
+                        text.clone(),
+                        wrap_width,
+                        max_lines,
+                        &truncation_suffix,
+                        &mut runs,
+                    ),
+                    (Some(truncate_width), _, _) => line_wrapper.truncate_line(
                         text.clone(),
                         truncate_width,
                         &truncation_suffix,
                         &mut runs,
-                    )
-                } else {
-                    text.clone()
+                    ),
+                    (None, _, _) => text.clone(),
                 };
                 let len = text.len();
 

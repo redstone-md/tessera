@@ -47,7 +47,7 @@ pub(super) fn mark(text: String, theme: &Theme) -> gpui::Div {
         .flex_none()
         .px(theme.spacing.small)
         .py(theme.spacing.tiny / 2.)
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .bg(theme.colors.secondary_container)
         .text_size(theme.typography.label_medium())
         .text_color(theme.colors.primary)

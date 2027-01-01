@@ -6,6 +6,7 @@
 name = "macOS Dark"
 seed = "#74b5ff"
 scheme = "dark"
+controls = "macos"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]
@@ -55,9 +56,9 @@ gap = 1
 pill_height = 26
 
 [dock]
-container_height = 66
-item_size = 54
-icon_size = 50
+container_height = 72
+item_size = 60
+icon_size = 48
 indicator_height = 4
 indicator_active_width = 4
 

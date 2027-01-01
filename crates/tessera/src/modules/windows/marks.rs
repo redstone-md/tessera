@@ -187,9 +187,10 @@ pub fn indicator(
     count: Option<usize>,
 ) -> AnyElement {
     let dot = theme.dock.indicator_height;
-    let growth = theme.dock.indicator_active_width - dot;
+    let rest = theme.dock.indicator_width.max(dot);
+    let growth = theme.dock.indicator_active_width - rest;
     let color = mix(theme.colors.outline, theme.colors.primary, active);
-    let long = dot + growth * active.clamp(0., 1.);
+    let long = rest + growth * active.clamp(0., 1.);
     let further = (0..dots).map(|index| {
         let shown = (more - f32::from(index)).clamp(0., 1.);
         let further = div().rounded(theme.shape.full).opacity(shown).bg(color);

@@ -46,6 +46,7 @@ use crate::bar_options::{BarChange, BarSetting};
 use crate::config::arrangements::{DESKS, LAYOUTS, STARTS};
 use crate::config::edit::{CardLength, ConfigFile, DEEDS, Place, Slot};
 use crate::config::{Config, Displays, SurfaceConfig, WidgetSpec};
+use crate::corners::{Spot, deed_at};
 use crate::desk::{CardConfig, Corner};
 use crate::extension::registry::Kind as OfferKind;
 use crate::field::TextField;
@@ -140,6 +141,8 @@ enum Target {
     Key(&'static str),
     /// A key of a table.
     Table(&'static str, &'static str),
+    /// What a corner of every display does.
+    Corner(Spot),
     /// Whether the panel of the notch has a tab.
     Tab(NotchTab),
     /// Whether the card of the notch has a button.
@@ -405,6 +408,18 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
+        card: "Controls",
+        title: "Style",
+        target: Target::Key("controls"),
+        shown: Shown::Always,
+        kind: Kind::Choice(&[
+            ("As the theme", Answer::Unset),
+            ("Material", Answer::Text("material")),
+            ("macOS", Answer::Text("macos")),
+            ("Fluent", Answer::Text("fluent")),
+        ]),
+    },
+    Setting {
         card: "Contrast",
         title: "Keep text readable (WCAG 2.1 AA)",
         target: Target::Key("contrast"),
@@ -432,6 +447,16 @@ const SETTINGS: &[Setting] = &[
         kind: Kind::Switch {
             on: Answer::Flag(true),
             off: Answer::Unset,
+        },
+    },
+    Setting {
+        card: "Notifications",
+        title: "Keep the history on this computer",
+        target: Target::Table("notifications", "history"),
+        shown: Shown::Always,
+        kind: Kind::Switch {
+            on: Answer::Unset,
+            off: Answer::Number(0),
         },
     },
     Setting {
@@ -1077,6 +1102,7 @@ const WIDGET_LABELS: &[(&str, &str)] = &[
     ("rings", "Meters as rings"),
     ("settings", "Settings"),
     ("startup", "Startup apps"),
+    ("status", "Network, sound and battery"),
     ("tasks", "Tasks"),
     ("tiling", "Tiling"),
     ("timer", "Timer"),
@@ -1148,7 +1174,7 @@ impl Render for Lifted {
             .px(chip_padding(&theme))
             .flex()
             .items_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(theme.colors.primary)
             .font_family(theme.typography.family)
             .text_size(theme.typography.label_size)
@@ -1294,6 +1320,8 @@ pub struct Settings {
     stops: Stops<Control>,
     /// The programs that start with the session, read when first shown.
     startup: Option<AnyView>,
+    /// The applications whose icons can be chosen, once they were asked for.
+    app_icons: Option<AnyView>,
     /// What extensions and themes declare can be set, and their controls.
     declared: DeclaredState,
     /// The key combination being recorded, if one is.
@@ -1344,6 +1372,7 @@ impl Settings {
             _focus_lost: None,
             stops: Stops::default(),
             startup: None,
+            app_icons: None,
             declared: DeclaredState::new(),
             recording: None,
             _troubles: cx.observe_global::<Shortcuts>(|_, cx| cx.notify()),
@@ -1482,6 +1511,10 @@ impl Settings {
                     .try_fold(outer, |outer, name| outer.get(name))?
                     .get(key)
             }
+            Target::Corner(at) => {
+                let corners = &self.config.as_ref()?.corners;
+                return deed_at(corners, at).map(toml::Value::from);
+            }
             Target::Tab(tab) => {
                 let tabs = &self.config.as_ref()?.notch.tabs;
                 return Some(tabs.contains(&tab).into());
@@ -1535,6 +1568,9 @@ impl Settings {
         self.change(cx, |file| match target {
             Target::Widget(widget, key) => file.set_option(widget, key, value),
             Target::Table(table, key) => file.set_in(table, key, value),
+            Target::Corner(at) => {
+                file.set_corner(at, value.as_ref().and_then(toml_edit::Value::as_str))
+            }
             Target::Tab(_) => file.set_in("notch", "tabs", value),
             Target::Button(_) => file.set_in("notch", "buttons", value),
             Target::Key(key) => {
@@ -1856,7 +1892,7 @@ impl Settings {
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(theme.shape.full)
+                .rounded(theme.control_radius())
         };
         let button = match face {
             Face::Glyph(glyph) => round()
@@ -1950,7 +1986,7 @@ impl Settings {
             .flex()
             .items_center()
             .gap(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(mix(
                 theme.colors.surface_container_highest,
                 theme.colors.on_surface,
@@ -2011,7 +2047,7 @@ impl Settings {
             .flex()
             .items_center()
             .gap(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(state_layer(&theme, base, state))
             // A widget no module provides is shown, but dimmed.
             .text_color(if known {
@@ -2357,7 +2393,7 @@ impl Settings {
                     .flex()
                     .items_center()
                     .gap(theme.spacing.tiny + theme.spacing.tiny)
-                    .rounded(theme.shape.full)
+                    .rounded(theme.control_radius())
                     .bg(mix(
                         theme.colors.surface_container_highest,
                         theme.colors.on_surface,
@@ -2552,6 +2588,14 @@ impl Settings {
     /// The card of the programs that start with the session, untitled as
     /// the part it is alone in says what it is; the list is made, and
     /// read, when the part is first shown.
+    fn app_icons(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let list = { self.app_icons.clone() }.unwrap_or_else(|| super::app_icons::list(cx));
+        self.app_icons = Some(list.clone());
+        let theme = *cx.global::<Theme>();
+        ground(&theme).child(list).into_any_element()
+    }
+
+    /// The programs that start with the session.
     fn startup(&mut self, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let list = { self.startup.clone() }.unwrap_or_else(|| super::startup::list(cx));
         self.startup = Some(list.clone());

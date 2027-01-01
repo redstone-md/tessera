@@ -19,7 +19,7 @@ use super::WindowList;
 use crate::files::Files;
 use crate::i18n::Language;
 use crate::icons::{AppIcons, Icon};
-use crate::menu::{MenuEntry, Menus};
+use crate::menu::{MenuEntry, Menus, grouped};
 use crate::modules::trash;
 use crate::motion::Interaction;
 use crate::platform::{Launch, RecycleBin, known_folder_path};
@@ -116,7 +116,7 @@ fn list(folder: PathBuf, anchor: PopupAnchor, cx: &mut Context<WindowList>) {
         let files = reading.await;
         cx.update(|cx| {
             let icons = cx.global::<AppIcons>();
-            let mut entries: Vec<MenuEntry> = { files.into_iter() }
+            let listed: Vec<MenuEntry> = { files.into_iter() }
                 .map(|path| {
                     let name = path.file_name().unwrap_or_default().to_string_lossy();
                     let picture = icons.of_file(&path);
@@ -124,12 +124,10 @@ fn list(folder: PathBuf, anchor: PopupAnchor, cx: &mut Context<WindowList>) {
                         .with_picture(picture)
                 })
                 .collect();
-            entries.push(MenuEntry::new(
-                ICON_FOLDER,
-                language.say("Open the folder"),
-                move |cx| open(&folder, cx),
-            ));
-            Menus::open(entries, anchor, cx);
+            let whole = MenuEntry::new(ICON_FOLDER, language.say("Open the folder"), move |cx| {
+                open(&folder, cx)
+            });
+            Menus::open(grouped([listed, vec![whole]]), anchor, cx);
         })
         .ok();
     })

@@ -33,6 +33,7 @@ pub use win32::SystemZone;
 pub use win32::TileBorder;
 pub use win32::TrayPromotion;
 pub use win32::UriScheme;
+pub use win32::copy_screen;
 pub use win32::decode_with_wic;
 pub use win32::display_at;
 pub use win32::double_click_time;

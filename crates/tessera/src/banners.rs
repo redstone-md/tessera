@@ -1012,7 +1012,7 @@ impl BannerView {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .text_size(caption_size)
             .text_color(theme.colors.on_surface_variant)
             .bg(state_layer(&theme, theme.colors.surface_container, state))
@@ -1064,7 +1064,7 @@ impl BannerView {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(theme.shape.full)
+                    .rounded(theme.control_radius())
                     .text_color(theme.colors.primary)
                     .bg(state_layer(
                         &theme,

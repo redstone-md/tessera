@@ -4,12 +4,11 @@
 //! The card of one task in the planner.
 
 use std::path::PathBuf;
-use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Context, InteractiveElement, IntoElement, ObjectFit,
-    ParentElement, PathPromptOptions, Render, SharedString, StatefulInteractiveElement, Styled,
-    StyledImage, Window, div, img, px,
+    AnyElement, App, AppContext, Context, InteractiveElement, IntoElement, ObjectFit,
+    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window,
+    div, img, px,
 };
 
 use super::Planner;
@@ -23,10 +22,6 @@ use crate::theme::Theme;
 use crate::ui::round_button;
 
 const ICON_PICTURE: &str = "\u{e8b9}";
-
-/// How long the popup has to close before the dialog opens: it closes when
-/// another window is in front, and would take the dialog with it.
-const DIALOG_AFTER: Duration = Duration::from_millis(250);
 
 /// The task that is dragged, and what is drawn under the pointer.
 pub(super) struct Carried {
@@ -125,35 +120,12 @@ impl Planner {
 /// planner again after it.
 fn choose_picture(index: usize, cx: &mut Context<Planner>) {
     let prompt = SharedString::new_static(Language::of(cx).say("Open"));
-    cx.defer(Popups::close);
-    cx.spawn(async move |_, cx: &mut AsyncApp| {
-        cx.background_executor().timer(DIALOG_AFTER).await;
-        let options = PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: false,
-            prompt: Some(prompt),
-        };
-        let Ok(chosen) = cx.update(|cx| cx.prompt_for_paths(options)) else {
-            return;
-        };
-        let chosen = match chosen.await {
-            Ok(Ok(Some(paths))) => paths.into_iter().next(),
-            Ok(Err(error)) => {
-                report!("no picture can be chosen: {error:#}");
-                None
-            }
-            _ => None,
-        };
-        cx.update(|cx| {
-            if chosen.is_some() {
-                set_picture(index, chosen, cx);
-            }
-            open("planner", cx);
-        })
-        .ok();
-    })
-    .detach();
+    Popups::choose_path(false, prompt, cx, move |chosen, cx| {
+        if chosen.is_some() {
+            set_picture(index, chosen, cx);
+        }
+        open("planner", cx);
+    });
 }
 
 fn set_picture(index: usize, picture: Option<PathBuf>, cx: &mut App) {

@@ -241,7 +241,7 @@ impl Ghost {
             .flex()
             .items_center()
             .gap(theme.spacing.small)
-            .rounded(theme.shape.full)
+            .rounded(theme.bar.radius)
             .bg(color)
             .font_family(theme.typography.family)
             .text_size(theme.typography.label_size)
@@ -499,7 +499,7 @@ impl Panel {
                 .size_full()
                 .top_0()
                 .left_0()
-                .rounded(theme.shape.full)
+                .rounded(theme.bar.radius)
                 .bg(theme.colors.surface_container.opacity(shown)),
         )
     }
@@ -642,7 +642,7 @@ impl Panel {
                     .size_full()
                     .top_0()
                     .left_0()
-                    .rounded(theme.shape.full)
+                    .rounded(theme.bar.radius)
                     .bg(theme.colors.on_surface.opacity(layer)),
             );
         Interaction::track(button, cx, move |this: &mut Self| {
@@ -735,7 +735,7 @@ impl Panel {
             .size_full()
             .top_0()
             .left_0()
-            .rounded(theme.shape.full)
+            .rounded(theme.bar.radius)
             .border_1()
             .border_color(color.opacity(strength.clamp(0., 1.)))
             .bg(color.opacity((strength * HANDLE_FILL).clamp(0., 1.)))
@@ -849,7 +849,7 @@ impl Panel {
             .flex()
             .items_center()
             .gap(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(theme.colors.primary)
             .hover(move |style| style.bg(hovered))
             .cursor_pointer()

@@ -34,7 +34,7 @@ pub(super) fn start_picture(theme: &Theme, popup: &PopupConfig) -> Div {
         .children(two.then(|| column(&popup.side)));
     let screen = desktop(theme, LAYOUT_PICTURE).flex().justify_center();
     match popup.place {
-        PopupPlace::Surface => {
+        PopupPlace::Surface | PopupPlace::Middle => {
             let start = block(px(20.), px(5.), px(2.), theme.colors.surface_container);
             let panel = panel.w(if two { px(96.) } else { px(72.) }).h(px(74.));
             screen

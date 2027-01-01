@@ -38,23 +38,25 @@ use gpui::{
     AnyElement, AnyView, App, AppContext, AsyncApp, ClipboardItem, Context, Entity, Hsla,
     InteractiveElement, IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent,
     ParentElement, Pixels, Point, Render, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, Task, WeakEntity, Window, div, img, point, px, relative,
+    Styled, Task, WeakEntity, Window, div, img, point, prelude::FluentBuilder, px, relative,
 };
 
 use crate::field::TextField;
 use crate::files::Files;
 use crate::i18n::Language;
+use crate::icons::plate::program_icon;
 use crate::icons::{AppIcons, IconBudget};
 use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::modules::start::{self, AppMenu, ItemKind, MenuSlot, Pins};
 use crate::motion::Spring;
 use crate::platform::{FileSearch, Launch, SearchIndex, Shortcut};
+use crate::popup;
 use crate::popup::Popups;
 use crate::runners::{
     Answer, AnswerAction, COMMAND_KEY, History, Query, RunnerOptions, Runners, STRONG, app_key,
 };
-use crate::theme::Theme;
-use crate::ui::{arriving, icon, one_line, round_button};
+use crate::theme::{Controls, Theme};
+use crate::ui::{self, arriving, icon, one_line, round_button};
 
 use filters::Filter;
 use preview::{Preview, Shown};
@@ -178,7 +180,8 @@ pub fn launcher_view(context: &WidgetContext, form: Form, cx: &mut App) -> AnyVi
     let tiles = form == Form::Full && tiles;
     // The tabs are there where the layout asks for a view of its own.
     let chose = matches!(view, View::Home | View::Favorites | View::Categories);
-    let tabs = form == Form::Full && context.flag("tabs").unwrap_or(chose);
+    let corner = context.text("tabs") == Some("corner");
+    let tabs = form == Form::Full && (corner || context.flag("tabs").unwrap_or(chose));
     let defaults = RunnerOptions {
         recent_when_empty: form == Form::Compact,
     };
@@ -208,6 +211,7 @@ pub fn launcher_view(context: &WidgetContext, form: Form, cx: &mut App) -> AnyVi
         tiles,
         view,
         tabs,
+        corner,
         form,
         runners,
     };
@@ -358,6 +362,15 @@ fn visible_rows(count: usize, row: f32, scrolled: f32, viewport: f32) -> (usize,
     (first, shown.min(count - first))
 }
 
+/// How high a row of tiles at least `least` high is for whole rows to fill
+/// a list `viewport` high, so that it does not end in the middle of one.
+fn tile_row(viewport: f32, least: f32) -> f32 {
+    match (viewport / least).floor() {
+        rows if rows >= 1. => viewport / rows,
+        _ => least,
+    }
+}
+
 /// How many tiles stand in a row of a list `width` wide.
 fn tiles_across(width: f32, least: f32) -> usize {
     ((width / least) as usize).clamp(1, TILES_IN_A_ROW)
@@ -381,6 +394,8 @@ struct Setup {
     view: View,
     home: Vec<AnyView>,
     tabs: bool,
+    /// Whether one button in the corner takes the place of the tabs.
+    corner: bool,
     form: Form,
     runners: Runners,
 }
@@ -452,6 +467,8 @@ struct Launcher {
     /// switch it are there.
     view: View,
     tabs: bool,
+    /// Whether one button in the corner takes the place of the tabs.
+    corner: bool,
     /// What [`View::Home`] holds; empty where the launcher has no Home.
     home: Vec<AnyView>,
     home_scroll: ScrollHandle,
@@ -473,7 +490,11 @@ impl Launcher {
         let shortcuts = Shortcut::start_menu();
         let apps = shortcuts.len();
         let groups = Groups::of(&shortcuts);
-        let field = cx.new(|cx| TextField::new(setup.placeholder, cx).with_glyph(ICON_SEARCH));
+        let field = TextField::new(setup.placeholder, cx).with_glyph(ICON_SEARCH);
+        let field = cx.new(|_| match setup.form {
+            Form::Full => field,
+            Form::Compact => field.bare(),
+        });
         cx.observe(&field, |this, _, cx| this.typed(cx)).detach();
         let pins = Pins::shared(cx);
         cx.observe(&pins, |this, _, cx| {
@@ -517,6 +538,7 @@ impl Launcher {
             menu: MenuSlot::default(),
             view: setup.view,
             tabs: setup.tabs,
+            corner: setup.corner,
             groups,
             group: 0,
             filters: setup.filters,
@@ -917,7 +939,7 @@ impl Launcher {
         self.moved = true;
         self.select(wanted, cx);
         let row = match self.tiled() {
-            true => self.tile.height,
+            true => self.tile_height(),
             false => cx.global::<Theme>().launcher.row_height,
         };
         let viewport = self.scroll.bounds().size.height;
@@ -1010,7 +1032,7 @@ impl Launcher {
     fn menu_point(&self, cx: &App) -> Point<Pixels> {
         let list = self.scroll.bounds();
         let (row, part) = match self.tiled() {
-            true => (self.tile.height, list.size.width / self.columns as f32),
+            true => (self.tile_height(), list.size.width / self.columns as f32),
             false => (cx.global::<Theme>().launcher.row_height, px(0.)),
         };
         let line = (self.selected / self.columns) as f32;
@@ -1050,8 +1072,26 @@ impl Launcher {
         }
     }
 
+    /// What the entry in `row` is called.
+    fn name_of(&self, row: usize) -> SharedString {
+        match self.matches[row] {
+            Row::Shortcut(index) => self.shortcuts[index].name.clone().into(),
+            Row::Answer(index) => self.answers[index].title.clone().into(),
+        }
+    }
+
+    /// Whether only the field is shown, as nothing was asked yet: a search
+    /// over the desktop is one line until something is typed.
+    fn is_one_line(&self, theme: &Theme) -> bool {
+        self.form == Form::Compact
+            && self.written.trim().is_empty()
+            && self.filter == Filter::Everything
+            && (self.matches.is_empty() || theme.controls == Controls::MacOs)
+    }
+
     /// The icon of the entry in `row`, `size` wide and high: a blank
-    /// square where there is none, or none was looked for yet.
+    /// square where none was looked for yet, its first letter where there
+    /// is none.
     fn render_icon(
         &self,
         row: usize,
@@ -1109,14 +1149,24 @@ impl Launcher {
             }
         };
         match image {
-            Some(image) => img(image).size(size).flex_none().into_any_element(),
-            None => div()
-                .size(size)
-                .flex_none()
-                .rounded(theme.shape.small)
-                .bg(theme.colors.outline)
-                .into_any_element(),
+            Some(image) => match self.matches[row] {
+                Row::Shortcut(index) if self.kind(index) == Kind::App => {
+                    program_icon(image, size, theme, cx)
+                }
+                _ => img(image).size(size).flex_none().into_any_element(),
+            },
+            None => match self.icons.owed() {
+                // It may yet be found in one of the next frames.
+                true => div().size(size).flex_none().into_any_element(),
+                false => letter_box(size, theme, &self.name_of(row)),
+            },
         }
+    }
+
+    /// How high a row of tiles is in the list as it was drawn last.
+    fn tile_height(&self) -> Pixels {
+        let viewport = self.scroll.bounds().size.height;
+        px(tile_row(viewport.into(), self.tile.height.into()))
     }
 
     /// The application in `row` as a tile: its icon over its name.
@@ -1132,6 +1182,7 @@ impl Launcher {
         };
         let columns = self.columns;
         let part = 1. / columns as f32;
+        let height = self.tile_height();
         let name = self.shortcuts[index].name.clone();
         let pin = self.render_pin(row, row == lit, theme, cx).map(|pin| {
             div()
@@ -1143,10 +1194,10 @@ impl Launcher {
         div()
             .id(("launcher-tile", row))
             .absolute()
-            .top(self.tile.height * (row / columns) as f32)
+            .top(height * (row / columns) as f32)
             .left(relative(part * (row % columns) as f32))
             .w(relative(part))
-            .h(self.tile.height)
+            .h(height)
             .px(theme.spacing.small)
             .flex()
             .flex_col()
@@ -1426,7 +1477,7 @@ impl Launcher {
             self.point();
         }
         let row = match tiled {
-            true => self.tile.height,
+            true => self.tile_height(),
             false => theme.launcher.row_height,
         };
         let count = self.matches.len();
@@ -1481,6 +1532,27 @@ impl Launcher {
     }
 }
 
+/// A tile of `size` with the first letter of `name`, for what has no icon.
+fn letter_box(size: Pixels, theme: &Theme, name: &str) -> AnyElement {
+    let letter: String = { name.trim().chars() }
+        .take(1)
+        .flat_map(char::to_uppercase)
+        .collect();
+    div()
+        .size(size)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(size * 0.22)
+        .bg(theme.colors.surface_container_highest)
+        .text_color(theme.colors.on_surface_variant)
+        .text_size(size * 0.5)
+        .font_weight(ui::STRONG)
+        .child(SharedString::from(letter))
+        .into_any_element()
+}
+
 /// A square of `size` with `glyph` in its middle, in `color`.
 fn glyph_box(size: Pixels, theme: &Theme, glyph: &'static str, color: Hsla) -> AnyElement {
     div()
@@ -1501,12 +1573,24 @@ impl Render for Launcher {
             self.focused = true;
             self.field.read(cx).focus(window);
         }
+        if self.is_one_line(&theme) {
+            return div()
+                .flex_none()
+                .flex()
+                .on_key_down(cx.listener(|this, event, _, cx| this.key_down(event, cx)))
+                .child(self.field.clone());
+        }
         let browsing = self.browsing();
         let first = match self.home.is_empty() {
             true => View::All,
             false => View::Home,
         };
-        let tabs = (self.tabs && browsing).then(|| {
+        let corner = (self.corner && browsing).then(|| {
+            views::render_corner(self.view, &theme, cx, |this: &mut Self, view, cx| {
+                this.choose_view(view, cx);
+            })
+        });
+        let tabs = (self.tabs && !self.corner && browsing).then(|| {
             views::render_tabs(first, self.view, &theme, cx, |this: &mut Self, view, cx| {
                 this.choose_view(view, cx);
             })
@@ -1588,9 +1672,18 @@ impl Render for Launcher {
             (true, false) => format!("launcher-{:?}-{:?}", self.view, self.group),
         };
         let body = arriving(SharedString::from(shown), body);
+        // Home has the button beside its first title, another view under a
+        // title of its own.
+        let (title, aside) = match self.at_home() {
+            true => (None, corner),
+            false => (corner, None),
+        };
         div()
-            .flex_1()
-            .min_h(px(0.))
+            .map(|all| match self.form {
+                Form::Full => all.flex_1().min_h(px(0.)),
+                // Its popup is as high as what it holds.
+                Form::Compact => all.flex_none().h(popup::room(&theme, window)),
+            })
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
@@ -1598,7 +1691,17 @@ impl Render for Launcher {
             .child(div().flex_none().flex().child(self.field.clone()))
             .children(filters)
             .children(tabs)
-            .child(body)
+            .children(title)
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h(px(0.))
+                    .flex()
+                    .flex_col()
+                    .child(body)
+                    .children(aside.map(|aside| div().absolute().top_0().right_0().child(aside))),
+            )
             .children(self.menu.render())
     }
 }
@@ -1630,6 +1733,13 @@ mod tests {
         let names = ["Windows Terminal", "Terminal"];
         let boost = |name: &str| if name == "Windows Terminal" { 150 } else { 0 };
         assert_eq!(search(names.into_iter(), "term", boost), [1, 0]);
+    }
+
+    #[test]
+    fn whole_rows_of_tiles_fill_the_list() {
+        assert_eq!(tile_row(600., 136.), 150.);
+        // Until the list was drawn, and in one lower than a row.
+        assert_eq!((tile_row(0., 136.), tile_row(90., 136.)), (136., 136.));
     }
 
     #[test]

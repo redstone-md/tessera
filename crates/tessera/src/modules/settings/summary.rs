@@ -64,6 +64,10 @@ impl Settings {
                 Some(pack) => pack.clone().into(),
                 None => said("None"),
             },
+            Piece::AppIcons => match config.icons.len() {
+                0 => said("None"),
+                chosen => counted(chosen),
+            },
             Piece::Desks => {
                 let desks = { self.offered.desks.iter() }.position(|desk| *desk == config.cards);
                 desks.map_or(said(OWN), |index| said(DESKS[index].0))

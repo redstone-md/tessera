@@ -63,16 +63,38 @@ struct DirectXResources {
     render_target: ManuallyDrop<ID3D11Texture2D>,
     render_target_view: [Option<ID3D11RenderTargetView>; 1],
 
-    // Path intermediate textures (with MSAA)
-    path_intermediate_texture: ID3D11Texture2D,
-    path_intermediate_srv: [Option<ID3D11ShaderResourceView>; 1],
-    path_intermediate_msaa_texture: ID3D11Texture2D,
-    path_intermediate_msaa_view: [Option<ID3D11RenderTargetView>; 1],
+    // Changed for Tessera: made when the first path is drawn. They are as
+    // large as five of the buffers of the window, and most windows of a
+    // shell draw no path.
+    path_textures: Option<PathTextures>,
 
     // Cached window size and viewport
     width: u32,
     height: u32,
     viewport: [D3D11_VIEWPORT; 1],
+}
+
+/// What paths are drawn to before they are copied to the window.
+#[derive(Clone)]
+struct PathTextures {
+    texture: ID3D11Texture2D,
+    srv: [Option<ID3D11ShaderResourceView>; 1],
+    msaa_texture: ID3D11Texture2D,
+    msaa_view: [Option<ID3D11RenderTargetView>; 1],
+}
+
+impl PathTextures {
+    fn new(device: &ID3D11Device, width: u32, height: u32) -> Result<Self> {
+        let (texture, srv) = create_path_intermediate_texture(device, width, height)?;
+        let (msaa_texture, msaa_view) =
+            create_path_intermediate_msaa_texture_and_view(device, width, height)?;
+        Ok(Self {
+            texture,
+            srv,
+            msaa_texture,
+            msaa_view,
+        })
+    }
 }
 
 struct DirectXRenderPipelines {
@@ -242,7 +264,11 @@ impl DirectXRenderer {
                 .context("Failed to report live objects after device lost")
                 .log_err();
 
-            drop(self.direct_composition.take());
+            if let Some(composition) = self.direct_composition.take() {
+                // The compositor keeps the swap chain until it is told.
+                composition.comp_visual.SetContent(None).log_err();
+                composition.comp_device.Commit().log_err();
+            }
             ManuallyDrop::drop(&mut self.devices);
         }
 
@@ -323,6 +349,7 @@ impl DirectXRenderer {
         }
         self.resources.width = width;
         self.resources.height = height;
+        self.resources.path_textures = None;
 
         // Clear the render target before resizing
         unsafe { self.devices.device_context.OMSetRenderTargets(None, None) };
@@ -399,19 +426,25 @@ impl DirectXRenderer {
         if paths.is_empty() {
             return Ok(());
         }
+        let textures = match &self.resources.path_textures {
+            Some(textures) => textures.clone(),
+            None => {
+                let (width, height) = (self.resources.width, self.resources.height);
+                let made = PathTextures::new(&self.devices.device, width, height)?;
+                self.resources.path_textures.insert(made).clone()
+            }
+        };
 
         // Clear intermediate MSAA texture
         unsafe {
             self.devices.device_context.ClearRenderTargetView(
-                self.resources.path_intermediate_msaa_view[0]
-                    .as_ref()
-                    .unwrap(),
+                textures.msaa_view[0].as_ref().unwrap(),
                 &[0.0; 4],
             );
             // Set intermediate MSAA texture as render target
             self.devices
                 .device_context
-                .OMSetRenderTargets(Some(&self.resources.path_intermediate_msaa_view), None);
+                .OMSetRenderTargets(Some(&textures.msaa_view), None);
         }
 
         // Collect all vertices and sprites for a single draw call
@@ -443,9 +476,9 @@ impl DirectXRenderer {
         // Resolve MSAA to non-MSAA intermediate texture
         unsafe {
             self.devices.device_context.ResolveSubresource(
-                &self.resources.path_intermediate_texture,
+                &textures.texture,
                 0,
-                &self.resources.path_intermediate_msaa_texture,
+                &textures.msaa_texture,
                 0,
                 RENDER_TARGET_FORMAT,
             );
@@ -460,6 +493,9 @@ impl DirectXRenderer {
 
     fn draw_paths_from_intermediate(&mut self, paths: &[Path<ScaledPixels>]) -> Result<()> {
         let Some(first_path) = paths.first() else {
+            return Ok(());
+        };
+        let Some(textures) = self.resources.path_textures.clone() else {
             return Ok(());
         };
 
@@ -494,7 +530,7 @@ impl DirectXRenderer {
         // Draw the sprites with the path texture
         self.pipelines.path_sprite_pipeline.draw_with_texture(
             &self.devices.device_context,
-            &self.resources.path_intermediate_srv,
+            &textures.srv,
             &self.resources.viewport,
             &self.globals.global_params_buffer,
             &self.globals.sampler,
@@ -671,25 +707,14 @@ impl DirectXResources {
             )?
         };
 
-        let (
-            render_target,
-            render_target_view,
-            path_intermediate_texture,
-            path_intermediate_srv,
-            path_intermediate_msaa_texture,
-            path_intermediate_msaa_view,
-            viewport,
-        ) = create_resources(devices, &swap_chain, width, height)?;
+        let (render_target, render_target_view, viewport) = create_resources(devices, &swap_chain, width, height)?;
         set_rasterizer_state(&devices.device, &devices.device_context)?;
 
         Ok(ManuallyDrop::new(Self {
             swap_chain,
             render_target,
             render_target_view,
-            path_intermediate_texture,
-            path_intermediate_msaa_texture,
-            path_intermediate_msaa_view,
-            path_intermediate_srv,
+            path_textures: None,
             viewport,
             width,
             height,
@@ -703,21 +728,10 @@ impl DirectXResources {
         width: u32,
         height: u32,
     ) -> Result<()> {
-        let (
-            render_target,
-            render_target_view,
-            path_intermediate_texture,
-            path_intermediate_srv,
-            path_intermediate_msaa_texture,
-            path_intermediate_msaa_view,
-            viewport,
-        ) = create_resources(devices, &self.swap_chain, width, height)?;
+        let (render_target, render_target_view, viewport) = create_resources(devices, &self.swap_chain, width, height)?;
         self.render_target = render_target;
         self.render_target_view = render_target_view;
-        self.path_intermediate_texture = path_intermediate_texture;
-        self.path_intermediate_msaa_texture = path_intermediate_msaa_texture;
-        self.path_intermediate_msaa_view = path_intermediate_msaa_view;
-        self.path_intermediate_srv = path_intermediate_srv;
+        self.path_textures = None;
         self.viewport = viewport;
         Ok(())
     }
@@ -998,9 +1012,25 @@ impl Drop for DirectXRenderer {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
         report_live_objects(&self.devices.device).ok();
+        // Changed for Tessera: Direct3D keeps what was released until the
+        // context, which all windows share, is flushed, and what is bound
+        // to it until something else is. A closed window kept its buffers
+        // until another one was opened.
+        let context = self.devices.device_context.clone();
         unsafe {
+            context.OMSetRenderTargets(None, None);
+            context.VSSetShaderResources(0, Some(&[None]));
+            context.PSSetShaderResources(0, Some(&[None]));
+            context.VSSetShaderResources(1, Some(&[None]));
+            context.PSSetShaderResources(1, Some(&[None]));
+            if let Some(composition) = self.direct_composition.take() {
+                // The compositor keeps the swap chain until it is told.
+                composition.comp_visual.SetContent(None).log_err();
+                composition.comp_device.Commit().log_err();
+            }
             ManuallyDrop::drop(&mut self.devices);
             ManuallyDrop::drop(&mut self.resources);
+            context.Flush();
         }
     }
 }
@@ -1084,26 +1114,14 @@ fn create_resources(
 ) -> Result<(
     ManuallyDrop<ID3D11Texture2D>,
     [Option<ID3D11RenderTargetView>; 1],
-    ID3D11Texture2D,
-    [Option<ID3D11ShaderResourceView>; 1],
-    ID3D11Texture2D,
-    [Option<ID3D11RenderTargetView>; 1],
     [D3D11_VIEWPORT; 1],
 )> {
     let (render_target, render_target_view) =
         create_render_target_and_its_view(swap_chain, &devices.device)?;
-    let (path_intermediate_texture, path_intermediate_srv) =
-        create_path_intermediate_texture(&devices.device, width, height)?;
-    let (path_intermediate_msaa_texture, path_intermediate_msaa_view) =
-        create_path_intermediate_msaa_texture_and_view(&devices.device, width, height)?;
     let viewport = set_viewport(&devices.device_context, width as f32, height as f32);
     Ok((
         render_target,
         render_target_view,
-        path_intermediate_texture,
-        path_intermediate_srv,
-        path_intermediate_msaa_texture,
-        path_intermediate_msaa_view,
         viewport,
     ))
 }

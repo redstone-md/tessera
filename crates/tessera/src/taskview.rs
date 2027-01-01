@@ -45,6 +45,7 @@ use gpui::{
 };
 
 use crate::actions::{Action, Actions};
+use crate::glass;
 use crate::i18n::Language;
 use crate::icons::{AppIcons, Icon};
 use crate::module::WidgetContext;
@@ -63,13 +64,16 @@ use crate::theme::Theme;
 use crate::tiling::Toward;
 use crate::ui::spread::{between, center, holds, nearest, scaled, shifted, spread};
 use crate::ui::{STRONG, icon, one_line, release_hover, state_layer};
-use crate::workspaces::Workspaces;
+use crate::workspaces::{Resident, Workspaces};
 
 /// How the arguments of the actions are described where one is refused.
 const MODES: &str = "it takes `workspace`, `all` or `app`, or none";
 
 /// How dark the displays are behind Task View, once it is open.
 const DIM: f32 = 0.6;
+
+/// How much of the color of the panels lies over the soft wallpaper.
+const BACKDROP: f32 = 0.35;
 
 /// The measures of Task View, in logical pixels: the space around what
 /// it shows, the cards of the workspaces, the line of what is typed, the
@@ -540,6 +544,8 @@ struct Card {
     index: usize,
     label: SharedString,
     icons: Vec<Icon>,
+    /// Whether it is known to have no window.
+    empty: bool,
     /// Whether this is the workspace the display shows.
     current: bool,
     /// Whether it may be removed now, with the button on its corner.
@@ -895,17 +901,33 @@ impl Screen {
         }
         let current = Workspaces::now(Some(display), cx).current;
         let icons = cx.global::<AppIcons>();
+        let known = Workspaces::knows_windows(cx);
+        // The windows on the screen live on the workspace shown, whatever
+        // is known of the others.
+        let here: Vec<Icon> = { self.tiles.iter() }
+            .filter(|tile| tile.seen.display == display && !tile.seen.away)
+            .map(|tile| tile.seen.icon.clone())
+            .take(CARD_ICONS)
+            .collect();
+        let icons_of = |windows: &[Resident]| -> Vec<Icon> {
+            { windows.iter() }
+                .take(CARD_ICONS)
+                .map(|resident| {
+                    { resident.program.as_deref() }.and_then(|program| icons.of_executable(program))
+                })
+                .collect()
+        };
         self.cards = { residents.into_iter().enumerate() }
-            .map(|(index, windows)| Card {
+            .map(|(index, windows)| (index, icons_of(&windows)))
+            .map(|(index, icons)| match !known && index == current {
+                true => (index, here.clone()),
+                false => (index, icons),
+            })
+            .map(|(index, icons)| Card {
                 index,
                 label: self.names[index].clone(),
-                icons: { windows.iter() }
-                    .take(CARD_ICONS)
-                    .map(|resident| {
-                        { resident.program.as_deref() }
-                            .and_then(|program| icons.of_executable(program))
-                    })
-                    .collect(),
+                empty: known && icons.is_empty(),
+                icons,
                 current: index == current,
                 removable: Workspaces::can_remove(index, Some(display), cx),
             })
@@ -919,6 +941,16 @@ impl Screen {
             self.frame.right - self.frame.left,
             self.frame.bottom - self.frame.top,
         )
+    }
+
+    /// What the bars take of the display above and below.
+    fn bars(&self) -> (i32, i32) {
+        let free = display_at(self.frame).work_area();
+        free.map_or((0, 0), |free| {
+            let above = free.top - self.frame.top;
+            let below = self.frame.bottom - free.bottom;
+            (above.max(0), below.max(0))
+        })
     }
 
     /// `length` logical pixels in physical ones.
@@ -939,7 +971,13 @@ impl Screen {
             return;
         }
         let size = self.size();
-        self.plan = Plan::of(size, self.scale, !self.cards.is_empty(), self.main);
+        self.plan = Plan::of(
+            size,
+            self.bars(),
+            self.scale,
+            !self.cards.is_empty(),
+            self.main,
+        );
         let cards = self.cards.len() + usize::from(self.adding);
         self.card_places = card_places(self.plan.strip, cards, self.scale);
         for tile in &mut self.tiles {
@@ -1642,12 +1680,19 @@ impl Default for Plan {
 
 impl Plan {
     /// The parts of a window `size` physical pixels large at `scale`,
-    /// with the cards of the workspaces where `strip` says so and the
+    /// clear of the bars that take `above` and `below` of it, with the
+    /// cards of the workspaces where `strip` says so and the
     /// line of what is typed where `field` does.
-    fn of((width, height): (i32, i32), scale: f32, strip: bool, field: bool) -> Self {
+    fn of(
+        (width, height): (i32, i32),
+        (above, below): (i32, i32),
+        scale: f32,
+        strip: bool,
+        field: bool,
+    ) -> Self {
         let physical = |length: f32| (length * scale).round() as i32;
         let padding = physical(PADDING).min(width / 8);
-        let mut top = physical(TOP);
+        let mut top = above + physical(TOP);
         let strip = strip.then(|| {
             let rect = ScreenRect {
                 left: padding,
@@ -1676,7 +1721,7 @@ impl Plan {
             left: padding,
             top: area_top,
             right: (width - padding).max(padding + 1),
-            bottom: (height - padding).max(area_top + 1),
+            bottom: (height - below - padding).max(area_top + 1),
         };
         Self { strip, field, area }
     }
@@ -1772,6 +1817,11 @@ impl Render for Screen {
         };
         let language = Language::of(cx);
         let mut children: Vec<AnyElement> = Vec::new();
+        if theme.is_glass() {
+            // The wallpaper alone stands behind the windows, not they too.
+            let wallpaper = glass::backdrop(&theme, BACKDROP);
+            children.push(wallpaper.opacity(visibility).into_any_element());
+        }
         let dragged = { self.press }
             .filter(|press| press.dragging)
             .and_then(|press| match press.on {
@@ -1976,7 +2026,7 @@ impl Screen {
         let body = match icons.is_empty() {
             true => div()
                 .text_color(colors.on_surface_variant)
-                .child(language.say("Empty")),
+                .children(card.empty.then(|| language.say("Empty"))),
             false => div()
                 .flex()
                 .flex_wrap()
@@ -2198,9 +2248,12 @@ impl Screen {
         let colors = theme.colors;
         let close = lit.then(|| {
             let hovered = self.hovered == Hit::Close(index);
+            // Where `close_button` takes the click.
             div()
+                .absolute()
+                .top(px((TITLE - CLOSE) / 2.))
+                .right(px((TITLE - CLOSE) / 2.))
                 .size(px(CLOSE))
-                .flex_none()
                 .flex()
                 .items_center()
                 .justify_center()
@@ -2215,22 +2268,23 @@ impl Screen {
             .flex()
             .items_center()
             .justify_center()
+            // The title stays in its place as the button comes beside it.
+            .px(px(TITLE + 4.))
             .opacity(opacity)
             .child(
                 div()
                     .max_w_full()
                     .h_full()
-                    .pl(theme.spacing.small)
-                    .pr(theme.spacing.tiny)
+                    .px(theme.spacing.small)
                     .flex()
                     .items_center()
                     .gap(theme.spacing.small)
                     .rounded(theme.shape.full)
                     .bg(colors.surface_container)
                     .child(small_icon(theme, tile.seen.icon.clone(), 18.))
-                    .child(div().min_w_0().child(one_line(tile.seen.title.clone())))
-                    .children(close),
+                    .child(div().min_w_0().child(one_line(tile.seen.title.clone()))),
             )
+            .children(close)
             .into_any_element()
     }
 }
@@ -2273,7 +2327,7 @@ mod tests {
 
     #[test]
     fn the_parts_of_a_display_stand_one_under_the_other() {
-        let plan = Plan::of((1920, 1080), 1., true, true);
+        let plan = Plan::of((1920, 1080), (0, 0), 1., true, true);
         let strip = plan.strip.unwrap();
         let field = plan.field.unwrap();
         assert_eq!((strip.top, strip.bottom), (20, 112));
@@ -2284,11 +2338,11 @@ mod tests {
             (plan.area.left, plan.area.right, plan.area.bottom),
             (48, 1872, 1032)
         );
-        let bare = Plan::of((1920, 1080), 2., false, false);
+        let bare = Plan::of((1920, 1080), (0, 0), 2., false, false);
         assert_eq!((bare.strip, bare.field), (None, None));
         assert_eq!(bare.area.top, 40 + 60);
         // A display too small still has room for a tile.
-        let tiny = Plan::of((100, 50), 2., true, true);
+        let tiny = Plan::of((100, 50), (0, 0), 2., true, true);
         assert!(tiny.area.right > tiny.area.left && tiny.area.bottom > tiny.area.top);
     }
 

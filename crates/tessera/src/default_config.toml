@@ -15,6 +15,10 @@
 # of the themes directory of the repository are meant for this.
 # theme_layers = ["dense", "round"]
 
+# The shape of switches, sliders, choices and buttons: "material", "macos"
+# or "fluent". Without it the theme says.
+# controls = "macos"
+
 # The values of the settings a theme declares with [[setting]] entries, by
 # the name of the theme; "builtin" is the built-in theme, which declares
 # accent, scheme, corners, density, font, bar_height and dock_size. The
@@ -60,6 +64,14 @@
 # the key in this file they are bound only when Tessera is the shell of the
 # session. The keys they bring are named with the actions below.
 # windows_keys = true
+
+# The keys of a Mac: Alt does what Command does there. alt+c, alt+v, alt+z
+# and the like press ctrl with the same letter in the window in front;
+# alt+space opens the search, alt+tab goes through the windows, alt+q quits
+# the program in front, alt+h hides it, alt+m minimizes its window, ctrl+up
+# opens Task View and alt+shift+3 saves a picture of the displays. A [[key]]
+# below that presses the same keys comes before them.
+# mac_keys = true
 
 # The sets of [[rule]] entries that come with Tessera to switch on:
 # "browsers", "games" (launchers and overlays float), "password-managers",
@@ -236,6 +248,10 @@
 #                      counted on as Windows counts (win+printscreen)
 #             dock     what dock above does with the number arg names,
 #                      1 to 9; it brings no key
+#             press-keys  presses the keys arg names, as "ctrl+c", in the
+#                      window in front; it brings no key
+#             program  hides (arg "hide") or quits ("quit") the program in
+#                      front with all its windows; it brings no key
 #             install-resource  follows the tessera:// link arg names:
 #                      an install link opens the popup install-resource,
 #                      which installs only with a click; it brings no key
@@ -1082,7 +1098,7 @@ content = ["volume-slider", "microphone-slider", "audio-outputs", "audio-inputs"
 name = "quick-settings"
 width = 412
 height = 720
-content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider"]
+content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider", "quick-footer"]
 
 # [tiling] puts the windows of each display side by side in the space the
 # bars leave. layout is "master" (one window on the left half, the others
@@ -1708,8 +1724,10 @@ content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", ra
 # layer = "child"
 
 # [icons] replaces application icons. Each key is the file name of an
-# executable, each value an image file (PNG, JPEG or ICO); a relative path is
-# looked up in %APPDATA%\tessera.
+# executable, that of a shortcut of the Start menu, which goes first, or the
+# identifier of a packaged application; each value is an image file (PNG,
+# JPEG or ICO); a relative path is looked up in %APPDATA%\tessera. The
+# settings write it under Appearance > Application icons.
 #
 # [icons]
 # "notepad.exe" = "icons/notepad.png"

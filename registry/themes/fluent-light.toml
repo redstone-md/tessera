@@ -6,6 +6,7 @@
 name = "Fluent Light"
 seed = "#005fb8"
 scheme = "light"
+controls = "fluent"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]
@@ -24,7 +25,7 @@ error = "#bc1c22"
 
 [shape]
 small = 4
-medium = 6
+medium = 4
 large = 8
 
 [spacing]
@@ -45,14 +46,19 @@ stiffness = 950
 damping_ratio = 1.0
 
 [bar]
-pill_height = 32
+pill_height = 40
+radius = 4
 
 [dock]
-container_height = 56
-item_size = 44
-icon_size = 28
+container_height = 48
+item_size = 40
+icon_size = 24
 indicator_height = 3
+indicator_width = 6
 indicator_active_width = 16
+
+[launcher]
+field_height = 36
 
 # What can be changed of the theme in Settings > Themes, where the theme is
 # in use. config.toml keeps the values under [theme_options.fluent-light]; see

@@ -19,15 +19,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use chrono::format::{Item, StrftimeItems};
-use chrono::{Local, NaiveDateTime, Timelike};
+use chrono::{Local, NaiveDateTime, TimeDelta, Timelike};
 use gpui::{
-    App, AppContext, AsyncApp, Bounds, Context, FontWeight, Global, InteractiveElement,
+    App, AppContext, AsyncApp, Bounds, Context, Div, FontWeight, Global, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement, Styled, WeakEntity,
-    Window, canvas, px,
+    Window, canvas, div, px,
 };
 
 use crate::i18n::Language;
-use crate::module::{Module, WidgetRegistry};
+use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::popup::PopupAnchor;
 use crate::theme::Theme;
 use crate::time_zones::{self, Zone};
@@ -59,32 +59,14 @@ impl Module for ClockModule {
 
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
         widgets.register("clock", |context, cx| {
-            let format = context
-                .text("format")
-                .filter(|format| {
-                    let valid = is_valid_format(format);
-                    if !valid {
-                        report!("`{format}` is not a clock format, the default is used");
-                    }
-                    valid
-                })
-                .unwrap_or(DEFAULT_FORMAT)
-                .to_owned();
+            let format = format_of(context, "format", DEFAULT_FORMAT);
             let zones = context.texts("zones").unwrap_or_default();
             cx.new(|cx| Clock::new(format, zones, cx)).into()
         })?;
         widgets.register_panel("large-clock", |context, cx| {
-            let format = |key: &str, default: &str| match context.text(key) {
-                Some(format) if is_valid_format(format) => format.to_owned(),
-                Some(format) => {
-                    report!("`{format}` is not a clock format, the default is used");
-                    default.to_owned()
-                }
-                None => default.to_owned(),
-            };
             let look = desk::Look {
-                time: format("time", desk::TIME),
-                date: format("date", desk::DATE),
+                time: format_of(context, "time", desk::TIME),
+                date: format_of(context, "date", desk::DATE),
                 digits: px(context
                     .number("size")
                     .map_or(desk::DIGITS, |size| (size as f32).clamp(16., 400.))),
@@ -98,24 +80,104 @@ impl Module for ClockModule {
     }
 }
 
+/// How often what a clock shows changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pace {
+    Minute,
+    Second,
+}
+
+impl Pace {
+    /// The pace of a clock written in `formats`: two moments of one minute
+    /// are written alike unless one of them shows the seconds.
+    fn of(formats: &[&str]) -> Self {
+        let first = NaiveDateTime::default();
+        let next = first + TimeDelta::seconds(1);
+        let changes =
+            |format: &&str| first.format(format).to_string() != next.format(format).to_string();
+        match formats.iter().any(changes) {
+            true => Self::Second,
+            false => Self::Minute,
+        }
+    }
+
+    /// Time left at `now` until what is shown changes.
+    fn left(self, now: NaiveDateTime) -> Duration {
+        // A leap second is told as more than 999 milliseconds.
+        let millis = u64::from(now.nanosecond() / 1_000_000);
+        let (length, elapsed): (u64, u64) = match self {
+            Self::Minute => (60_000, u64::from(now.second()) * 1_000 + millis),
+            Self::Second => (1_000, millis),
+        };
+        Duration::from_millis(length.saturating_sub(elapsed).max(50))
+    }
+
+    /// Waits until what is shown changes.
+    async fn wait(self, cx: &AsyncApp) {
+        let left = self.left(Local::now().naive_local());
+        cx.background_executor().timer(left).await;
+    }
+
+    /// Has the view `cx` makes drawn again at this pace, until it is gone.
+    fn follow<V: 'static>(self, cx: &mut Context<V>) {
+        cx.spawn(async move |view: WeakEntity<V>, cx: &mut AsyncApp| {
+            while view.update(cx, |_, cx| cx.notify()).is_ok() {
+                self.wait(cx).await;
+            }
+        })
+        .detach();
+    }
+}
+
 /// Has the view `cx` makes drawn again whenever the minute changes, until
 /// it is gone.
 pub fn follow_minutes<V: 'static>(cx: &mut Context<V>) {
-    cx.spawn(async move |view: WeakEntity<V>, cx: &mut AsyncApp| {
-        while view.update(cx, |_, cx| cx.notify()).is_ok() {
-            cx.background_executor()
-                .timer(Clock::until_next_minute())
-                .await;
-        }
-    })
-    .detach();
+    Pace::Minute.follow(cx);
 }
+
+/// Has the view `cx` makes drawn again whenever what it writes in `formats`
+/// changes: every second where one shows the seconds, every minute else.
+pub fn follow_formats<V: 'static>(formats: &[&str], cx: &mut Context<V>) {
+    Pace::of(formats).follow(cx);
+}
+
+/// The height of a line of a clock of several, in parts of its letters.
+const LINE: f32 = 1.34;
 
 const DEFAULT_FORMAT: &str = "%a %-d %b  %H:%M";
 
 /// Whether `format` is a `strftime` pattern that can be displayed.
 fn is_valid_format(format: &str) -> bool {
     !StrftimeItems::new(format).any(|item| item == Item::Error)
+}
+
+/// The `strftime` pattern the option `key` gives, or `default` where it
+/// gives none that can be displayed: writing one that is none panics.
+pub fn format_of(context: &WidgetContext, key: &str, default: &str) -> String {
+    match context.text(key) {
+        Some(format) if is_valid_format(format) => format.to_owned(),
+        Some(format) => {
+            report!("`{format}` is not a clock format, the default is used");
+            default.to_owned()
+        }
+        None => default.to_owned(),
+    }
+}
+
+/// What a clock shows: `text` in one line, or its lines one over the other
+/// in smaller letters, as the clock of the taskbar of Windows.
+fn face(theme: &Theme, text: &str) -> Div {
+    if !text.contains('\n') {
+        return div().font_weight(FontWeight::MEDIUM).child(text.to_owned());
+    }
+    let size = theme.typography.label_medium();
+    div()
+        .flex()
+        .flex_col()
+        .items_end()
+        .text_size(size)
+        .line_height(size * LINE)
+        .children(text.lines().map(str::to_owned))
 }
 
 /// The clocks that are shown and name zones, for the calendar. A clock
@@ -198,8 +260,8 @@ fn tip_text(now: NaiveDateTime, zones: &[String], language: Language) -> String 
         .join(SEPARATOR)
 }
 
-/// Displays the local date and time to minute precision, in the `strftime`
-/// pattern the `format` option gives.
+/// Displays the local date and time in the `strftime` pattern the `format`
+/// option gives.
 pub struct Clock {
     format: String,
     /// The zones its tip gives, once they were found, each with its line
@@ -211,6 +273,7 @@ pub struct Clock {
 
 impl Clock {
     fn new(format: String, names: Vec<String>, cx: &mut Context<Self>) -> Self {
+        let pace = Pace::of(&[&format]);
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let zones = resolve(names, cx).await;
             if !zones.is_empty() {
@@ -219,8 +282,12 @@ impl Clock {
                     return;
                 }
             }
+            let mut written = None;
             loop {
-                if !zones.is_empty() {
+                // The zones show no seconds, and Windows is asked for them.
+                let minute = Local::now().timestamp().div_euclid(60);
+                if !zones.is_empty() && written != Some(minute) {
+                    written = Some(minute);
                     let Ok(language) = this.read_with(cx, |_, cx| Language::of(cx)) else {
                         break;
                     };
@@ -232,9 +299,7 @@ impl Clock {
                 if this.update(cx, |_, cx| cx.notify()).is_err() {
                     break;
                 }
-                cx.background_executor()
-                    .timer(Self::until_next_minute())
-                    .await;
+                pace.wait(cx).await;
             }
         })
         .detach();
@@ -261,13 +326,6 @@ impl Clock {
                 .collect()
         });
         written.await
-    }
-
-    /// Time left until the displayed minute changes.
-    fn until_next_minute() -> Duration {
-        let now = Local::now();
-        let elapsed = u64::from(now.second()) * 1_000 + u64::from(now.timestamp_subsec_millis());
-        Duration::from_millis(60_000u64.saturating_sub(elapsed).max(50))
     }
 
     /// The pointer came onto the clock, or left it: the tip with the date
@@ -297,12 +355,13 @@ impl Render for Clock {
         let measure = move |bounds: Bounds<Pixels>, _: &mut Window, _: &mut App| {
             drawn.set(Some(bounds));
         };
-        pill(cx.global::<Theme>())
+        let theme = cx.global::<Theme>();
+        let text = Language::of(cx).moment(Local::now().naive_local(), &self.format);
+        pill(theme)
             .id("clock")
             .relative()
-            .font_weight(FontWeight::MEDIUM)
             .child(canvas(measure, |_, (), _, _| {}).absolute().size_full())
-            .child(Language::of(cx).moment(Local::now().naive_local(), &self.format))
+            .child(face(theme, &text))
             .on_hover(cx.listener(|this, hovered: &bool, window, cx| {
                 this.tip(*hovered, window, cx);
             }))
@@ -319,6 +378,17 @@ mod tests {
         assert!(is_valid_format("%H:%M:%S"));
         assert!(!is_valid_format("%Q"));
         assert!(is_valid_format(TIP_DATE) && is_valid_format(ZONE_TIME));
+    }
+
+    #[test]
+    fn a_clock_is_drawn_every_second_only_where_it_shows_seconds() {
+        assert_eq!(Pace::of(&[DEFAULT_FORMAT, TIP_DATE]), Pace::Minute);
+        for format in ["%H:%M:%S", "%T", "%-S"] {
+            assert_eq!(Pace::of(&[TIP_DATE, format]), Pace::Second, "{format}");
+        }
+        let now = NaiveDateTime::default() + TimeDelta::milliseconds(20_250);
+        assert_eq!(Pace::Minute.left(now), Duration::from_millis(39_750));
+        assert_eq!(Pace::Second.left(now), Duration::from_millis(750));
     }
 
     #[test]

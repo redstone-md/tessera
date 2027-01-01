@@ -1922,6 +1922,7 @@ impl FolderPane {
             let choices = ShellChoices::read(chosen, open_with, folder, extended, cx).await;
             this.update(cx, |this, cx| {
                 let mut entries = entries;
+                entries.push(MenuEntry::line());
                 entries.extend(this.shell_entries(choices, anchor, cx));
                 Menus::open(entries, anchor, cx);
             })
@@ -1984,6 +1985,7 @@ impl FolderPane {
                     }
                 }));
             }
+            entries.push(MenuEntry::line());
             // This PC maps and disconnects network drives, as Explorer's does.
             if *self.history.current() == Location::Computer {
                 let network = [
@@ -1999,6 +2001,7 @@ impl FolderPane {
                     ));
                 }
             }
+            entries.push(MenuEntry::line());
             entries.push(entry(ICON_SELECT_ALL, "Select all", |this, cx| {
                 this.choose_all(cx)
             }));
@@ -2008,6 +2011,7 @@ impl FolderPane {
             entries.push(entry(ICON_HIDDEN, "Show hidden files", |this, cx| {
                 this.toggle_hidden(cx)
             }));
+            entries.push(MenuEntry::line());
             entries.push(entry(ICON_PROPERTIES, "Properties", |this, _| {
                 this.properties()
             }));
@@ -2062,6 +2066,7 @@ impl FolderPane {
                 }
             }));
         }
+        entries.push(MenuEntry::line());
         entries.push(entry(ICON_CUT, "Cut", |this, _| {
             this.put_on_clipboard(true)
         }));
@@ -2074,6 +2079,7 @@ impl FolderPane {
         entries.push(entry(ICON_SHARE, "Share", |this, cx| {
             Files::share(this.chosen(), cx)
         }));
+        entries.push(MenuEntry::line());
         entries.push(entry(ICON_INVERT, "Invert selection", |this, cx| {
             this.invert_choice(cx)
         }));
@@ -2085,6 +2091,7 @@ impl FolderPane {
                 cx.emit(PaneEvent::ToOtherPane { cut: true })
             }));
         }
+        entries.push(MenuEntry::line());
         let rename = match chosen.len() {
             1 => "Rename",
             _ => "Rename all",
@@ -2093,6 +2100,7 @@ impl FolderPane {
             this.after_menu(cx, |this, window, cx| this.rename_chosen(window, cx))
         }));
         entries.push(entry(ICON_BIN, "Delete", |this, cx| this.delete(false, cx)));
+        entries.push(MenuEntry::line());
         entries.push(entry(ICON_EXPLORER, "Show in Explorer", |this, _| {
             if let Some(path) = this.chosen().first()
                 && let Err(error) = reveal_in_explorer(path)

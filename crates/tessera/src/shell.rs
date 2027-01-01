@@ -24,7 +24,7 @@ use crate::files::Files;
 use crate::flyout::Flyouts;
 use crate::icon_packs::IconPacks;
 use crate::icons::AppIcons;
-use crate::keys::Shortcuts;
+use crate::keys::{KeySets, Shortcuts};
 use crate::menu::Menus;
 use crate::module::WidgetRegistry;
 use crate::modules;
@@ -179,6 +179,7 @@ impl Shell {
         cx.set_global(Tips::default());
         cx.set_global(Menus::default());
         cx.set_global(AppIcons::from_config(&config));
+        crate::icons::plate::start(cx);
         IconPacks::start(cx);
         // Without Explorer the surfaces reserve their edges through the tray.
         crate::platform::Tray::start_before_surfaces();
@@ -220,7 +221,7 @@ impl Shell {
         crate::tray_settings::TraySettings::configure(&config.tray, cx);
         // The keys come last: what a `[[key]]` names is checked against
         // the actions, which every part started above has added by now.
-        Shortcuts::start(&config.keys, config.windows_keys, cx);
+        Shortcuts::start(&config.keys, KeySets::of(&config), cx);
         DesktopClosing::start(config.windows_keys, cx);
         cx.set_global(Self {
             config,
@@ -494,7 +495,7 @@ impl Shell {
         Workspaces::configure(&config.workspaces, cx);
         crate::performance::Performance::configure(&config.performance, cx);
         crate::modules::system::Meters::configure(&config.system, cx);
-        Shortcuts::configure(&config.keys, config.windows_keys, cx);
+        Shortcuts::configure(&config.keys, KeySets::of(&config), cx);
         DesktopClosing::configure(config.windows_keys);
         Wallpaper::configure(&config.wallpaper, cx);
         Updates::configure(config.registries(), cx);

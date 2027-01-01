@@ -6,8 +6,8 @@
 //! and the narrow button beside one that unfolds what it has more to say.
 
 use gpui::{
-    Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString, Stateful,
-    Styled, div, px, white,
+    Div, ElementId, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
+    Stateful, Styled, div, px, white,
 };
 
 use super::{DISABLED_OPACITY, STRONG, icon, one_line, state_layer, state_layer_of};
@@ -118,19 +118,24 @@ impl TileShape {
 }
 
 /// How large the circle of a tile of the shape [`TileShape::Pill`] is.
-pub const PILL_CIRCLE: Pixels = px(38.);
+pub const PILL_CIRCLE: Pixels = px(36.);
+/// How large the glyph in that circle is, and the one of a tile that is a
+/// circle as a whole.
+pub const PILL_GLYPH: Pixels = px(18.);
+pub const ROUND_GLYPH: Pixels = px(26.);
 /// How strong the ground of that circle is while the tile is off.
 pub const PILL_REST: f32 = 0.08;
 /// How far the circle stays from the edge of the tile.
-const PILL_INSET: Pixels = px(13.);
+const PILL_INSET: Pixels = px(14.);
 
 /// The circle with the glyph of `face`, filled `lit` of the way: white
-/// with the glyph in color on glass, as macOS has it. `rest` is how strong
-/// its ground is while it is off.
+/// with the glyph in color on glass, as macOS has it. The glyph is `size`
+/// high, and `rest` is how strong its ground is while it is off.
 pub fn tile_circle(
     theme: &Theme,
     id: impl Into<ElementId>,
     face: &TileFace,
+    size: Pixels,
     rest: f32,
     lit: f32,
     state: InteractionState,
@@ -138,7 +143,14 @@ pub fn tile_circle(
     let lit = lit.clamp(0., 1.);
     let colors = theme.colors;
     let (on, on_ink) = match theme.is_glass() {
-        true => (white(), colors.primary),
+        // The accent of a dark theme is too light to be read on white.
+        true => (white(), {
+            let accent = colors.primary;
+            Hsla {
+                l: accent.l.min(0.5),
+                ..accent
+            }
+        }),
         false => (colors.primary, colors.on_primary),
     };
     let ground = mix(colors.on_surface.opacity(rest), on, lit);
@@ -157,7 +169,7 @@ pub fn tile_circle(
         .bg(ground)
         .text_color(ink)
         .opacity(if face.usable { 1. } else { DISABLED_OPACITY })
-        .child(icon(theme, face.glyph.clone()))
+        .child(icon(theme, face.glyph.clone()).text_size(size))
 }
 
 /// The title and the note of `face` beside its circle.
@@ -173,13 +185,13 @@ pub fn tile_texts(theme: &Theme, face: &TileFace) -> Div {
                 .font_weight(STRONG)
                 .child(one_line(face.title.clone())),
         )
-        .child(
+        .children((!face.note.is_empty()).then(|| {
             div()
                 .min_w_0()
                 .text_size(theme.typography.label_medium())
                 .text_color(theme.colors.on_surface_variant)
-                .child(one_line(face.note.clone())),
-        )
+                .child(one_line(face.note.clone()))
+        }))
 }
 
 /// A tile of the shape [`TileShape::Pill`] out of its two parts.

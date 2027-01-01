@@ -1,7 +1,11 @@
+# The taskbar of Windows 11: a strip along the bottom edge with Start, the
+# search, Task View and the applications in its middle, and at its end the
+# icons of the programs, the layout of the keyboard, one button for the
+# network, the sound and the battery, the time over the date and the bell.
 [[surface]]
 edge = "bottom"
-thickness = 64
-start = [{ widget = "label", icon = "tessera", popup = "launcher" }, "workspaces"]
-center = [{ widget = "windows", pinned = ["Tessera Files"] }]
-end = ["update", "problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", "keyboard", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network" }, { widget = "volume", popup = "sound" }, { widget = "clock", popup = "calendar", format = "%H:%M  %d.%m.%Y" }, { widget = "label", icon = "", popup = "settings" }]
-
+thickness = 48
+floating = false
+opacity = 0.9
+center = [{ widget = "label", icon = "tessera", look = "dock", popup = "launcher" }, { widget = "label", icon = "\ue721", look = "dock", popup = "search" }, { widget = "label", icon = "\ue7c4", look = "dock", action = "taskview" }, { widget = "windows", pinned = ["Tessera Files"] }]
+end = ["update", "problems", "privacy", "devices", "tray", "keyboard", { widget = "status", popup = "quick-settings" }, { widget = "clock", popup = "notifications", format = "%H:%M\n%d.%m.%Y" }, "notifications-button"]

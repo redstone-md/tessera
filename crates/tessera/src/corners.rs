@@ -68,6 +68,20 @@ pub enum Spot {
 }
 
 impl Spot {
+    /// Its name in the configuration.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::TopLeft => "top-left",
+            Self::TopRight => "top-right",
+            Self::BottomLeft => "bottom-left",
+            Self::BottomRight => "bottom-right",
+            Self::Top => "top",
+            Self::Bottom => "bottom",
+            Self::Left => "left",
+            Self::Right => "right",
+        }
+    }
+
     /// Whether a corner in use at this spot is used with the pointer at
     /// `hit`: a corner at that corner, an edge anywhere along it.
     fn covers(self, hit: Self) -> bool {
@@ -199,6 +213,18 @@ impl CornerConfig {
         };
         Duration::from_millis(u64::from(delay))
     }
+}
+
+/// What the corner `at` of every display does with `corners`, as the name
+/// of an action and what it is done with after a space; empty where it does
+/// something else.
+pub fn deed_at(corners: &[CornerConfig], at: Spot) -> Option<String> {
+    let corner = { corners.iter() }.find(|corner| corner.at == at && corner.display.is_none())?;
+    let action = corner.action.clone().unwrap_or_default();
+    Some(match &corner.arg {
+        Some(arg) => format!("{action} {arg}"),
+        None => action,
+    })
 }
 
 /// A corner in use, as the thread that looks at the pointer knows it.

@@ -12,12 +12,11 @@
 //! Windows.
 
 use std::path::Path;
-use std::time::Duration;
 
 use gpui::{
     App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement, IntoElement,
-    KeyDownEvent, ParentElement, PathPromptOptions, Pixels, Render, SharedString,
-    StatefulInteractiveElement, Styled, Task, WeakEntity, Window, div, px,
+    KeyDownEvent, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
+    Task, WeakEntity, Window, div, px,
 };
 
 use crate::actions::{Action, Actions};
@@ -47,11 +46,6 @@ const ICON_FOLDER: &str = "\u{e8b7}";
 /// How many suggestions are shown at the most, and how high each is.
 const SUGGESTIONS: usize = 8;
 const SUGGESTION_HEIGHT: Pixels = px(32.);
-
-/// How long Browse waits for the popup to have gone before it shows the
-/// dialog of Windows, which would otherwise belong to the popup and close
-/// with it.
-const BROWSE_AFTER: Duration = Duration::from_millis(350);
 
 pub struct RunModule;
 
@@ -374,33 +368,11 @@ impl RunDialog {
     fn browse(&mut self, cx: &mut Context<Self>) {
         let kept = self.text(cx);
         let prompt = Language::of(cx).say("Open");
-        cx.defer(Popups::close);
-        cx.spawn(async move |_, cx: &mut AsyncApp| {
-            cx.background_executor().timer(BROWSE_AFTER).await;
-            let options = PathPromptOptions {
-                files: true,
-                directories: false,
-                multiple: false,
-                prompt: Some(SharedString::new_static(prompt)),
-            };
-            let Ok(chosen) = cx.update(|cx| cx.prompt_for_paths(options)) else {
-                return;
-            };
-            let text = match chosen.await {
-                Ok(Ok(Some(paths))) => paths.first().map_or(kept, |path| quoted(path)),
-                Ok(Err(error)) => {
-                    report!("no file can be chosen: {error:#}");
-                    kept
-                }
-                _ => kept,
-            };
-            cx.update(|cx| {
-                cx.set_global(Prefill(Some(text)));
-                Shell::toggle_popup(POPUP, cx);
-            })
-            .ok();
-        })
-        .detach();
+        Popups::choose_path(false, prompt.into(), cx, move |path, cx| {
+            let text = path.map_or(kept, |path| quoted(&path));
+            cx.set_global(Prefill(Some(text)));
+            Shell::toggle_popup(POPUP, cx);
+        });
     }
 
     fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {

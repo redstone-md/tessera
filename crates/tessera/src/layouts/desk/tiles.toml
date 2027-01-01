@@ -10,7 +10,7 @@ content = ["analog-clock"]
 corner = "top-right"
 width = 164
 height = 164
-content = [{ widget = "large-clock", time = "%-d", date = "%A", size = 72 }]
+content = [{ widget = "large-clock", time = "%-d", date = "%a, %b", size = 72 }]
 
 [[card]]
 corner = "top-right"

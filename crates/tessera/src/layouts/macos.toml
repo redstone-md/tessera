@@ -7,9 +7,9 @@ edge = "top"
 thickness = 30
 floating = false
 start = ["menu-bar"]
-end = ["update", "problems", "privacy", "devices", "tray", "keyboard", "battery", { widget = "network", popup = "network", show = "icon" }, { widget = "label", icon = "\ue721", popup = "search" }, { widget = "label", icon = "\ue9e9", popup = "quick-settings" }, { widget = "clock", popup = "calendar", format = "%a %-d %b  %H:%M" }]
+end = ["update", "problems", "privacy", "devices", "tray", "keyboard", "battery", { widget = "network", popup = "network", show = "icon" }, { widget = "label", icon = "\ue721", popup = "search" }, { widget = "label", icon = "\ue9e9", popup = "quick-settings" }, { widget = "clock", popup = "notification-center", format = "%a %-d %b  %H:%M" }]
 
 [[surface]]
 edge = "bottom"
-thickness = 78
+thickness = 82
 center = [{ widget = "windows", pinned = ["Tessera Files"], start = "launcher", magnify = 1.5, bounce = true, folders = ["Downloads", "trash"] }]

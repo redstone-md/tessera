@@ -25,9 +25,9 @@ macro_rules! layout {
 
 /// The arrangements, by name: the surfaces and popups of a layout. The
 /// first is the built-in one.
-pub const LAYOUTS: [(&str, &str); 9] = [
+pub const LAYOUTS: [(&str, &str); 12] = [
     ("Tessera", layout!("tessera", "tessera")),
-    ("Windows", layout!("windows", "home")),
+    ("Windows", layout!("windows", "windows")),
     ("macOS", layout!("macos", "grid", "macos")),
     ("Void", layout!("void", "search")),
     ("Side dock", layout!("side", "categories")),
@@ -35,13 +35,17 @@ pub const LAYOUTS: [(&str, &str); 9] = [
     ("Focus", layout!("focus", "search")),
     ("Bento", layout!("bento", "home")),
     ("Dusk", layout!("dusk", "grid")),
+    ("GNOME", layout!("gnome", "grid")),
+    ("Plasma", layout!("plasma", "categories")),
+    ("Xfce", layout!("xfce", "categories")),
 ];
 
 /// The Start menus to choose from, by name: each the popup `launcher`.
 /// The first is the built-in one.
-pub const STARTS: [(&str, &str); 6] = [
+pub const STARTS: [(&str, &str); 7] = [
     ("Tessera", include_str!("../layouts/start/tessera.toml")),
     ("Pinned", include_str!("../layouts/start/home.toml")),
+    ("Windows", include_str!("../layouts/start/windows.toml")),
     ("Two columns", include_str!("../layouts/start/classic.toml")),
     (
         "Categories",
@@ -167,8 +171,18 @@ mod tests {
                         || start.and_then(toml::Value::as_str) == Some(popup)
                 })
             };
-            // The menu of Tessera in a menu bar has the settings.
-            let menus = layout.widget("menu-bar").is_some();
+            // The menu of Tessera in a menu bar has the settings, and so
+            // does the line under the quick settings.
+            let quick = layout
+                .popups
+                .iter()
+                .find(|popup| popup.name == "quick-settings");
+            let footer = quick.is_some_and(|popup| {
+                popup
+                    .widgets()
+                    .any(|widget| widget.widget == "quick-footer")
+            });
+            let menus = layout.widget("menu-bar").is_some() || footer && opens("quick-settings");
             assert!(
                 menus || opens("settings"),
                 "{name} does not open the settings"

@@ -30,6 +30,7 @@ use gpui::{
 };
 
 use crate::actions::{Action, Actions};
+use crate::files::drop_pictures;
 use crate::flyout::media_app_name;
 use crate::i18n::Language;
 use crate::icons::{Icon, image_of_bytes};
@@ -241,6 +242,9 @@ pub(crate) struct Player {
     viewers: Rc<()>,
     /// The picture of what is playing, if it has one.
     pub(crate) cover: Icon,
+    /// Counts the changes of anything but the position, for views that do
+    /// not show it: the position changes every second.
+    pub(crate) revision: u64,
     /// Why nothing is known, if reading failed.
     error: Option<String>,
 }
@@ -319,6 +323,7 @@ impl Player {
                 chosen: None,
                 viewers: Rc::new(()),
                 cover: None,
+                revision: 0,
                 error: None,
             }
         });
@@ -334,13 +339,25 @@ impl Player {
         cx: &mut Context<Self>,
     ) {
         if let Some(cover) = cover {
-            self.cover = cover;
+            let old = std::mem::replace(&mut self.cover, cover);
+            self.revision += 1;
             cx.notify();
+            // The bars live for as long as the shell and would keep the
+            // picture of every piece otherwise.
+            drop_pictures(old.into_iter().collect(), cx);
         }
         match read {
             Ok(now) => {
                 self.error = None;
                 if now != self.now {
+                    let still = |now: &Option<NowPlaying>| {
+                        let now = now.clone()?;
+                        Some(NowPlaying {
+                            position: None,
+                            ..now
+                        })
+                    };
+                    self.revision += u64::from(still(&now) != still(&self.now));
                     self.now = now;
                     cx.notify();
                 }
@@ -646,8 +663,15 @@ impl Controls {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
+        const STEP: f32 = 0.02;
+
         let level = position.elapsed as f32 / position.length as f32;
-        self.position.animate_to(level);
+        // The steps of a piece that plays are too small to be seen moving,
+        // and would keep the window drawing for as long as it does.
+        match (level - self.position.target()).abs() < STEP {
+            true => self.position.jump_to(level),
+            false => self.position.animate_to(level),
+        }
         let level = self.position.value(window).clamp(0., 1.);
         let time = |seconds| {
             div()
@@ -1073,6 +1097,7 @@ mod tests {
         let _viewing = viewers.clone();
         let (_, cx) = cx.add_window_view(|_, cx| {
             let player = cx.new(|_| Player {
+                revision: 0,
                 now: Some(now),
                 sessions: vec![session("One.exe"), session("Two.exe")],
                 chosen: None,
@@ -1173,6 +1198,7 @@ mod tests {
         };
         let (first, second) = (session(0, true), session(1, false));
         let mut player = Player {
+            revision: 0,
             now: None,
             sessions: vec![first.clone(), second.clone()],
             chosen: None,

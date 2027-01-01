@@ -624,7 +624,7 @@ impl WifiList {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(state_layer(
                 theme,
                 theme.colors.surface_container_highest,
@@ -648,7 +648,7 @@ impl WifiList {
             .flex_none()
             .flex()
             .items_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(state_layer_of(
                 theme.colors.primary,
                 theme.colors.on_primary,

@@ -16,6 +16,10 @@ use crate::config::{Config, config_dir};
 use crate::icon_packs::{self, IconPacks, PackIcon};
 use crate::platform::{FILES_APP, IconPixels, Shortcut, app_id_in};
 
+mod frame;
+pub mod own;
+pub mod plate;
+
 /// Pixel size icons are prepared at; large enough for 200% scaling.
 const SOURCE_SIZE: u32 = 64;
 
@@ -32,7 +36,7 @@ enum Found {
 
 /// Finds and remembers the icon of each executable.
 pub struct AppIcons {
-    /// Image files by lowercase executable file name.
+    /// Image files by what [`own::key_of`] calls the application.
     replacements: HashMap<String, PathBuf>,
     /// The icon packs in use, below the replacements.
     packs: IconPacks,
@@ -44,8 +48,8 @@ pub struct AppIcons {
 impl Global for AppIcons {}
 
 impl AppIcons {
-    /// `replacements` maps executable file names, in any case, to image
-    /// files; relative paths are looked up in the configuration directory.
+    /// `replacements` maps the names of executables and shortcuts and the
+    /// identifiers of packaged applications, in any case, to image files; relative paths are looked up in the configuration directory.
     #[cfg_attr(not(test), allow(dead_code, reason = "the shell uses from_config"))]
     pub fn new(replacements: &HashMap<String, PathBuf>) -> Self {
         Self::with_packs(replacements, IconPacks::none())
@@ -107,6 +111,9 @@ impl AppIcons {
     /// `active`, as for an application that runs.
     pub fn of_executable_as(&self, executable: &Path, active: bool) -> Icon {
         self.cached(executable, active, || {
+            if let Some(icon) = self.replacement(executable) {
+                return Found::Image(Some(icon));
+            }
             if let Some(app) = app_id_in(executable) {
                 let own = |app| match app == FILES_APP {
                     true => self.file_manager(),
@@ -114,17 +121,14 @@ impl AppIcons {
                 };
                 return self.pack_app(&[app]).unwrap_or_else(|| own(app));
             }
-            if let Some(icon) = self.replacement(executable) {
-                return Found::Image(Some(icon));
-            }
             let names: Vec<&str> = file_name(executable).into_iter().collect();
             self.pack_app(&names)
                 .unwrap_or_else(|| Found::Image(embedded(executable, 0)))
         })
     }
 
-    /// The icon to show for `shortcut`: the replacement configured for the
-    /// file it opens, or else that of the first icon pack that has one for
+    /// The icon to show for `shortcut`: the replacement configured for it
+    /// or for the file it opens, or else that of the first icon pack that has one for
     /// that file, the name of the shortcut or its file, or else the icon
     /// it asks for, or else that file's. A shortcut that is a program file
     /// itself opens that file.
@@ -142,7 +146,10 @@ impl AppIcons {
             let link = shortcut.link();
             let own = (!is_link(&shortcut.path)).then_some(shortcut.path.as_path());
             let target = link.target.as_deref().or(own);
-            if let Some(icon) = target.and_then(|target| self.replacement(target)) {
+            let replaced = self.replacement(&shortcut.path);
+            if let Some(icon) =
+                replaced.or_else(|| target.and_then(|target| self.replacement(target)))
+            {
                 return Found::Image(Some(icon));
             }
             let stem = shortcut.path.file_stem().and_then(|stem| stem.to_str());
@@ -157,7 +164,10 @@ impl AppIcons {
             }
             let icon = { link.icon }
                 .and_then(|(file, index)| embedded(&file, index))
-                .or_else(|| target.and_then(|target| embedded(target, 0)));
+                .or_else(|| target.and_then(|target| embedded(target, 0)))
+                // A document, a page of help or a program without an icon
+                // has the one the shell draws for it.
+                .or_else(|| drawn_by_shell(&shortcut.path));
             Found::Image(icon)
         })
     }
@@ -181,9 +191,7 @@ impl AppIcons {
             if let Some(found) = pack_kind(path).and_then(|kind| self.pack_file(&kind)) {
                 return found;
             }
-            let icon = IconPixels::of_item(path, SOURCE_SIZE)
-                .and_then(|pixels| render_image(pixels.width, pixels.height, pixels.bgra));
-            Found::Image(icon)
+            Found::Image(drawn_by_shell(path))
         })
     }
 
@@ -248,10 +256,16 @@ impl AppIcons {
         Some(Found::Pack(icon.clone()))
     }
 
-    /// The image configured for `executable`. One that cannot be used is
+    /// Whether the user chose the icon of what is called `key`.
+    pub fn is_chosen(&self, key: &str) -> bool {
+        self.replacements.contains_key(key)
+    }
+
+    /// The image configured for `executable`, a program, a shortcut or what
+    /// names a packaged application. One that cannot be used is
     /// reported and skipped.
     fn replacement(&self, executable: &Path) -> Icon {
-        let name = executable.file_name()?.to_str()?.to_lowercase();
+        let name = own::key_of(executable)?;
         let path = self.replacements.get(&name)?;
         load_image(path)
             .inspect_err(|error| report!("the icon for `{name}` is ignored: {error:#}"))
@@ -303,6 +317,12 @@ impl IconBudget {
     }
 }
 
+/// The icon the shell draws for the file, folder or shortcut at `path`.
+fn drawn_by_shell(path: &Path) -> Icon {
+    let pixels = IconPixels::of_item(path, SOURCE_SIZE)?;
+    icon_of_program(pixels)
+}
+
 /// The file name of `path`, as text.
 fn file_name(path: &Path) -> Option<&str> {
     path.file_name()?.to_str()
@@ -352,6 +372,22 @@ pub fn icon_of_pixels(pixels: &IconPixels) -> Icon {
     render_image(pixels.width, pixels.height, pixels.bgra.clone())
 }
 
+/// An image of `pixels` as large as those of other programs: some icons
+/// are small ones in the middle of an empty square.
+pub fn icon_of_program(pixels: IconPixels) -> Icon {
+    let image = image::RgbaImage::from_raw(pixels.width, pixels.height, pixels.bgra)?;
+    let image = frame::without_margins(image);
+    let (width, height) = image.dimensions();
+    render_image(width, height, image.into_raw())
+}
+
+/// The logo of a program that the image file `bytes` hold, as large as
+/// those of others, scaled down to fit a square of `size` pixels.
+pub fn logo_of_bytes(bytes: &[u8], size: u32) -> anyhow::Result<Icon> {
+    let image = frame::without_margins(image::load_from_memory(bytes)?.into_rgba8());
+    Ok(prepared(image.into(), size))
+}
+
 /// Whether `path` names a shortcut file, which points at what it opens.
 pub fn is_link(path: &Path) -> bool {
     let extension = path.extension();
@@ -361,7 +397,7 @@ pub fn is_link(path: &Path) -> bool {
 /// The icon at `index` inside `file`.
 fn embedded(file: &Path, index: i32) -> Icon {
     let pixels = IconPixels::of_file(file, index, SOURCE_SIZE)?;
-    render_image(pixels.width, pixels.height, pixels.bgra)
+    icon_of_program(pixels)
 }
 
 /// The kinds of files that each have an icon of their own.
@@ -382,7 +418,7 @@ fn kind_of(path: &Path) -> PathBuf {
 /// The icon of the packaged application `id`.
 fn of_app(id: &str) -> Icon {
     let pixels = IconPixels::of_app(id, SOURCE_SIZE)?;
-    render_image(pixels.width, pixels.height, pixels.bgra)
+    icon_of_program(pixels)
 }
 
 fn render_image(width: u32, height: u32, bgra: Vec<u8>) -> Icon {

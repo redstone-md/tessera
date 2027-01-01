@@ -3,6 +3,7 @@
 
 //! Popups: floating panels of widgets that open next to a surface.
 
+mod choose;
 mod edge;
 
 use std::collections::HashMap;
@@ -98,6 +99,13 @@ impl PopupAnchor {
         }
     }
 
+    /// Whether what opens there has its corner at a point, as the menu of a
+    /// click with the right button does.
+    pub fn is_point(&self) -> bool {
+        let surface = self.surface;
+        self.starts && surface.left == surface.right && surface.top == surface.bottom
+    }
+
     /// The anchor at `x`, a horizontal position in `window`, which is a
     /// surface docked to an edge of its display. Beside a surface at the
     /// left or the right it is where the pointer is, along the surface.
@@ -167,7 +175,8 @@ impl PopupAnchor {
             scale,
             display_id,
             Some(native.display()),
-        ))
+        )
+        .at_its_start())
     }
 
     /// The frame of a floating window whose panel is `width` by `height`
@@ -245,12 +254,29 @@ impl PopupAnchor {
     fn share_above(&self, place: PopupPlace, frame: ScreenRect) -> f32 {
         match (place, self.edge) {
             (PopupPlace::Center, _) => 0.5,
-            (PopupPlace::Top | PopupPlace::Edge, _) | (PopupPlace::Surface, ScreenEdge::Top) => 0.,
-            (PopupPlace::Surface, ScreenEdge::Bottom) => 1.,
-            (PopupPlace::Surface, ScreenEdge::Left | ScreenEdge::Right) => {
+            (PopupPlace::Top | PopupPlace::Edge, _) => 0.,
+            (PopupPlace::Surface | PopupPlace::Middle, ScreenEdge::Top) => 0.,
+            (PopupPlace::Surface | PopupPlace::Middle, ScreenEdge::Bottom) => 1.,
+            (_, ScreenEdge::Left | ScreenEdge::Right) => {
                 let height = (frame.bottom - frame.top).max(1) as f32;
                 ((self.y - frame.top) as f32 / height).clamp(0., 1.)
             }
+        }
+    }
+
+    /// This anchor moved to the middle of the surface, or of the display
+    /// where the surface is a point.
+    fn at_middle(self) -> Self {
+        let (screen, surface) = (self.screen, self.surface);
+        let along = |from: i32, to: i32, whole: (i32, i32)| match to > from {
+            true => (from + to) / 2,
+            false => (whole.0 + whole.1) / 2,
+        };
+        Self {
+            x: along(surface.left, surface.right, (screen.left, screen.right)),
+            y: along(surface.top, surface.bottom, (screen.top, screen.bottom)),
+            starts: false,
+            ..self
         }
     }
 
@@ -341,6 +367,11 @@ pub fn floating_window(
 /// popup or a menu and the tip over it.
 const SPARES_KEPT: usize = 2;
 
+/// How many physical pixels a window that waits may have. One as large as
+/// a display holds its buffers, tens of megabytes of them, for as long as
+/// it waits.
+const SPARE_PIXELS: f32 = 1_500_000.;
+
 /// Floating windows that closed and wait, hidden, to be opened again with
 /// another view: showing a window takes less than making one.
 #[derive(Default)]
@@ -366,6 +397,7 @@ pub fn open_floating<V: Render + 'static>(
         // A window that is gone does not run this, and `build` is kept.
         let taken = spare.update(cx, |_, window, cx| {
             if let Some(build) = build.take() {
+                glass::forget_behind(window, cx);
                 window.replace_root(cx, build);
             }
         });
@@ -383,17 +415,21 @@ pub fn open_floating<V: Render + 'static>(
 }
 
 /// Puts away the floating window `window`, whose view has closed: it is
-/// hidden to wait for [`open_floating`], or removed when enough wait. The
+/// hidden to wait for [`open_floating`], or removed when enough wait or it
+/// is too large to. The
 /// view lets go of what it holds before.
 pub fn retire_floating(window: &mut Window, cx: &mut App) {
     let handle = window.window_handle();
+    glass::forget_behind(window, cx);
     let native = NativeSurface::of(window);
+    let (size, scale) = (window.viewport_size(), window.scale_factor());
+    let pixels = f32::from(size.width) * f32::from(size.height) * scale * scale;
     let kept = &mut cx.default_global::<Spares>().kept;
     if kept.contains(&handle) {
         return;
     }
     match native {
-        Ok(native) if kept.len() < SPARES_KEPT => {
+        Ok(native) if kept.len() < SPARES_KEPT && pixels <= SPARE_PIXELS => {
             native.conceal();
             kept.push(handle);
         }
@@ -447,6 +483,11 @@ pub fn floating_room(theme: &Theme, visibility: f32) -> Div {
         .text_size(theme.typography.label_size)
         .text_color(theme.colors.on_surface)
         .opacity(visibility.clamp(0., 1.))
+}
+
+/// How high what a panel in `window` holds can be at most.
+pub fn room(theme: &Theme, window: &Window) -> Pixels {
+    window.viewport_size().height - (px(MARGIN) + theme.spacing.medium) * 2.
 }
 
 /// The panel of a floating window, for [`floating_room`].
@@ -629,6 +670,7 @@ impl Popups {
         let (width, height) = (config.width, cx.global::<WidgetRegistry>().height(config));
         let frame = match config.place {
             PopupPlace::Surface => anchor.frame(width, height),
+            PopupPlace::Middle => anchor.at_middle().frame(width, height),
             PopupPlace::Center => anchor.middle(width, height),
             PopupPlace::Top => anchor.near_top(width, height),
             PopupPlace::Edge => anchor.at_top(width, height),
@@ -647,11 +689,11 @@ impl Popups {
             let adopted = NativeSurface::of(window).and_then(|native| {
                 native.adopt_as_popup()?;
                 native.place(frame)?;
+                glass::look_behind(window, frame, cx);
                 // The display behind a popup in its middle is dimmed.
                 let veil = match place {
-                    PopupPlace::Surface => None,
                     PopupPlace::Center => Some(Veil::open(screen, native)?),
-                    PopupPlace::Top | PopupPlace::Edge => None,
+                    _ => None,
                 };
                 native.reveal(true);
                 Ok(veil)

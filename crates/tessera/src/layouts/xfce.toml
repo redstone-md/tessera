@@ -1,0 +1,18 @@
+# The desktop of Xfce: a panel along the top edge with the menu of the
+# applications and a button for each window with its title, the workspaces,
+# the icons of the programs and the clock at its end, and a row of starters
+# that comes when the pointer goes to the bottom edge.
+[[surface]]
+edge = "top"
+thickness = 30
+floating = false
+opacity = 1.0
+start = [{ widget = "label", icon = "tessera", text = "Applications", popup = "launcher" }, { widget = "windows", group = "never", labels = true, compact = true }]
+end = ["update", "problems", "privacy", "devices", "workspaces", "tray", "keyboard", "notifications-button", { widget = "status", popup = "quick-settings" }, { widget = "clock", popup = "calendar", format = "%H:%M" }, "user"]
+
+[[surface]]
+edge = "bottom"
+thickness = 64
+hide = true
+show_delay = 100
+center = [{ widget = "windows", pinned = ["Tessera Files"], folders = ["Downloads", "trash"] }]

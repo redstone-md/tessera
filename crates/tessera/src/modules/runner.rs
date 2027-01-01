@@ -29,7 +29,6 @@ impl Module for RunnerModule {
     }
 
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
-        widgets.fill("runner");
         widgets.register_panel("runner", |context, cx| {
             launcher_view(context, Form::Compact, cx)
         })?;

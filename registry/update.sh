@@ -168,8 +168,8 @@ END
     offer breaks "Eye breaks" \
         "Reminders to look away from the screen for a moment, every twenty minutes unless set otherwise."
     offer system-monitor "System monitor" "An example of the interface 0.4: the processor and the memory in the bar; the network, the battery, what plays and the open windows in a popup; sys in the launcher."
-    theme void 1.1.2 \
-        "Flat bars without fields behind the widgets, small and quiet, after the desktops of tiling window managers."
+    theme void 1.2.0 \
+        "A tiling desktop on Void Linux: near black, its greens, square corners and a monospaced font."
     theme expressive 1.1.2 \
         "Larger, rounder and livelier than what is built in."
     theme compact 1.1.1 \
@@ -194,7 +194,7 @@ END
         "Navy depths and aqua light from beneath the waves."
     theme lilac 1.1.2 \
         "Lavender fields at golden hour, pastel and airy."
-    theme terminal 1.0.1 \
+    theme terminal 1.1.0 \
         "Phosphor green on black in a monospaced font; for those who live in a shell."
     theme sunset 1.0.2 \
         "Dusk over the dunes: burning orange under a purple sky."
@@ -210,14 +210,20 @@ END
         "Black and signal yellow at the highest contrast, for clear reading."
     theme arcade 1.0.2 \
         "Square pixels, red neon and teal: an evening at the arcade."
-    theme macos 1.0.0 \
+    theme macos 1.1.0 \
         "The light look of a Mac: neutral greys, a calm blue and a roomy dock."
-    theme macos-dark 1.0.0 \
+    theme macos-dark 1.1.0 \
         "The dark look of a Mac: soft charcoal, a bright blue and a roomy dock."
-    theme fluent 1.0.0 \
+    theme fluent 1.1.0 \
         "At home on Windows 11: slate greys, small corners and a light blue."
-    theme fluent-light 1.0.0 \
+    theme fluent-light 1.1.0 \
         "Windows 11 by day: pale grey, white cards and a clear blue."
+    theme adwaita 1.0.0 \
+        "The dark look of GNOME: neutral greys, round cards and a clear blue."
+    theme breeze 1.0.0 \
+        "The dark look of KDE Plasma: cool charcoal, small corners and a sky blue."
+    theme greybird 1.0.0 \
+        "The dark look of Xfce: plain greys, hardly round and a soft blue."
     theme fjord 1.0.0 \
         "Cold blue-grey water under a pale northern sky; muted and restful."
     theme rosewood 1.0.0 \
@@ -238,6 +244,20 @@ END
         "A layer: rounder corners over any theme, and nothing else."
     offer_icon_pack line "Line" 1.0.0 \
         "Thin line icons in the colors of the theme for common programs and kinds of files."
+    offer_icon_pack tiles "Tiles" 1.0.0 \
+        "White symbols on rounded squares lit from above; at home in a dock."
+    offer_icon_pack rounds "Rounds" 1.0.0 \
+        "Deep symbols on pale circles, soft and light."
+    offer_icon_pack shade "Shade" 1.0.0 \
+        "Flat squares with long shadows, for a panel of bright programs."
+    offer_icon_pack smoke "Smoke" 1.0.0 \
+        "Colored symbols on plates of dark glass."
+    offer_icon_pack duo "Duo" 1.0.0 \
+        "Symbols in two strengths of one color, without plates."
+    offer_icon_pack neon "Neon" 1.0.0 \
+        "Tubes of light with a glow, for dark bars."
+    offer_icon_pack stamp "Stamp" 1.0.0 \
+        "Solid plates with the symbols cut out, in the color of the theme."
     offer_wallpaper aurora "Aurora" 1.0.0 \
         "Northern lights over a frozen fjord."
     offer_wallpaper forest "Forest" 1.0.0 \
@@ -250,9 +270,9 @@ END
         "Ice blues on a clear day."
     offer_wallpaper nebula "Nebula" 1.0.0 \
         "Clouds of a distant nebula."
-    offer_wallpaper macos "Silk" 1.0.0 \
+    offer_wallpaper macos "Silk" 1.1.0 \
         "Folds of pastel silk in morning light."
-    offer_wallpaper macos-dark "Silk by night" 1.0.0 \
+    offer_wallpaper macos-dark "Silk by night" 1.1.0 \
         "The same folds in violet and deep blue."
     offer_wallpaper fjord "Fjord" 1.0.0 \
         "Blue-grey ridges under a pale sky."
@@ -260,6 +280,18 @@ END
         "One bright star over indigo hills."
     offer_wallpaper dusk "Dusk" 1.0.0 \
         "An amber glow behind dark dunes."
+    offer_wallpaper fluent "Petals" 1.0.0 \
+        "A fan of blue petals in the dark."
+    offer_wallpaper fluent-light "Petals by day" 1.0.0 \
+        "The same fan on a pale morning."
+    offer_wallpaper adwaita "Honeycomb" 1.0.0 \
+        "Glowing cells from deep blue to violet."
+    offer_wallpaper breeze "Summits" 1.0.0 \
+        "Bright facets on a charcoal sky."
+    offer_wallpaper greybird "Ripples" 1.0.0 \
+        "Calm discs of grey and blue."
+    offer_wallpaper void "Contours" 1.0.0 \
+        "The lines of a green height map on black."
     offer_layouts 1.0.0
 } > registry/registry.toml.new
 mv registry/registry.toml.new registry/registry.toml

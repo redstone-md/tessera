@@ -92,10 +92,10 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 | **Quick settings** | Wi‑Fi (join, password), VPN, Bluetooth, volume per app and device, microphone, brightness over DDC/CI, HDR, power plan, light/dark mode. |
 | **Status** | Clock and calendar, notification centre and banners, media controls with artwork, tray icons, CPU, memory, battery, disk and network meters, keyboard layout, Recycle Bin, updates. |
 | **Desktop** | Twelve ready desktops that set bars, Start menu, widgets and theme in one click; cards with clocks, a calendar, system rings, tasks, habits, notes, what plays, photographs and a mood board; [an island or a notch, with a player, your own buttons and an assistant to talk to, and a cat on the dock](docs/NOTCH-AND-CARDS.md); wallpapers (pictures, slideshows, video). |
-| **Customisation** | 32 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
+| **Customisation** | 35 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
 | **Updates** | Checks for releases, verifies the checksum, puts the new version in place and offers a restart; every step can be switched off. |
-| **Marketplace** | 17 plugins and 32 themes to install from registries, with pictures, checksums and a permission prompt. |
+| **Marketplace** | 17 plugins and 35 themes to install from registries, with pictures, checksums and a permission prompt. |
 
 ## How it works
 
@@ -160,12 +160,14 @@ Every theme sets colours, shapes, spacing, type and motion. Install them from **
 The [website](https://tessera.but.red/) puts any of them on with a click.
 
 <details>
-<summary><b>All 32 themes</b></summary>
+<summary><b>All 35 themes</b></summary>
 
 | Theme | Scheme | Character |
 | --- | --- | --- |
+| [Adwaita](registry/previews/adwaita.jpg) | dark | GNOME, neutral greys |
 | [Arcade](registry/previews/arcade.jpg) | dark | square pixels, red neon and teal |
 | [Aurora](registry/previews/aurora.jpg) | dark | night teal and violet |
+| [Breeze](registry/previews/breeze.jpg) | dark | KDE Plasma, cool charcoal |
 | [Citrus](registry/previews/citrus.jpg) | light | lemon and lime, playful |
 | [Compact](registry/previews/compact.jpg) | dark | small, square, calm |
 | [Coral](registry/previews/coral.jpg) | light | coral and sea foam |
@@ -178,6 +180,7 @@ The [website](https://tessera.but.red/) puts any of them on with a click.
 | [Forest](registry/previews/forest.jpg) | dark | moss greens |
 | [Glacier](registry/previews/glacier.jpg) | light | ice blues |
 | [Graphite](registry/previews/graphite.jpg) | dark | neutral greys |
+| [Greybird](registry/previews/greybird.jpg) | dark | Xfce, plain greys |
 | [High Contrast](registry/previews/contrast.jpg) | dark | black and signal yellow |
 | [Lilac](registry/previews/lilac.jpg) | light | lavender pastels |
 | [macOS Dark](registry/previews/macos-dark.jpg) | dark | soft charcoal, bright blue |
@@ -195,7 +198,7 @@ The [website](https://tessera.but.red/) puts any of them on with a click.
 | [Sunset](registry/previews/sunset.jpg) | dark | orange under purple |
 | [Synthwave](registry/previews/synthwave.jpg) | dark | neon pink and cyan |
 | [Terminal](registry/previews/terminal.jpg) | dark | phosphor green, monospace |
-| [Void](registry/previews/void.jpg) | dark | flat and quiet, for tiling |
+| [Void](registry/previews/void.jpg) | dark | Void Linux, near black and green |
 
 </details>
 

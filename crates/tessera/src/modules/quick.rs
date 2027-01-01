@@ -10,6 +10,8 @@
 //! machine shared by every widget that shows it and read off the thread of
 //! the interface, and a [`TileView`] that shows a [`Face`].
 
+mod footer;
+
 use std::time::{Duration, Instant};
 
 use gpui::{
@@ -26,8 +28,8 @@ use crate::platform::{DisplayKey, Launch};
 use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::{
-    PILL_CIRCLE, PILL_REST, TileFace, TileShape, icon, one_line, state_layer, tile, tile_circle,
-    tile_more, tile_pill, tile_texts,
+    PILL_CIRCLE, PILL_GLYPH, PILL_REST, ROUND_GLYPH, TileFace, TileShape, icon, one_line,
+    state_layer, tile, tile_circle, tile_more, tile_pill, tile_texts,
 };
 
 /// How many tiles stand in a row unless the layout says, and the most.
@@ -235,6 +237,8 @@ pub struct TileView<F: Face> {
     shape: TileShape,
     /// The popup the texts of a pill open.
     opens: Option<String>,
+    /// Whether nothing stands under the title while it is off.
+    quiet: bool,
     model: Entity<F::Model>,
     interaction: Interaction,
     /// 0 while what it stands for is off, 1 while on.
@@ -255,6 +259,7 @@ impl<F: Face> TileView<F> {
             face,
             shape: TileShape::named(context.text("look")),
             opens: context.text("opens").map(str::to_owned),
+            quiet: context.flag("quiet").unwrap_or(false),
             model,
             interaction: Interaction::new(&motion),
             lit: Spring::new(motion.effects, 0.),
@@ -267,7 +272,10 @@ impl<F: Face> TileView<F> {
 impl<F: Face> Render for TileView<F> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
-        let face = self.face.face(self.model.read(cx), Language::of(cx), cx);
+        let mut face = self.face.face(self.model.read(cx), Language::of(cx), cx);
+        if self.quiet && !face.lit {
+            face.note = SharedString::default();
+        }
         let lit = if face.lit { 1. } else { 0. };
         match self.drawn {
             true => self.lit.animate_to(lit),
@@ -278,9 +286,12 @@ impl<F: Face> Render for TileView<F> {
         let lit = self.lit.value(window);
         let shown = match self.shape {
             TileShape::Row => tile(&theme, self.id, &face, lit, state),
-            TileShape::Round => tile_circle(&theme, self.id, &face, 0., lit, state).size_full(),
+            TileShape::Round => {
+                tile_circle(&theme, self.id, &face, ROUND_GLYPH, 0., lit, state).size_full()
+            }
             TileShape::Pill => {
-                tile_circle(&theme, self.id, &face, PILL_REST, lit, state).size(PILL_CIRCLE)
+                tile_circle(&theme, self.id, &face, PILL_GLYPH, PILL_REST, lit, state)
+                    .size(PILL_CIRCLE)
             }
         };
         let shown = match face.usable {
@@ -346,7 +357,7 @@ pub fn chip(
         .px(theme.spacing.medium)
         .flex()
         .items_center()
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .bg(state_layer(theme, ground, state))
         .text_color(match chosen {
             true => colors.on_surface,
@@ -434,7 +445,8 @@ impl Module for QuickModule {
         widgets.register_panel("tiles", |context, cx| {
             let context = context.clone();
             cx.new(|cx| Tiles::new(&context, cx)).into()
-        })
+        })?;
+        widgets.register("quick-footer", footer::Footer::view)
     }
 }
 
@@ -481,11 +493,16 @@ fn detail_of(spec: &WidgetSpec) -> Option<WidgetSpec> {
 
 /// The widgets the option `tiles` lists, each its name or a table.
 pub fn tile_specs(context: &WidgetContext) -> Vec<WidgetSpec> {
-    let Some(listed) = context.options.get("tiles") else {
+    listed_specs(context, "tiles")
+}
+
+/// The widgets the option `key` lists, each its name or a table.
+pub fn listed_specs(context: &WidgetContext, key: &str) -> Vec<WidgetSpec> {
+    let Some(listed) = context.options.get(key) else {
         return Vec::new();
     };
     let Some(listed) = listed.as_array() else {
-        report!("the option `tiles` must be a list of widgets, `{listed}` is ignored");
+        report!("the option `{key}` must be a list of widgets, `{listed}` is ignored");
         return Vec::new();
     };
     listed
@@ -493,7 +510,7 @@ pub fn tile_specs(context: &WidgetContext) -> Vec<WidgetSpec> {
         .filter_map(|value| match value.clone().try_into::<WidgetSpec>() {
             Ok(spec) => Some(spec),
             Err(error) => {
-                report!("a tile of `tiles` is ignored: {error}");
+                report!("a widget of `{key}` is ignored: {error}");
                 None
             }
         })

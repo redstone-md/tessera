@@ -12,7 +12,7 @@ Written against the Windows API and checked to build for Windows; not run on Win
 icon_packs = ["line", "my-own"]
 ```
 
-For each icon the packs are asked in that order and the first that has one gives it, so a small pack of a few favourites can stand before a large one. The `[icons]` table of `config.toml` stands above every pack; the icon an application or a file brings is used where no pack has one. A pack that is missing or whose manifest cannot be used is reported among the problems and left out; the others still count.
+For each icon the packs are asked in that order and the first that has one gives it, so a small pack of a few favourites can stand before a large one. The `[icons]` table of `config.toml`, which **Appearance › Application icons** in the settings writes, stands above every pack; the icon an application or a file brings is used where no pack has one. A pack that is missing or whose manifest cannot be used is reported among the problems and left out; the others still count.
 
 The marketplace installs packs from the registries (see [Registries](EXTENSIONS.md#registries)) and its **Use** button puts a pack first among those in use; **Stop using** takes it out. Changing the order rewrites `icon_packs`, which is applied at once; as with the `[icons]` table, the widgets are built again for it. A change made in the settings or the marketplace leaves the open popup, the settings included, open, so that packs can be added and reordered one click after another, and it shows the new pictures the next time it opens; a change written to the file by hand closes it. The files of the packs in use are looked at every two seconds; a picture that is added, replaced or removed is shown about two seconds later without a restart, and the bars and docks are built again for it, as after a change of the `[icons]` table, without loading the extensions again. An open popup stays open, so updating a pack in use from the marketplace leaves it open, and shows the new pictures the next time it opens; the cards keep theirs until they are built again.
 
@@ -70,6 +70,10 @@ Where the icon stands for something active, such as an application that runs, it
 A registry offers a pack as an `[[icon_pack]]` entry with the manifest and every file of the pack, each with its SHA-256 sum; the paths of the files are relative to the directory of the manifest. Installing checks every sum, that the manifest is usable and has the offered `id`, and that every picture it names is listed, then writes the files to `icon-packs\<id>\` with `installed.toml`, which records the version, the registry and the files written. An update deletes the files of the earlier version that the new one no longer has. Removing deletes only those files, and nothing at all if the directory holds a file that did not come from the registry. A pack copied in by hand (without `installed.toml`) is neither replaced nor removed.
 
 [`registry/icon-packs/line`](../registry/icon-packs/line) is a pack to start from: line icons for a few common programs and kinds of files, drawn in the colors of the theme, and a folder in its own colors whose front the theme paints through a mask next to it.
+
+## The packs of this repository
+
+Besides **Line**, the registry offers seven packs of 70 icons each, for about 190 programs and 90 kinds of files: **Tiles**, **Rounds**, **Shade**, **Smoke**, **Duo**, **Neon** and **Stamp**. [`registry/icons/packs.py`](../registry/icons/packs.py) draws them by a rule: `catalog.py` says which symbol and colors a program or a kind of file has, `styles.py` how each pack draws around it. The symbols are those of [Phosphor Icons](https://phosphoricons.com) under the MIT license, whose notice stands in every manifest; no marks of the makers of programs are drawn. A new program is a line in `catalog.py`, a new look a class in `styles.py`.
 
 ## What is not done
 

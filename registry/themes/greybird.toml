@@ -1,0 +1,96 @@
+# Tessera theme «Greybird»: The dark look of Xfce: plain greys, hardly round and a soft blue.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "greybird"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/greybird.jpg.
+
+name = "Greybird"
+seed = "#398ee7"
+scheme = "dark"
+controls = "fluent"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#2b2b2b"
+surface_container_high = "#363636"
+surface_container_highest = "#474747"
+on_surface = "#eeeeee"
+on_surface_variant = "#bababa"
+outline = "#868686"
+outline_variant = "#434343"
+primary = "#74b0f0"
+on_primary = "#08294b"
+secondary_container = "#24476c"
+tertiary = "#c29cf0"
+error = "#f58f86"
+
+[shape]
+small = 3
+medium = 3
+large = 5
+
+[spacing]
+tiny = 3
+small = 6
+medium = 10
+
+[typography]
+label_size = 13
+icon_size = 15
+
+[motion.spatial]
+stiffness = 420
+damping_ratio = 1.0
+
+[motion.spatial_fast]
+stiffness = 900
+damping_ratio = 1.0
+
+[bar]
+pill_height = 24
+radius = 3
+
+[dock]
+container_height = 52
+item_size = 42
+icon_size = 34
+indicator_height = 3
+indicator_width = 8
+indicator_active_width = 16
+
+[launcher]
+field_height = 32
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.greybird]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "green", label = { en = "Green", ru = "Зелёный" }, overlay = { seed = "#5a9a4a" } },
+    { value = "rust", label = { en = "Rust", ru = "Ржавый" }, overlay = { seed = "#c05a35" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]

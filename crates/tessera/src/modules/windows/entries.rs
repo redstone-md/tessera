@@ -15,11 +15,12 @@ use gpui::App;
 use super::{DockItem, pin_name, repin, with, without};
 use crate::actions::Actions;
 use crate::i18n::Language;
-use crate::menu::MenuEntry;
+use crate::menu::{MenuEntry, grouped};
 use crate::platform::{
     AppWindow, AppWindowId, EXPLORER_APP_ID, FILES_APP, FILES_NAME, Launch, RunningProcess,
     Shortcut, app_id_of_program, reveal, shell_mode,
 };
+use crate::theme::{Controls, Theme};
 
 /// How long End task waits for a window to close before it ends its
 /// process: as long as Windows waits before it calls a window not
@@ -36,6 +37,9 @@ const ICON_FOLDER: &str = "\u{e838}";
 const ICON_WINDOW_MENU: &str = "\u{e700}";
 const ICON_END: &str = "\u{e711}";
 const ICON_KILL: &str = "\u{e7ba}";
+const ICON_OPTIONS: &str = "\u{e713}";
+const ICON_ALL: &str = "\u{e7c4}";
+const ICON_HIDE: &str = "\u{ed1a}";
 
 /// The identifier of the application of `item` that Windows keeps its
 /// jump list by, and the program a document of the list opens with: the
@@ -175,36 +179,104 @@ fn end_task(windows: Vec<AppWindowId>, cx: &mut App) {
         .detach();
 }
 
-/// What the menu of `item` offers: the jump list of its application, its windows if it has several, another window,
-/// starting it as an administrator, its file, the window menu of its
-/// window, pinning or unpinning it, closing its windows, and ending its
-/// task or its process.
+/// What the menu of a button offers, by what it is about.
+struct DockEntries {
+    windows: Vec<MenuEntry>,
+    /// The documents and tasks of the application.
+    jump: Vec<MenuEntry>,
+    start: Vec<MenuEntry>,
+    pin: Vec<MenuEntry>,
+    /// Its file and its window.
+    file: Vec<MenuEntry>,
+    close: Vec<MenuEntry>,
+    /// What ends it without asking it.
+    end: Vec<MenuEntry>,
+}
+
+impl DockEntries {
+    /// The menu as the taskbar of Windows has it: what the application
+    /// offers, and closing it at the end.
+    fn for_windows(self) -> Vec<MenuEntry> {
+        let mut file = self.file;
+        file.extend(self.pin);
+        grouped([
+            self.jump,
+            self.windows,
+            self.start,
+            file,
+            self.close,
+            self.end,
+        ])
+    }
+
+    /// The menu as the Dock of macOS has it: the windows, then what the
+    /// application offers, with what is seldom asked for under Options,
+    /// and `all`, what is done to all its windows.
+    fn for_a_mac(self, all: Vec<MenuEntry>, language: Language) -> Vec<MenuEntry> {
+        let options = grouped([self.pin, self.file, self.end]);
+        let options = MenuEntry::submenu(ICON_OPTIONS, language.say("Options"), options);
+        grouped([
+            self.windows,
+            self.jump,
+            self.start,
+            vec![options],
+            all,
+            self.close,
+        ])
+    }
+}
+
+/// What the menu of `item` offers.
 pub(super) fn entries(item: &DockItem, cx: &mut App) -> Vec<MenuEntry> {
-    let mut entries = jump_entries(item, cx);
     let language = Language::of(cx);
-    let say = |text: &'static str| language.say(text);
-    if item.windows.len() > 1 {
-        entries.extend(item.windows.iter().map(|window| {
-            let id = window.id;
-            MenuEntry::new(ICON_WINDOW, id.title(), move |_| id.activate())
-        }));
+    let mac = cx.global::<Theme>().controls == Controls::MacOs;
+    let parts = DockEntries {
+        windows: window_entries(item),
+        jump: jump_entries(item, cx),
+        start: start_entries(item, language),
+        pin: pin_entries(item, mac, language),
+        file: file_entries(item, language),
+        close: close_entries(item, mac, language),
+        end: end_entries(item, language),
+    };
+    match mac {
+        true => parts.for_a_mac(all_entries(item, language), language),
+        false => parts.for_windows(),
     }
-    let runs = item.front().is_some();
-    if item.is_files() || another(item).is_some() {
-        let label = match runs {
-            true => say("New window"),
-            false => say("Open"),
-        };
-        let starts = StartAnother::of(item);
-        entries.push(MenuEntry::new(ICON_NEW_WINDOW, label, move |cx| {
-            starts.start(cx);
-        }));
+}
+
+/// The windows of `item`, where there are several.
+fn window_entries(item: &DockItem) -> Vec<MenuEntry> {
+    if item.windows.len() < 2 {
+        return Vec::new();
     }
+    { item.windows.iter().map(|window| window.id) }
+        .map(|id| MenuEntry::new(ICON_WINDOW, id.title(), move |_| id.activate()))
+        .collect()
+}
+
+/// Another window, or the first one.
+fn start_entries(item: &DockItem, language: Language) -> Vec<MenuEntry> {
+    if !item.is_files() && another(item).is_none() {
+        return Vec::new();
+    }
+    let label = match item.front() {
+        Some(_) => "New window",
+        None => "Open",
+    };
+    let starts = StartAnother::of(item);
+    let start = move |cx: &mut App| starts.start(cx);
+    vec![MenuEntry::new(ICON_NEW_WINDOW, language.say(label), start)]
+}
+
+/// Starting it as an administrator, its file and the window menu.
+fn file_entries(item: &DockItem, language: Language) -> Vec<MenuEntry> {
+    let mut entries = Vec::new();
     if let Some(file) = file_of(item) {
         let elevated = file.clone();
         entries.push(MenuEntry::new(
             ICON_ADMIN,
-            say("Run as administrator"),
+            language.say("Run as administrator"),
             move |_| {
                 Launch::new(&elevated)
                     .verb("runas")
@@ -214,89 +286,117 @@ pub(super) fn entries(item: &DockItem, cx: &mut App) -> Vec<MenuEntry> {
         ));
         entries.push(MenuEntry::new(
             ICON_FOLDER,
-            say("Open file location"),
-            move |cx| {
-                let file = file.clone();
-                cx.background_executor()
-                    .spawn(async move {
-                        if let Err(error) = reveal(&file) {
-                            report!(
-                                "`{}` was not shown in its folder: {error:#}",
-                                file.display()
-                            );
-                        }
-                    })
-                    .detach();
-            },
+            language.say("Open file location"),
+            move |cx| show_file(file.clone(), cx),
         ));
     }
     if let Some(front) = item.front().map(|window| window.id) {
         entries.push(MenuEntry::new(
             ICON_WINDOW_MENU,
-            say("Window menu"),
+            language.say("Window menu"),
             move |cx| {
                 // The menu of the dock closes first.
                 cx.defer(move |cx| crate::window_menu::open(front, cx));
             },
         ));
     }
-    let executable = item
-        .front()
+    entries
+}
+
+/// Shows `file` in its folder.
+fn show_file(file: PathBuf, cx: &mut App) {
+    cx.background_executor()
+        .spawn(async move {
+            if let Err(error) = reveal(&file) {
+                report!(
+                    "`{}` was not shown in its folder: {error:#}",
+                    file.display()
+                );
+            }
+        })
+        .detach();
+}
+
+/// Pinning it or no longer; on a `mac` one entry with a mark says both.
+fn pin_entries(item: &DockItem, mac: bool, language: Language) -> Vec<MenuEntry> {
+    const KEEP: &str = "Keep in the Dock";
+    if let Some(pin) = &item.pin {
+        let name = pin.shortcut.name.clone();
+        let label = if mac { KEEP } else { "Unpin" };
+        let unpin = move |cx: &mut App| repin(cx, |pins| without(pins, &name));
+        return vec![MenuEntry::new(ICON_UNPIN, language.say(label), unpin).checked(mac)];
+    }
+    let executable = { item.front() }
         .filter(|window| !window.is_own())
         .and_then(AppWindow::program);
-    match (&item.pin, executable) {
-        (Some(pin), _) => {
-            let name = pin.shortcut.name.clone();
-            entries.push(MenuEntry::new(ICON_UNPIN, say("Unpin"), move |cx| {
-                repin(cx, |pins| without(pins, &name));
-            }));
-        }
-        (None, executable) if executable.is_some() || item.is_files() => {
-            let name = executable.map_or_else(|| FILES_NAME.to_owned(), |file| pin_name(&file));
-            entries.push(MenuEntry::new(
-                ICON_PIN,
-                say("Pin to the dock"),
-                move |cx| {
-                    repin(cx, |pins| with(pins, &name));
-                },
-            ));
-        }
-        _ => {}
-    }
+    let name = match executable {
+        Some(file) => pin_name(&file),
+        None if item.is_files() => FILES_NAME.to_owned(),
+        None => return Vec::new(),
+    };
+    let label = if mac { KEEP } else { "Pin to the dock" };
+    let pin = move |cx: &mut App| repin(cx, |pins| with(pins, &name));
+    vec![MenuEntry::new(ICON_PIN, language.say(label), pin)]
+}
+
+/// Showing all the windows of `item` side by side, and putting them away.
+fn all_entries(item: &DockItem, language: Language) -> Vec<MenuEntry> {
+    let Some(front) = item.front().map(|window| window.id) else {
+        return Vec::new();
+    };
     let ids: Vec<AppWindowId> = item.windows.iter().map(|window| window.id).collect();
-    match ids.as_slice() {
-        [] => {}
-        &[id] => entries.push(MenuEntry::new(ICON_CLOSE, say("Close window"), move |_| {
+    vec![
+        MenuEntry::new(ICON_ALL, language.say("Show all windows"), move |cx| {
+            // Task View shows the windows of the application in front.
+            cx.defer(move |cx| {
+                front.activate();
+                Actions::run("present-windows", Some("app"), cx);
+            });
+        }),
+        MenuEntry::new(ICON_HIDE, language.say("Hide"), move |_| {
+            for id in &ids {
+                id.minimize();
+            }
+        }),
+    ]
+}
+
+/// Closing the windows of `item`, which on a `mac` is quitting it.
+fn close_entries(item: &DockItem, mac: bool, language: Language) -> Vec<MenuEntry> {
+    let ids: Vec<AppWindowId> = item.windows.iter().map(|window| window.id).collect();
+    let label = match ids.len() {
+        0 => return Vec::new(),
+        _ if mac => "Quit",
+        1 => "Close window",
+        _ => "Close all windows",
+    };
+    let close = move |_: &mut App| {
+        for id in &ids {
             id.close();
-        })),
-        _ => {
-            let all = ids.clone();
-            entries.push(MenuEntry::new(
-                ICON_CLOSE,
-                say("Close all windows"),
-                move |_| {
-                    for id in &all {
-                        id.close();
-                    }
-                },
-            ));
         }
-    }
+    };
+    vec![MenuEntry::new(ICON_CLOSE, language.say(label), close)]
+}
+
+/// Ending the task or the process of `item`.
+fn end_entries(item: &DockItem, language: Language) -> Vec<MenuEntry> {
     let processes = processes(&item.windows);
-    if !processes.is_empty() {
-        // Only the windows whose task may be ended are closed by End task.
-        let windows: Vec<AppWindowId> = { item.windows.iter() }
-            .filter(|window| process_of(window).is_some())
-            .map(|window| window.id)
-            .collect();
-        entries.push(MenuEntry::new(ICON_END, say("End task"), move |cx| {
-            end_task(windows.clone(), cx);
-        }));
-        entries.push(MenuEntry::new(ICON_KILL, say("Kill process"), move |cx| {
-            kill(processes.clone(), cx);
-        }));
+    if processes.is_empty() {
+        return Vec::new();
     }
-    entries
+    // Only the windows whose task may be ended are closed by End task.
+    let windows: Vec<AppWindowId> = { item.windows.iter() }
+        .filter(|window| process_of(window).is_some())
+        .map(|window| window.id)
+        .collect();
+    vec![
+        MenuEntry::new(ICON_END, language.say("End task"), move |cx| {
+            end_task(windows.clone(), cx);
+        }),
+        MenuEntry::new(ICON_KILL, language.say("Kill process"), move |cx| {
+            kill(processes.clone(), cx);
+        }),
+    ]
 }
 
 /// What starts another window of an application, kept for a menu entry

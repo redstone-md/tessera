@@ -9,13 +9,16 @@ mod chip;
 mod choice;
 mod dots;
 pub mod focus;
+mod level;
 mod list;
 pub mod qr;
 mod segment;
 mod slider;
 pub mod spread;
+mod switch;
 mod tile;
 mod tooltip;
+mod transport;
 
 use std::f32::consts::TAU;
 
@@ -25,7 +28,7 @@ use gpui::{
     App, AvailableSpace, Bounds, Canvas, Div, Element, ElementId, Font, FontWeight,
     GlobalElementId, Hsla, InspectorElementId, IntoElement, LayoutId, ParentElement, PathBuilder,
     Pixels, ShapedLine, SharedString, Size, StatefulInteractiveElement, Style, Styled, TextRun,
-    Window, canvas, div, font, point, px,
+    Window, canvas, div, fill, font, point, px, size,
 };
 
 use crate::motion::{InteractionState, mix};
@@ -39,16 +42,17 @@ pub use choice::moved;
 pub use choice::{Chooser, Pick, choice_button, choice_colors, choice_row, choice_row_of};
 pub use dots::dot_text;
 pub use focus::KeyboardStop;
-pub use list::{
-    ROW_HEIGHT, RowMark, STRONG, list_min_height, list_row, list_title, panel_title, switch,
-};
+pub use level::{level_row, level_sign};
+pub use list::{ROW_HEIGHT, RowMark, STRONG, list_min_height, list_row, list_title, panel_title};
 pub use segment::{segment, segmented_width};
 pub use slider::Slider;
+pub use switch::switch;
 pub use tile::{
-    PILL_CIRCLE, PILL_REST, TileFace, TileShape, tile, tile_circle, tile_more, tile_pill,
-    tile_texts,
+    PILL_CIRCLE, PILL_GLYPH, PILL_REST, ROUND_GLYPH, TileFace, TileShape, tile, tile_circle,
+    tile_more, tile_pill, tile_texts,
 };
 pub use tooltip::{tooltip, tooltip_under};
+pub use transport::{Transport, transport};
 
 /// Ends the hover of what the pointer was on when it left `window`. GPUI
 /// learns that the pointer left but goes on taking it to be where it was
@@ -98,7 +102,7 @@ pub fn pill(theme: &Theme) -> Div {
         .flex()
         .items_center()
         .gap(theme.spacing.small)
-        .rounded(theme.shape.full)
+        .rounded(theme.bar.radius)
         .bg(theme.on_bar(theme.colors.surface_container))
         .text_size(theme.typography.label_size)
         .text_color(theme.colors.on_surface)
@@ -152,7 +156,8 @@ pub fn logo(size: Pixels, color: Hsla) -> Div {
 }
 
 /// A line that is wavy up to `level`, from 0 to 1, and straight after it.
-/// The wave travels as the level changes.
+/// The wave travels as the level changes. In a theme without a wave it is
+/// a straight bar.
 pub fn wave_meter(theme: &Theme, level: f32) -> impl IntoElement + use<> {
     wave_line(theme, level).w(theme.meter.width).flex_none()
 }
@@ -172,11 +177,26 @@ fn wave_line(theme: &Theme, level: f32) -> Canvas<()> {
     .h(metrics.amplitude * 2. + metrics.stroke)
 }
 
+/// A level as a straight bar on its groove.
+fn paint_level(bounds: Bounds<Pixels>, level: f32, theme: &Theme, window: &mut Window) {
+    let radius = bounds.size.height / 2.;
+    window.paint_quad(fill(bounds, theme.groove()).corner_radii(radius));
+    // A bar shorter than it is thick would lose its round ends.
+    let width = (bounds.size.width * level).max(bounds.size.height);
+    if level > 0. {
+        let reached = Bounds::new(bounds.origin, size(width, bounds.size.height));
+        window.paint_quad(fill(reached, theme.colors.primary).corner_radii(radius));
+    }
+}
+
 fn paint_wave(bounds: Bounds<Pixels>, level: f32, theme: &Theme, window: &mut Window) {
     /// The distance between the points the wave is drawn through.
     const STEP: Pixels = px(1.);
 
     let metrics = theme.meter;
+    if metrics.amplitude <= px(0.) {
+        return paint_level(bounds, level, theme, window);
+    }
     let middle = bounds.origin.y + bounds.size.height / 2.;
     let left = bounds.origin.x + metrics.stroke / 2.;
     let right = bounds.origin.x + bounds.size.width - metrics.stroke / 2.;
@@ -213,7 +233,7 @@ fn paint_wave(bounds: Bounds<Pixels>, level: f32, theme: &Theme, window: &mut Wi
         line.move_to(point(rest, middle));
         line.line_to(point(right, middle));
         if let Ok(path) = line.build() {
-            window.paint_path(path, theme.colors.secondary_container);
+            window.paint_path(path, theme.groove());
         }
     }
 }
