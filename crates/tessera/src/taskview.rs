@@ -45,6 +45,7 @@ use gpui::{
 };
 
 use crate::actions::{Action, Actions};
+use crate::glass;
 use crate::i18n::Language;
 use crate::icons::{AppIcons, Icon};
 use crate::module::WidgetContext;
@@ -70,6 +71,9 @@ const MODES: &str = "it takes `workspace`, `all` or `app`, or none";
 
 /// How dark the displays are behind Task View, once it is open.
 const DIM: f32 = 0.6;
+
+/// How much of the color of the panels lies over the soft wallpaper.
+const BACKDROP: f32 = 0.35;
 
 /// The measures of Task View, in logical pixels: the space around what
 /// it shows, the cards of the workspaces, the line of what is typed, the
@@ -939,6 +943,16 @@ impl Screen {
         )
     }
 
+    /// What the bars take of the display above and below.
+    fn bars(&self) -> (i32, i32) {
+        let free = display_at(self.frame).work_area();
+        free.map_or((0, 0), |free| {
+            let above = free.top - self.frame.top;
+            let below = self.frame.bottom - free.bottom;
+            (above.max(0), below.max(0))
+        })
+    }
+
     /// `length` logical pixels in physical ones.
     fn physical(&self, length: f32) -> i32 {
         (length * self.scale).round() as i32
@@ -957,7 +971,13 @@ impl Screen {
             return;
         }
         let size = self.size();
-        self.plan = Plan::of(size, self.scale, !self.cards.is_empty(), self.main);
+        self.plan = Plan::of(
+            size,
+            self.bars(),
+            self.scale,
+            !self.cards.is_empty(),
+            self.main,
+        );
         let cards = self.cards.len() + usize::from(self.adding);
         self.card_places = card_places(self.plan.strip, cards, self.scale);
         for tile in &mut self.tiles {
@@ -1660,12 +1680,19 @@ impl Default for Plan {
 
 impl Plan {
     /// The parts of a window `size` physical pixels large at `scale`,
-    /// with the cards of the workspaces where `strip` says so and the
+    /// clear of the bars that take `above` and `below` of it, with the
+    /// cards of the workspaces where `strip` says so and the
     /// line of what is typed where `field` does.
-    fn of((width, height): (i32, i32), scale: f32, strip: bool, field: bool) -> Self {
+    fn of(
+        (width, height): (i32, i32),
+        (above, below): (i32, i32),
+        scale: f32,
+        strip: bool,
+        field: bool,
+    ) -> Self {
         let physical = |length: f32| (length * scale).round() as i32;
         let padding = physical(PADDING).min(width / 8);
-        let mut top = physical(TOP);
+        let mut top = above + physical(TOP);
         let strip = strip.then(|| {
             let rect = ScreenRect {
                 left: padding,
@@ -1694,7 +1721,7 @@ impl Plan {
             left: padding,
             top: area_top,
             right: (width - padding).max(padding + 1),
-            bottom: (height - padding).max(area_top + 1),
+            bottom: (height - below - padding).max(area_top + 1),
         };
         Self { strip, field, area }
     }
@@ -1790,6 +1817,11 @@ impl Render for Screen {
         };
         let language = Language::of(cx);
         let mut children: Vec<AnyElement> = Vec::new();
+        if theme.is_glass() {
+            // The wallpaper alone stands behind the windows, not they too.
+            let wallpaper = glass::backdrop(&theme, BACKDROP);
+            children.push(wallpaper.opacity(visibility).into_any_element());
+        }
         let dragged = { self.press }
             .filter(|press| press.dragging)
             .and_then(|press| match press.on {
@@ -2291,7 +2323,7 @@ mod tests {
 
     #[test]
     fn the_parts_of_a_display_stand_one_under_the_other() {
-        let plan = Plan::of((1920, 1080), 1., true, true);
+        let plan = Plan::of((1920, 1080), (0, 0), 1., true, true);
         let strip = plan.strip.unwrap();
         let field = plan.field.unwrap();
         assert_eq!((strip.top, strip.bottom), (20, 112));
@@ -2302,11 +2334,11 @@ mod tests {
             (plan.area.left, plan.area.right, plan.area.bottom),
             (48, 1872, 1032)
         );
-        let bare = Plan::of((1920, 1080), 2., false, false);
+        let bare = Plan::of((1920, 1080), (0, 0), 2., false, false);
         assert_eq!((bare.strip, bare.field), (None, None));
         assert_eq!(bare.area.top, 40 + 60);
         // A display too small still has room for a tile.
-        let tiny = Plan::of((100, 50), 2., true, true);
+        let tiny = Plan::of((100, 50), (0, 0), 2., true, true);
         assert!(tiny.area.right > tiny.area.left && tiny.area.bottom > tiny.area.top);
     }
 

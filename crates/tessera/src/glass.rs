@@ -252,6 +252,14 @@ pub fn ground(theme: &Theme, radius: Pixels) -> Div {
     layer.child(painted.size_full())
 }
 
+/// The soft wallpaper behind a view that covers its display, `strength` of
+/// it under the color of the panels of `theme`.
+pub fn backdrop(theme: &Theme, strength: f32) -> Div {
+    let mut theme = *theme;
+    theme.glass.opacity = strength;
+    ground(&theme, Pixels::ZERO)
+}
+
 /// The light along the rim of a glass panel.
 pub fn rim() -> Hsla {
     white().opacity(RIM)
