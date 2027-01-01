@@ -298,7 +298,7 @@ end = [{ widget = "status", popup = "quick-settings" }, { widget = "clock", form
 | `status` | | The network, the sound and the battery as icons of one field; the wheel over it turns the volume. |
 | `label` | `look` | `pill` (default) or `dock`: as large as a button of the dock, to stand beside those. |
 | `label` | `action`, `arg` | What a click does, by the name of an [action](#actions), in place of `popup`. |
-| `clock` | `format` | `\n` in it puts what follows on a line of its own, with the lines flush at their end. |
+| `clock` | `format` | `\n` in it puts what follows on a line of its own, with the lines flush at their end. A format with seconds (`%S`) is drawn every second. |
 | `[[popup]]` | `place = "middle"` | Next to the surface, in the middle of its length, whatever opened it. |
 | `launcher` | `tabs = "corner"` | One button beside the first title leads to every application and back, in place of the tabs. |
 | `power` | `folded` | `true` puts the buttons behind one, which they come out of. |

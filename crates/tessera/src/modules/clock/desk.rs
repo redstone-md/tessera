@@ -12,7 +12,7 @@ use gpui::{
     Render, Styled, Window, canvas, div, fill, point, px, relative, size, white,
 };
 
-use super::follow_minutes;
+use super::{follow_formats, follow_minutes};
 use crate::i18n::Language;
 use crate::theme::Theme;
 
@@ -45,7 +45,7 @@ pub(super) struct LargeClock(Look);
 
 impl LargeClock {
     pub(super) fn new(look: Look, cx: &mut Context<Self>) -> Self {
-        follow_minutes(cx);
+        follow_formats(&[&look.time, &look.date], cx);
         Self(look)
     }
 
