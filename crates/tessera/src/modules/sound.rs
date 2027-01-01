@@ -334,7 +334,7 @@ impl Level {
 }
 
 /// The level of the default audio output, shared by every sound widget.
-struct Sound {
+pub struct Sound {
     /// `None` while there is no output to control.
     level: Option<Level>,
     /// Whether the level was read yet; nothing is shown before.
@@ -349,8 +349,13 @@ struct SharedSound(Entity<Sound>);
 impl Global for SharedSound {}
 
 impl Sound {
+    /// The icon of the level; `None` while there is no output.
+    pub fn glyph(&self) -> Option<&'static str> {
+        self.level.map(Level::icon)
+    }
+
     /// The one instance, created when the first widget asks for it.
-    fn shared(cx: &mut App) -> Entity<Self> {
+    pub fn shared(cx: &mut App) -> Entity<Self> {
         if let Some(shared) = cx.try_global::<SharedSound>() {
             return shared.0.clone();
         }

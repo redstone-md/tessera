@@ -1077,6 +1077,7 @@ const WIDGET_LABELS: &[(&str, &str)] = &[
     ("rings", "Meters as rings"),
     ("settings", "Settings"),
     ("startup", "Startup apps"),
+    ("status", "Network, sound and battery"),
     ("tasks", "Tasks"),
     ("tiling", "Tiling"),
     ("timer", "Timer"),

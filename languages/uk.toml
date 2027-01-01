@@ -1427,3 +1427,6 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 "Show the desktop" = "Показати робочий стіл"
 "Project to a second screen" = "Вивести на другий екран"
 "Screenshot" = "Знімок екрана"
+"Offline" = "Немає мережі"
+"no internet" = "без інтернету"
+"Network, sound and battery" = "Мережа, звук і батарея"

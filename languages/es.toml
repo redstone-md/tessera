@@ -1427,3 +1427,6 @@ short-weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
 "Show the desktop" = "Mostrar el escritorio"
 "Project to a second screen" = "Proyectar en otra pantalla"
 "Screenshot" = "Captura de pantalla"
+"Offline" = "Sin conexión"
+"no internet" = "sin internet"
+"Network, sound and battery" = "Red, sonido y batería"

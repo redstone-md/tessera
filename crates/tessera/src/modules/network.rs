@@ -6,10 +6,11 @@
 use std::time::Duration;
 
 use gpui::{
-    AppContext, AsyncApp, Context, IntoElement, ParentElement, Render, SharedString, Styled,
-    WeakEntity, Window, div, px,
+    App, AppContext, AsyncApp, Context, Entity, Global, IntoElement, ParentElement, Render,
+    SharedString, Styled, Subscription, WeakEntity, Window, div, px,
 };
 
+use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
 use crate::motion::Spring;
 use crate::platform::{Link, Network};
@@ -68,25 +69,36 @@ fn glyph(network: Option<&Network>) -> &'static str {
 }
 
 /// What is written beside the icon.
-fn caption(network: Option<&Network>) -> String {
+fn caption(network: Option<&Network>, language: Language) -> String {
     match network {
-        None => "Offline".to_owned(),
+        None => language.say("Offline").to_owned(),
         Some(network) if network.internet => network.name.clone(),
-        Some(network) => format!("{}, no internet", network.name),
+        Some(network) => format!("{}, {}", network.name, language.say("no internet")),
     }
 }
 
-/// Shows the connection in a pill and follows it.
-struct Connection {
+/// The connection in use, shared by every widget that shows it.
+pub struct NetworkState {
     network: Option<Network>,
-    /// Whether the name is written beside the icon.
-    named: bool,
-    /// 0 when what is shown changes, 1 once the new text is in place.
-    arrival: Spring,
 }
 
-impl Connection {
-    fn new(named: bool, cx: &mut Context<Self>) -> Self {
+/// The one instance, which lives for as long as a widget keeps it.
+struct SharedState(WeakEntity<NetworkState>);
+
+impl Global for SharedState {}
+
+impl NetworkState {
+    pub fn shared(cx: &mut App) -> Entity<Self> {
+        let shared = cx.try_global::<SharedState>();
+        if let Some(state) = shared.and_then(|shared| shared.0.upgrade()) {
+            return state;
+        }
+        let state = cx.new(Self::new);
+        cx.set_global(SharedState(state.downgrade()));
+        state
+    }
+
+    fn new(cx: &mut Context<Self>) -> Self {
         let patience = if Network::watch() {
             CHECKS_WATCHED
         } else {
@@ -112,40 +124,68 @@ impl Connection {
                     .background_executor()
                     .spawn(async { Network::current() })
                     .await;
-                if this.update(cx, |this, cx| this.show(network, cx)).is_err() {
+                let taken = this.update(cx, |this, cx| {
+                    if network != this.network {
+                        this.network = network;
+                        cx.notify();
+                    }
+                });
+                if taken.is_err() {
                     break;
                 }
             }
         })
         .detach();
-        let mut arrival = Spring::new(cx.global::<Theme>().motion.spatial, 0.);
-        arrival.animate_to(1.);
         Self {
             network: Network::current(),
-            named,
-            arrival,
         }
     }
 
-    fn show(&mut self, network: Option<Network>, cx: &mut Context<Self>) {
-        if network == self.network {
-            return;
+    /// The icon of the connection.
+    pub fn glyph(&self) -> &'static str {
+        glyph(self.network.as_ref())
+    }
+}
+
+/// Shows the connection in a pill and follows it.
+struct Connection {
+    state: Entity<NetworkState>,
+    /// What was written beside the icon last.
+    caption: String,
+    /// Whether the name is written beside the icon.
+    named: bool,
+    /// 0 when what is shown changes, 1 once the new text is in place.
+    arrival: Spring,
+    _changes: Subscription,
+}
+
+impl Connection {
+    fn new(named: bool, cx: &mut Context<Self>) -> Self {
+        let state = NetworkState::shared(cx);
+        let mut arrival = Spring::new(cx.global::<Theme>().motion.spatial, 0.);
+        arrival.animate_to(1.);
+        Self {
+            _changes: cx.observe(&state, |_, _, cx| cx.notify()),
+            state,
+            caption: String::new(),
+            named,
+            arrival,
         }
-        // A signal that only got stronger or weaker changes the icon, and
-        // the text stays where it is.
-        if caption(network.as_ref()) != caption(self.network.as_ref()) {
-            self.arrival.jump_to(0.);
-            self.arrival.animate_to(1.);
-        }
-        self.network = network;
-        cx.notify();
     }
 }
 
 impl Render for Connection {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
-        let network = self.network.as_ref();
+        let network = self.state.read(cx).network.as_ref();
+        let caption = caption(network, Language::of(cx));
+        // A signal that only got stronger or weaker changes the icon, and
+        // the text stays where it is.
+        if caption != self.caption {
+            self.arrival.jump_to(0.);
+            self.arrival.animate_to(1.);
+            self.caption.clone_from(&caption);
+        }
         let reached = network.is_some_and(|network| network.internet);
         let arrived = self.arrival.value(window).clamp(0., 1.);
         let color = if reached {
@@ -160,7 +200,7 @@ impl Render for Connection {
                     .relative()
                     .right(px(TEXT_TRAVEL * (1. - arrived)))
                     .opacity(arrived)
-                    .child(SharedString::from(caption(network)))
+                    .child(SharedString::from(caption))
             }))
     }
 }
@@ -195,10 +235,11 @@ mod tests {
 
     #[test]
     fn the_text_says_what_is_reached() {
+        let caption = |network: Option<Network>| caption(network.as_ref(), Language::English);
         assert_eq!(caption(None), "Offline");
-        assert_eq!(caption(Some(&network(Link::Wired, true))), "Home");
+        assert_eq!(caption(Some(network(Link::Wired, true))), "Home");
         assert_eq!(
-            caption(Some(&network(Link::Wired, false))),
+            caption(Some(network(Link::Wired, false))),
             "Home, no internet"
         );
     }

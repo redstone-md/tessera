@@ -1426,3 +1426,6 @@ short-weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 "Show the desktop" = "Desktop anzeigen"
 "Project to a second screen" = "Auf zweiten Bildschirm projizieren"
 "Screenshot" = "Bildschirmfoto"
+"Offline" = "Offline"
+"no internet" = "kein Internet"
+"Network, sound and battery" = "Netzwerk, Ton und Akku"

@@ -1904,6 +1904,9 @@ const RUSSIAN: &[(&str, &str)] = &[
     // files-previews: thumbnails, the preview and details panes, columns of
     // the Shell, cloud states, the Recycle Bin and undo labels.
     ("Status", "Состояние"),
+    ("Offline", "Нет сети"),
+    ("no internet", "без интернета"),
+    ("Network, sound and battery", "Сеть, звук и батарея"),
     ("Original location", "Исходное расположение"),
     ("Date deleted", "Дата удаления"),
     ("Title", "Название"),

@@ -48,6 +48,7 @@ pub mod sound;
 mod spacer;
 mod start;
 mod startup;
+mod status;
 pub mod system;
 mod tiling;
 pub mod timer;
@@ -107,6 +108,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(settings::SettingsModule),
         Box::new(start::StartModule),
         Box::new(startup::StartupModule),
+        Box::new(status::StatusModule),
         Box::new(sound::SoundModule),
         Box::new(spacer::SpacerModule),
         Box::new(brightness::BrightnessModule),
