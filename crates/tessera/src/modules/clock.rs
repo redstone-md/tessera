@@ -21,9 +21,9 @@ use std::time::Duration;
 use chrono::format::{Item, StrftimeItems};
 use chrono::{Local, NaiveDateTime, Timelike};
 use gpui::{
-    App, AppContext, AsyncApp, Bounds, Context, FontWeight, Global, InteractiveElement,
+    App, AppContext, AsyncApp, Bounds, Context, Div, FontWeight, Global, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement, Styled, WeakEntity,
-    Window, canvas, px,
+    Window, canvas, div, px,
 };
 
 use crate::i18n::Language;
@@ -111,11 +111,30 @@ pub fn follow_minutes<V: 'static>(cx: &mut Context<V>) {
     .detach();
 }
 
+/// The height of a line of a clock of several, in parts of its letters.
+const LINE: f32 = 1.34;
+
 const DEFAULT_FORMAT: &str = "%a %-d %b  %H:%M";
 
 /// Whether `format` is a `strftime` pattern that can be displayed.
 fn is_valid_format(format: &str) -> bool {
     !StrftimeItems::new(format).any(|item| item == Item::Error)
+}
+
+/// What a clock shows: `text` in one line, or its lines one over the other
+/// in smaller letters, as the clock of the taskbar of Windows.
+fn face(theme: &Theme, text: &str) -> Div {
+    if !text.contains('\n') {
+        return div().font_weight(FontWeight::MEDIUM).child(text.to_owned());
+    }
+    let size = theme.typography.label_medium();
+    div()
+        .flex()
+        .flex_col()
+        .items_end()
+        .text_size(size)
+        .line_height(size * LINE)
+        .children(text.lines().map(str::to_owned))
 }
 
 /// The clocks that are shown and name zones, for the calendar. A clock
@@ -297,12 +316,13 @@ impl Render for Clock {
         let measure = move |bounds: Bounds<Pixels>, _: &mut Window, _: &mut App| {
             drawn.set(Some(bounds));
         };
-        pill(cx.global::<Theme>())
+        let theme = cx.global::<Theme>();
+        let text = Language::of(cx).moment(Local::now().naive_local(), &self.format);
+        pill(theme)
             .id("clock")
             .relative()
-            .font_weight(FontWeight::MEDIUM)
             .child(canvas(measure, |_, (), _, _| {}).absolute().size_full())
-            .child(Language::of(cx).moment(Local::now().naive_local(), &self.format))
+            .child(face(theme, &text))
             .on_hover(cx.listener(|this, hovered: &bool, window, cx| {
                 this.tip(*hovered, window, cx);
             }))

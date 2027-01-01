@@ -90,6 +90,9 @@ const HOVER_GROWTH: f32 = 0.12;
 /// How much a pressed icon shrinks, as a share of its size.
 const PRESS_SHRINK: f32 = 0.16;
 
+/// How strongly the button of the window in front shows on a flat bar.
+const FRONT_VEIL: f32 = 0.09;
+
 /// How large the glyph of the button that opens a popup is, as a part of
 /// the icon of an application, and the mark of Tessera it shows otherwise, and how strong the line after it is.
 const START_GLYPH: f32 = 0.8;
@@ -1475,11 +1478,14 @@ impl WindowList {
         }
         // On glass the dot alone tells which window is in front.
         let active = if look.plain { 0. } else { active };
-        let background = mix(
-            theme.colors.surface_container,
-            theme.colors.secondary_container,
-            active,
-        );
+        // On a flat bar a button has a field only while its window is in
+        // front, a veil over what the bar is made of.
+        let front = match theme.bar.flat {
+            true => theme.colors.on_surface.opacity(FRONT_VEIL),
+            false => theme.colors.secondary_container,
+        };
+        let rest = theme.on_bar(theme.colors.surface_container);
+        let background = mix(rest, front, active);
         let background = marks::attention_background(&theme, background, attention, look.pulse);
         let size_now = theme.dock.item_size * scale;
         let width = look.labelled.unwrap_or(size_now);
@@ -1687,7 +1693,11 @@ impl WindowList {
             .justify_center()
             .rounded(theme.shape.medium)
             .when(!look.plain, |button| {
-                button.bg(state_layer(&theme, theme.colors.surface_container, state))
+                button.bg(state_layer(
+                    &theme,
+                    theme.on_bar(theme.colors.surface_container),
+                    state,
+                ))
             })
             .on_click(cx.listener(move |this, _, window, cx| {
                 Previews::close(cx);
@@ -1898,7 +1908,7 @@ impl Render for WindowList {
         });
 
         // On glass it stands among the applications, after the first.
-        let others = !elements.is_empty() && !look.plain;
+        let others = !elements.is_empty() && !look.plain && !theme.bar.flat;
         let start = self.render_start(others, look, window, cx);
         let tail = self.render_tail(&theme, window, cx);
         if elements.is_empty() && start.is_none() && tail.is_empty() {
@@ -1923,7 +1933,10 @@ impl Render for WindowList {
             .items_center()
             .relative()
             .rounded(theme.shape.large);
-        let list = on_glass(list, &outer, theme.shape.large);
+        let list = match theme.bar.flat && !outer.is_glass() {
+            true => list,
+            false => on_glass(list, &outer, theme.shape.large),
+        };
         let list = match outer.is_glass() {
             true => list.child(outline_ring(&outer, theme.shape.large)),
             false => list,
