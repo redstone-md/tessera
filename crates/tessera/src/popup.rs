@@ -3,6 +3,7 @@
 
 //! Popups: floating panels of widgets that open next to a surface.
 
+mod choose;
 mod edge;
 
 use std::collections::HashMap;

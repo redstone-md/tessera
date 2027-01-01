@@ -14,9 +14,9 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext, AsyncApp, Context, Entity, EventEmitter, FocusHandle, Global,
-    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement, PathPromptOptions,
-    Render, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Task,
-    UniformListScrollHandle, WeakEntity, Window, div, px, rgb, transparent_black, uniform_list,
+    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement, Render,
+    ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Task, UniformListScrollHandle,
+    WeakEntity, Window, div, px, rgb, transparent_black, uniform_list,
 };
 
 use super::map::Route;
@@ -42,10 +42,6 @@ use crate::ui::{InstantStates, STRONG, Slider, icon, switch};
 
 /// How long typing has to pause before what was typed is written.
 const TYPING_PAUSE: Duration = Duration::from_millis(300);
-
-/// How long after the settings give way to the dialog to choose a path
-/// the dialog opens, so that it is not closed with them.
-const BROWSE_AFTER: Duration = Duration::from_millis(350);
 
 /// How a card that was asked for goes dark again: slowly, without
 /// coming back.
@@ -568,38 +564,15 @@ impl Settings {
         let folder = decl.pick == Some(PathPick::Folder);
         let prompt: SharedString = decl.label.text(Language::of(cx)).into();
         let (row, decl, route) = (row.clone(), decl.clone(), self.route);
-        cx.defer(Popups::close);
-        cx.spawn(async move |_, cx: &mut AsyncApp| {
-            cx.background_executor().timer(BROWSE_AFTER).await;
-            let options = PathPromptOptions {
-                files: !folder,
-                directories: folder,
-                multiple: false,
-                prompt: Some(prompt),
-            };
-            let Ok(chosen) = cx.update(|cx| cx.prompt_for_paths(options)) else {
-                return;
-            };
-            let path = match chosen.await {
-                Ok(Ok(Some(paths))) => paths.into_iter().next(),
-                Ok(Err(error)) => {
-                    report!("no path can be chosen: {error:#}");
-                    None
-                }
-                _ => None,
-            };
-            cx.update(|cx| {
-                let path = path.map(|path| path.to_string_lossy().replace('\\', "/"));
-                match path.map(|path| decl.validate(&path.into())) {
-                    Some(Ok(value)) => write_now(&row, Some(&value), cx),
-                    Some(Err(error)) => report!("{}: {error}", decl.label.english()),
-                    None => {}
-                }
-                Self::open_at(route.title(), Some(row.owner.item()), cx);
-            })
-            .ok();
-        })
-        .detach();
+        Popups::choose_path(folder, prompt, cx, move |path, cx| {
+            let path = path.map(|path| path.to_string_lossy().replace('\\', "/"));
+            match path.map(|path| decl.validate(&path.into())) {
+                Some(Ok(value)) => write_now(&row, Some(&value), cx),
+                Some(Err(error)) => report!("{}: {error}", decl.label.english()),
+                None => {}
+            }
+            Self::open_at(route.title(), Some(row.owner.item()), cx);
+        });
     }
 
     /// The control of `row` that keeps something of its own, made where
