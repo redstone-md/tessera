@@ -23,6 +23,7 @@ short-weekdays = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."]
 "Banners" = "Bannières"
 "Do not disturb" = "Ne pas déranger"
 "Seconds shown" = "Secondes d'affichage"
+"Keep the history on this computer" = "Conserver l'historique sur cet ordinateur"
 "Volume flyout" = "Indicateur de volume"
 "Privacy" = "Confidentialité"
 "Network speed" = "Vitesse du réseau"

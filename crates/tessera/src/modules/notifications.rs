@@ -44,6 +44,9 @@ const REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 /// grow in and shrink away.
 const ITEM_HEIGHT: Pixels = px(84.);
 
+/// The same of one that says nothing but its title.
+const TITLE_HEIGHT: Pixels = px(52.);
+
 /// How many notifications of an application are shown while its group is
 /// rolled up.
 const COLLAPSED: usize = 2;
@@ -475,6 +478,10 @@ impl NotificationList {
             )
             .children(unroll)
             .child(dismiss);
+        let height = match text.is_empty() {
+            true => TITLE_HEIGHT,
+            false => ITEM_HEIGHT,
+        };
         let body = (!text.is_empty()).then(|| {
             let body = div()
                 .text_size(caption_size)
@@ -513,8 +520,8 @@ impl NotificationList {
         if unrolled {
             slot.child(card).into_any_element()
         } else {
-            slot.h(ITEM_HEIGHT * presence.clamp(0., 1.))
-                .child(card.h(ITEM_HEIGHT - theme.spacing.small))
+            slot.h(height * presence.clamp(0., 1.))
+                .child(card.h(height - theme.spacing.small))
                 .into_any_element()
         }
     }

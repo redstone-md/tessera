@@ -424,7 +424,10 @@ impl NotificationStore {
             watch.last = None;
             watch.news = false;
         }
-        if trim(&mut cx.global_mut::<Self>().entries, keep) {
+        // One that was written is taken off the disk when it is no longer
+        // wanted.
+        let stale = keep == 0 && history_path().is_some_and(|path| path.exists());
+        if trim(&mut cx.global_mut::<Self>().entries, keep) || stale {
             Self::save_later(cx);
         }
         let watch = cx.default_global::<Watch>();
@@ -610,7 +613,11 @@ impl NotificationStore {
                 Saved {
                     seen: this.seen,
                     quiet_until: this.quiet_until,
-                    entries: this.entries.clone(),
+                    // Without a history nothing that was said is written.
+                    entries: match this.keep {
+                        0 => Vec::new(),
+                        _ => this.entries.clone(),
+                    },
                 }
             }) else {
                 return;

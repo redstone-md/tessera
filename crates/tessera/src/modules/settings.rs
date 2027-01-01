@@ -451,6 +451,16 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         card: "Notifications",
+        title: "Keep the history on this computer",
+        target: Target::Table("notifications", "history"),
+        shown: Shown::Always,
+        kind: Kind::Switch {
+            on: Answer::Unset,
+            off: Answer::Number(0),
+        },
+    },
+    Setting {
+        card: "Notifications",
         title: "Seconds shown",
         target: Target::Table("notifications", "seconds"),
         shown: Shown::Always,

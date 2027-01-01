@@ -606,7 +606,7 @@ banners = true        # a notification that arrives comes as a banner
 seconds = 6           # how long a banner stays, 2 to 60
 corner = "top-right"  # or "top-left", "bottom-right", "bottom-left"
 stack = 4             # banners shown at once, 1 to 8
-history = 200         # notifications kept after they left Windows, at most 1000
+history = 200         # notifications kept after they left Windows, at most 1000; 0 writes none to the disk
 quiet = false         # do not disturb until switched off
 quiet_when = ["fullscreen", "game", "presenting", "duplicating"]  # the default
 schedule = { from = "22:00", to = "07:00", days = ["fri", "sat"] }
@@ -918,6 +918,7 @@ center = [{ widget = "windows", start = "launcher", group = "never", labels = tr
 | Option | Values | What it does |
 |---|---|---|
 | `group` | `always` (default), `never` | `never` gives each window a button of its own; a pinned application keeps one window on its button and the others get their own. |
+| `compact` | `false` (default), `true` | The buttons are as high as the others of the bar, so that a thin one stays thin. |
 | `labels` | `false` (default), `true` | Each button shows the title of its window beside the icon, four buttons wide. In a column the titles show only where the dock is at least two and a half buttons wide. |
 | `counter` | `false` (default), `true` | The number of windows beside the dot instead of up to two more dots. |
 | `show` | `display` (default), `all`, `workspace`, `minimized` | Which windows get buttons: those of the dock's display, those of every display (as `all_displays = true`), those of the workspace shown, or only the minimized ones of the dock's display. Windows of other workspaces are hidden or cloaked and never listed; `workspace` reads Tessera's own workspaces and lists every display's windows where Windows' virtual desktops are in use. |

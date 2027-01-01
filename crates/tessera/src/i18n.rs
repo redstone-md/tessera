@@ -407,6 +407,10 @@ const RUSSIAN: &[(&str, &str)] = &[
     ("Banners", "Баннеры"),
     ("Do not disturb", "Не беспокоить"),
     ("Seconds shown", "Секунд на экране"),
+    (
+        "Keep the history on this computer",
+        "Хранить историю на компьютере",
+    ),
     ("Volume flyout", "Индикатор громкости"),
     ("Privacy", "Приватность"),
     ("Network speed", "Скорость сети"),
