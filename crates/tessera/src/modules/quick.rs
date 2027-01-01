@@ -28,8 +28,8 @@ use crate::platform::{DisplayKey, Launch};
 use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::{
-    PILL_CIRCLE, PILL_REST, TileFace, TileShape, icon, one_line, state_layer, tile, tile_circle,
-    tile_more, tile_pill, tile_texts,
+    PILL_CIRCLE, PILL_GLYPH, PILL_REST, ROUND_GLYPH, TileFace, TileShape, icon, one_line,
+    state_layer, tile, tile_circle, tile_more, tile_pill, tile_texts,
 };
 
 /// How many tiles stand in a row unless the layout says, and the most.
@@ -237,6 +237,8 @@ pub struct TileView<F: Face> {
     shape: TileShape,
     /// The popup the texts of a pill open.
     opens: Option<String>,
+    /// Whether nothing stands under the title while it is off.
+    quiet: bool,
     model: Entity<F::Model>,
     interaction: Interaction,
     /// 0 while what it stands for is off, 1 while on.
@@ -257,6 +259,7 @@ impl<F: Face> TileView<F> {
             face,
             shape: TileShape::named(context.text("look")),
             opens: context.text("opens").map(str::to_owned),
+            quiet: context.flag("quiet").unwrap_or(false),
             model,
             interaction: Interaction::new(&motion),
             lit: Spring::new(motion.effects, 0.),
@@ -269,7 +272,10 @@ impl<F: Face> TileView<F> {
 impl<F: Face> Render for TileView<F> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
-        let face = self.face.face(self.model.read(cx), Language::of(cx), cx);
+        let mut face = self.face.face(self.model.read(cx), Language::of(cx), cx);
+        if self.quiet && !face.lit {
+            face.note = SharedString::default();
+        }
         let lit = if face.lit { 1. } else { 0. };
         match self.drawn {
             true => self.lit.animate_to(lit),
@@ -280,9 +286,12 @@ impl<F: Face> Render for TileView<F> {
         let lit = self.lit.value(window);
         let shown = match self.shape {
             TileShape::Row => tile(&theme, self.id, &face, lit, state),
-            TileShape::Round => tile_circle(&theme, self.id, &face, 0., lit, state).size_full(),
+            TileShape::Round => {
+                tile_circle(&theme, self.id, &face, ROUND_GLYPH, 0., lit, state).size_full()
+            }
             TileShape::Pill => {
-                tile_circle(&theme, self.id, &face, PILL_REST, lit, state).size(PILL_CIRCLE)
+                tile_circle(&theme, self.id, &face, PILL_GLYPH, PILL_REST, lit, state)
+                    .size(PILL_CIRCLE)
             }
         };
         let shown = match face.usable {

@@ -70,12 +70,15 @@ tiles = [
 | `title` | a heading over it |
 | `look` | `"row"` (icon and text), `"pill"` (a circle and text) or `"round"` (a circle alone), for the tiles that switch |
 | `name` | what its tip says |
-| `opens` | the popup a click beside the circle of a `"pill"` opens |
+| `opens` | the popup a click beside the circle of a `"pill"` opens, or the button after a `volume-slider` |
+| `quiet` | with `true`, a `"pill"` says nothing under its title while it is off |
 
 `focus-tile` holds banners back, `dark-tile` switches Windows between light and dark, `media-tile` shows what plays, and `action-tile` does the [action](CONFIGURATION.md#actions) `action` with `arg`, under the glyph `icon`. Every [tile of the quick settings](CONFIGURATION.md#quick-settings) can stand there as well.
+
+On a theme of glass the tiles are clear: they show what the screen showed under them when the popup opened, blurred, and their text is white or black, whichever is read there.
 
 ## What Windows does not allow
 
 - The buttons of the windows of other programs stay where the program draws them.
-- Glass shows the wallpaper, softened, also over another window: Windows blurs only behind whole windows.
+- Glass does not follow what moves behind it: Windows blurs only behind whole windows. A popup or a menu shows what was there when it opened; the bars and the dock show the wallpaper, softened, also over another window.
 - AirDrop and Stage Manager have no counterpart. Their places in the Control Center hold the mobile hotspot and the desktop.

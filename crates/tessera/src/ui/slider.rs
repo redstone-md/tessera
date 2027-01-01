@@ -11,7 +11,7 @@ use gpui::{
     AnyElement, Bounds, BoxShadow, Context, Div, Hsla, InteractiveElement, IntoElement,
     MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, ScrollDelta,
     ScrollWheelEvent, Stateful, Styled, Window, black, canvas, div, hsla, point,
-    prelude::FluentBuilder, px, white,
+    prelude::FluentBuilder, px, relative, white,
 };
 
 use crate::motion::Spring;
@@ -39,6 +39,8 @@ pub struct Slider {
     dimmed: bool,
     /// Whether the wheel over the track turns the share.
     wheel: bool,
+    /// Whether it shows a level, which macOS draws without a knob.
+    level: bool,
     /// Where the track was painted last, in window coordinates.
     bounds: Rc<Cell<Bounds<Pixels>>>,
 }
@@ -51,6 +53,7 @@ impl Slider {
             dragging: false,
             dimmed: false,
             wheel: true,
+            level: false,
             bounds: Rc::default(),
         }
     }
@@ -59,6 +62,12 @@ impl Slider {
     /// the list would otherwise change values in place of scrolling.
     pub fn in_list(mut self) -> Self {
         self.wheel = false;
+        self
+    }
+
+    /// Makes it show a level, as that of the sound, rather than a choice.
+    pub fn of_level(mut self) -> Self {
+        self.level = true;
         self
     }
 
@@ -72,7 +81,11 @@ impl Slider {
     fn share_under(&self, x: Pixels, theme: &Theme) -> f32 {
         let track = self.bounds.get();
         let slider = theme.slider;
-        let inset = f32::from(slider.handle_width) / 2. + f32::from(slider.handle_gap);
+        let inset = match self.level && theme.controls == Controls::MacOs {
+            // Without a knob the share ends under the pointer.
+            true => 0.,
+            false => f32::from(slider.handle_width) / 2. + f32::from(slider.handle_gap),
+        };
         share_at(
             f32::from(x),
             f32::from(track.origin.x),
@@ -111,6 +124,7 @@ impl Slider {
         };
         let parts = match theme.controls {
             Controls::Material => split_track(&theme, travel, shown, active, inactive),
+            Controls::MacOs if self.level => level_track(&theme, shown, self.dimmed),
             _ => knobbed_track(&theme, travel, shown, active, inactive),
         };
         let painted = self.bounds.clone();
@@ -208,6 +222,28 @@ fn split_track(
 
 /// A whole track with a knob on it: a white capsule for macOS, a ring
 /// around a dot of the accent for Fluent.
+/// How high the line of a level is on macOS.
+const LEVEL: Pixels = px(8.);
+
+/// The level of macOS: a thick line in the color of the text, with nothing
+/// at the end of what is reached.
+fn level_track(theme: &Theme, shown: f32, dimmed: bool) -> Vec<AnyElement> {
+    let ink = theme.colors.on_surface;
+    let reached = div()
+        .h_full()
+        .w(relative(shown))
+        .rounded(theme.shape.full)
+        .bg(ink.opacity(if dimmed { 0.4 } else { 0.92 }));
+    let line = div()
+        .w_full()
+        .h(LEVEL)
+        .rounded(theme.shape.full)
+        .overflow_hidden()
+        .bg(ink.opacity(0.2))
+        .child(reached);
+    vec![line.into_any_element()]
+}
+
 fn knobbed_track(
     theme: &Theme,
     travel: Pixels,

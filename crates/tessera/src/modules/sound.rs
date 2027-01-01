@@ -31,10 +31,11 @@ use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
 use crate::motion::{Interaction, Spring, staggered};
 use crate::platform::{AppSound, AudioDevice, AudioOutput, Shortcut, spatial_sound, wheel_lines};
+use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::{
-    ROW_HEIGHT, STRONG, Slider, absent, icon, list_min_height, list_row, list_title, one_line,
-    pill, state_layer,
+    ROW_HEIGHT, Slider, absent, icon, level_row, level_sign, list_min_height, list_row, list_title,
+    one_line, pill, state_layer,
 };
 
 /// How often changes made outside Tessera are picked up.
@@ -134,8 +135,14 @@ impl Module for SoundModule {
             })
             .into()
         })?;
-        widgets.register_panel("volume-slider", |_, cx| {
-            cx.new(|cx| LevelControl::new(Channel::Output, cx)).into()
+        widgets.register_panel("volume-slider", |context, cx| {
+            let opens = context.text("opens").map(str::to_owned);
+            cx.new(|cx| {
+                let mut control = LevelControl::new(Channel::Output, cx);
+                control.opens = opens;
+                control
+            })
+            .into()
         })?;
         widgets.register_panel("microphone-slider", |_, cx| {
             cx.new(|cx| LevelControl::new(Channel::Microphone, cx))
@@ -686,6 +693,8 @@ struct LevelControl {
     /// Kept by the channels the mixer reads.
     mixer: Option<Entity<Mixer>>,
     slider: Slider,
+    /// The popup a button after the slider opens.
+    opens: Option<String>,
     mute: Interaction,
     /// The volume to set once the change before is done: a drag asks for
     /// many in a row, and only the last one counts.
@@ -716,6 +725,7 @@ impl LevelControl {
             sound,
             mixer,
             slider: Slider::new(&theme, 0.),
+            opens: None,
             mute: Interaction::new(&theme.motion),
             wanted: None,
             busy: false,
@@ -723,7 +733,7 @@ impl LevelControl {
             _changes: changes,
         };
         let volume = this.level(cx).map_or(0., |level| level.volume);
-        let slider = Slider::new(&theme, volume);
+        let slider = Slider::new(&theme, volume).of_level();
         this.slider = match this.channel {
             Channel::Program(_) | Channel::Device(..) => slider.in_list(),
             Channel::Output | Channel::Microphone => slider,
@@ -799,25 +809,18 @@ impl Render for LevelControl {
                 .children(self.channel.absence().map(|text| language.say(text)))
                 .into_any_element();
         };
-        let slider = theme.slider;
         let arrived = self.arrival.value(window).clamp(0., 1.);
 
         let mute_state = self.mute.state(window);
-        let mute = div()
+        let mute = level_sign(&theme, self.channel.icon(level))
             .id("volume-mute")
-            .size(slider.height())
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
             .rounded(theme.shape.full)
             .bg(state_layer(
                 &theme,
                 theme.colors.surface_container,
                 mute_state,
             ))
-            .on_click(cx.listener(|this, _, _, cx| this.toggle_mute(cx)))
-            .child(icon(&theme, self.channel.icon(level)));
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_mute(cx)));
         let mute = Interaction::track(mute, cx, |this: &mut Self| Some(&mut this.mute));
 
         self.slider.dim(level.muted);
@@ -830,21 +833,25 @@ impl Render for LevelControl {
             |this, volume, cx| this.set_volume(volume, cx),
         );
 
-        let control = div()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.small)
-            .child(mute)
-            .child(track)
-            .child(
-                div()
-                    .flex_none()
-                    .w(slider.value_width)
-                    .flex()
-                    .justify_end()
-                    .font_weight(STRONG)
-                    .child(level.percent()),
-            );
+        let most = self.channel.icon(Level {
+            volume: 1.,
+            muted: false,
+        });
+        let outputs = self.opens.clone().map(|popup| {
+            div()
+                .id("volume-opens")
+                .flex_none()
+                .size(px(24.))
+                .ml(theme.spacing.tiny)
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(theme.shape.full)
+                .bg(theme.colors.surface_container_highest)
+                .child(icon(&theme, ICON_OUTPUT).text_size(px(13.)))
+                .on_click(move |_, _, cx| Shell::toggle_popup(&popup, cx))
+        });
+        let control = level_row(&theme, mute, track, most, level.percent()).children(outputs);
         let Some(title) = self.channel.title(language) else {
             return control.into_any_element();
         };

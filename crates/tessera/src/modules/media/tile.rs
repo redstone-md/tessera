@@ -5,18 +5,24 @@
 //! with its picture, its names and three buttons.
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, ObjectFit, ParentElement, Pixels, Render,
-    StatefulInteractiveElement, Styled, StyledImage, Subscription, Window, div, img, px,
+    AnyElement, Context, Entity, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels,
+    Render, StatefulInteractiveElement, Styled, StyledImage, Subscription, Window, div, img, px,
+    transparent_black,
 };
 
-use super::{ICON_NEXT, ICON_NOTE, ICON_PAUSE, ICON_PLAY, ICON_PREVIOUS, Player};
+use super::{ICON_NOTE, Player};
 use crate::i18n::Language;
 use crate::platform::MediaCommand;
 use crate::theme::Theme;
-use crate::ui::{STRONG, icon, one_line, round_button};
+use crate::ui::{DISABLED_OPACITY, InstantStates, STRONG, Transport, icon, one_line, transport};
 
 /// The side of the picture.
 const COVER: Pixels = px(42.);
+
+/// How large a button is, and how high the signs on them are.
+const BUTTON: Pixels = px(30.);
+const PLAY: Pixels = px(20.);
+const SKIP: Pixels = px(12.);
 
 pub(super) struct MediaTile {
     player: Entity<Player>,
@@ -33,7 +39,7 @@ impl MediaTile {
     }
 
     fn picture(&self, theme: &Theme, cx: &Context<Self>) -> AnyElement {
-        let radius = theme.shape.small;
+        let radius = px(9.);
         let frame = div()
             .size(COVER)
             .flex()
@@ -68,23 +74,40 @@ impl Render for MediaTile {
         let can = |able: fn(&crate::platform::NowPlaying) -> bool| now.as_ref().is_some_and(able);
         let buttons = [
             (
-                ICON_PREVIOUS,
+                Transport::Previous,
                 MediaCommand::Previous,
                 can(|now| now.can_previous),
             ),
             (
-                if plays { ICON_PAUSE } else { ICON_PLAY },
+                if plays {
+                    Transport::Pause
+                } else {
+                    Transport::Play
+                },
                 MediaCommand::Toggle,
                 can(|now| now.can_toggle),
             ),
-            (ICON_NEXT, MediaCommand::Next, can(|now| now.can_next)),
+            (Transport::Next, MediaCommand::Next, can(|now| now.can_next)),
         ];
-        let buttons = { buttons.into_iter().enumerate() }.map(|(index, (glyph, command, can))| {
+        let buttons = { buttons.into_iter().enumerate() }.map(|(index, (sign, command, can))| {
+            let ink = theme.colors.on_surface;
             let color = match can {
-                true => theme.colors.on_surface,
-                false => theme.colors.on_surface.opacity(crate::ui::DISABLED_OPACITY),
+                true => ink,
+                false => ink.opacity(DISABLED_OPACITY),
             };
-            let button = round_button(("media-tile", index), &theme, glyph, color);
+            let height = match sign {
+                Transport::Play | Transport::Pause => PLAY,
+                Transport::Previous | Transport::Next => SKIP,
+            };
+            let button = div()
+                .id(("media-tile", index))
+                .size(BUTTON)
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(theme.shape.full)
+                .instant_states(transparent_black(), color)
+                .child(transport(sign, height, color));
             match can {
                 true => button.on_click(cx.listener(move |this, _, _, cx| {
                     this.player
@@ -95,13 +118,14 @@ impl Render for MediaTile {
         });
         div()
             .size_full()
-            .py(theme.spacing.small)
+            .pt(px(14.))
+            .pb(px(10.))
             .flex()
             .flex_col()
-            .gap(theme.spacing.tiny)
             .child(self.picture(&theme, cx))
             .child(
                 div()
+                    .pt(theme.spacing.small)
                     .flex_1()
                     .min_w_0()
                     .child(div().font_weight(STRONG).child(one_line(title)))
@@ -112,6 +136,12 @@ impl Render for MediaTile {
                             .child(one_line(artist.to_owned())),
                     ),
             )
-            .child(div().flex().justify_between().children(buttons))
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .items_center()
+                    .children(buttons),
+            )
     }
 }

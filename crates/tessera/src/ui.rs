@@ -9,6 +9,7 @@ mod chip;
 mod choice;
 mod dots;
 pub mod focus;
+mod level;
 mod list;
 pub mod qr;
 mod segment;
@@ -17,6 +18,7 @@ pub mod spread;
 mod switch;
 mod tile;
 mod tooltip;
+mod transport;
 
 use std::f32::consts::TAU;
 
@@ -40,15 +42,17 @@ pub use choice::moved;
 pub use choice::{Chooser, Pick, choice_button, choice_colors, choice_row, choice_row_of};
 pub use dots::dot_text;
 pub use focus::KeyboardStop;
+pub use level::{level_row, level_sign};
 pub use list::{ROW_HEIGHT, RowMark, STRONG, list_min_height, list_row, list_title, panel_title};
 pub use segment::{segment, segmented_width};
 pub use slider::Slider;
 pub use switch::switch;
 pub use tile::{
-    PILL_CIRCLE, PILL_REST, TileFace, TileShape, tile, tile_circle, tile_more, tile_pill,
-    tile_texts,
+    PILL_CIRCLE, PILL_GLYPH, PILL_REST, ROUND_GLYPH, TileFace, TileShape, tile, tile_circle,
+    tile_more, tile_pill, tile_texts,
 };
 pub use tooltip::{tooltip, tooltip_under};
+pub use transport::{Transport, transport};
 
 /// Ends the hover of what the pointer was on when it left `window`. GPUI
 /// learns that the pointer left but goes on taking it to be where it was

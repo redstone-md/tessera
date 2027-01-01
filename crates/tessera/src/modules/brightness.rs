@@ -23,12 +23,13 @@ use crate::flyout::{Flyouts, Reading};
 use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
 use crate::platform::{BrightnessLevel, DisplayKey, ScreenBrightness};
-use crate::theme::Theme;
-use crate::ui::{STRONG, Slider, icon, pill};
+use crate::theme::{Controls, Theme};
+use crate::ui::{Slider, icon, level_row, level_sign, pill};
 
 use super::sound::{Wheel, wheel_step};
 
 const ICON_BRIGHTNESS: &str = "\u{e706}";
+const ICON_DIM: &str = "\u{ec8a}";
 
 /// How often the built-in panel of a laptop is asked while a widget shows
 /// it: its keys change it without a word.
@@ -362,7 +363,7 @@ impl BrightnessSlider {
         Self {
             _changes: cx.observe(&brightness, |_, _, cx| cx.notify()),
             brightness,
-            slider: Slider::new(&theme, share),
+            slider: Slider::new(&theme, share).of_level(),
         }
     }
 }
@@ -393,30 +394,12 @@ impl Render for BrightnessSlider {
                     .update(cx, |brightness, cx| brightness.set(share, cx));
             },
         );
-        div()
-            .flex()
-            .items_center()
-            .gap(theme.spacing.small)
-            .child(
-                div()
-                    .size(slider.height())
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(icon(&theme, ICON_BRIGHTNESS)),
-            )
-            .child(track)
-            .child(
-                div()
-                    .flex_none()
-                    .w(slider.value_width)
-                    .flex()
-                    .justify_end()
-                    .font_weight(STRONG)
-                    .child(percent(share)),
-            )
-            .into_any_element()
+        let sign = match theme.controls {
+            Controls::MacOs => ICON_DIM,
+            Controls::Material | Controls::Fluent => ICON_BRIGHTNESS,
+        };
+        let sign = level_sign(&theme, sign);
+        level_row(&theme, sign, track, ICON_BRIGHTNESS, percent(share)).into_any_element()
     }
 }
 
