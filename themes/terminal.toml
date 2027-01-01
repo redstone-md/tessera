@@ -43,6 +43,7 @@ damping_ratio = 1.0
 
 [bar]
 pill_height = 26
+radius = 0
 flat = true
 
 [dock]

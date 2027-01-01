@@ -24,8 +24,8 @@ error = "#c9190f"
 
 [shape]
 small = 6
-medium = 10
-large = 16
+medium = 12
+large = 20
 
 [spacing]
 tiny = 4
@@ -44,13 +44,20 @@ damping_ratio = 1.0
 stiffness = 760
 damping_ratio = 1.0
 
+[glass]
+opacity = 0.5
+
+[menu]
+row_height = 26
+gap = 1
+
 [bar]
 pill_height = 26
 
 [dock]
-container_height = 68
+container_height = 66
 item_size = 54
-icon_size = 42
+icon_size = 50
 indicator_height = 4
 indicator_active_width = 4
 

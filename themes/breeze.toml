@@ -1,0 +1,96 @@
+# Tessera theme «Breeze»: The dark look of KDE Plasma: cool charcoal, small corners and a sky blue.
+# Copy it to %APPDATA%\tessera\themes\ and choose it in the settings,
+# install it from the marketplace, or write `theme = "breeze"` at the top
+# of config.toml. Its wallpaper is registry/wallpapers/breeze.jpg.
+
+name = "Breeze"
+seed = "#3daee9"
+scheme = "dark"
+
+# Every role is set, so the theme looks the same whatever it is derived from.
+[colors]
+surface_container = "#202326"
+surface_container_high = "#292c30"
+surface_container_highest = "#3a3f44"
+on_surface = "#fcfcfc"
+on_surface_variant = "#b9bdc2"
+outline = "#7f868d"
+outline_variant = "#3b4045"
+primary = "#3daee9"
+on_primary = "#06283a"
+secondary_container = "#1d4a63"
+tertiary = "#b58cf0"
+error = "#f08a92"
+
+[shape]
+small = 4
+medium = 5
+large = 6
+
+[spacing]
+tiny = 4
+small = 6
+medium = 12
+
+[typography]
+label_size = 13
+icon_size = 16
+
+[motion.spatial]
+stiffness = 420
+damping_ratio = 1.0
+
+[motion.spatial_fast]
+stiffness = 900
+damping_ratio = 1.0
+
+[bar]
+pill_height = 36
+radius = 5
+
+[dock]
+container_height = 44
+item_size = 40
+icon_size = 32
+indicator_height = 3
+indicator_width = 40
+indicator_active_width = 40
+
+[launcher]
+field_height = 34
+
+# What can be changed of the theme in Settings > Themes, where the theme is
+# in use. config.toml keeps the values under [theme_options.breeze]; see
+# docs/THEMES.md.
+
+[[setting]]
+key = "variant"
+kind = "choice"
+label = "Accent variant"
+description = "Derives every color from another seed; the theme's own colors are replaced."
+choices = [
+    { value = "unset", label = { en = "Original", ru = "Исходный" } },
+    { value = "green", label = { en = "Green", ru = "Зелёный" }, overlay = { seed = "#27ae60" } },
+    { value = "orange", label = { en = "Orange", ru = "Оранжевый" }, overlay = { seed = "#f67400" } },
+    { value = "violet", label = { en = "Violet", ru = "Фиолетовый" }, overlay = { seed = "#9b59b6" } },
+]
+
+[[setting]]
+key = "corners"
+kind = "slider"
+label = "Corner roundness"
+description = "Multiplies the radii of the corners; fully round ones stay round."
+min = 0
+max = 2
+step = 0.1
+default = 1.0
+unit = "×"
+scale = ["shape.small", "shape.medium", "shape.large"]
+
+[[setting]]
+key = "font"
+kind = "font"
+label = "Font"
+optional = true
+unset_label = "Default"
+affects = ["typography.family"]
