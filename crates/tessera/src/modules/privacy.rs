@@ -86,7 +86,7 @@ fn look(capability: Capability) -> (&'static str, &'static str, &'static str) {
 }
 
 /// The applications that use `capability` among `uses`.
-fn users(uses: &[CapabilityUse], capability: Capability) -> Vec<&str> {
+pub(crate) fn users(uses: &[CapabilityUse], capability: Capability) -> Vec<&str> {
     let users = uses.iter().filter(|used| used.capability == capability);
     users.map(|used| used.app.as_str()).collect()
 }
@@ -107,7 +107,7 @@ fn tip_text(uses: &[CapabilityUse], language: Language) -> String {
 
 /// The uses there are now, shared by every widget.
 #[derive(Default)]
-struct PrivacyState {
+pub(crate) struct PrivacyState {
     /// `None` until the first reading.
     uses: Option<Vec<CapabilityUse>>,
 }
@@ -118,7 +118,7 @@ struct SharedPrivacy(Entity<PrivacyState>);
 impl Global for SharedPrivacy {}
 
 impl PrivacyState {
-    fn shared(cx: &mut App) -> Entity<Self> {
+    pub(crate) fn shared(cx: &mut App) -> Entity<Self> {
         if let Some(shared) = cx.try_global::<SharedPrivacy>() {
             return shared.0.clone();
         }
@@ -142,7 +142,7 @@ impl PrivacyState {
         state
     }
 
-    fn uses(&self) -> &[CapabilityUse] {
+    pub(crate) fn uses(&self) -> &[CapabilityUse] {
         self.uses.as_deref().unwrap_or_default()
     }
 }
