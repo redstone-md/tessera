@@ -1,0 +1,162 @@
+.window {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * var(--u));
+  background: var(--surface);
+  color: var(--ink);
+  font-size: calc(14 * var(--u));
+  line-height: 1.25;
+}
+.window li {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+.window li svg {
+  color: var(--accent-ink);
+  font-size: calc(18 * var(--u));
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  height: calc(46 * var(--u));
+  padding: 0 calc(18 * var(--u));
+  font-weight: 600;
+}
+.title img {
+  width: calc(22 * var(--u));
+}
+.path {
+  margin: 0 calc(16 * var(--u)) calc(12 * var(--u)) calc(196 * var(--u));
+  padding: calc(8 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: var(--high);
+  color: var(--muted);
+}
+.places {
+  position: absolute;
+  top: calc(56 * var(--u));
+  left: calc(10 * var(--u));
+  width: calc(174 * var(--u));
+}
+.places li,
+.files li {
+  height: calc(40 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border-radius: calc(12 * var(--u));
+}
+.window li[data-on] {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+.files {
+  margin: 0 calc(16 * var(--u)) 0 calc(196 * var(--u));
+}
+.files li {
+  height: calc(46 * var(--u));
+}
+.files span {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: calc(22 * var(--u));
+  padding: calc(13 * var(--u)) calc(18 * var(--u));
+  border-radius: calc(24 * var(--u));
+  background: var(--high);
+  color: var(--muted);
+}
+.search svg {
+  font-size: calc(18 * var(--u));
+}
+.heading {
+  margin-left: calc(28 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+.pinned {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(22 * var(--u)) 0;
+  padding: calc(18 * var(--u)) calc(20 * var(--u));
+}
+.pinned span {
+  display: grid;
+  justify-items: center;
+  gap: calc(8 * var(--u));
+}
+.pinned i,
+.pinned img {
+  display: grid;
+  place-items: center;
+  width: calc(58 * var(--u));
+  height: calc(58 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: var(--high);
+  color: var(--accent-ink);
+  font-size: calc(28 * var(--u));
+}
+.pinned img {
+  background: none;
+}
+.account {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(16 * var(--u)) calc(28 * var(--u));
+  background: var(--raised);
+}
+.account i {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  border-radius: 50%;
+  background: var(--accent);
+}
+.account svg {
+  margin-left: auto;
+  font-size: calc(20 * var(--u));
+}
+
+.weather {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  padding: calc(18 * var(--u)) calc(20 * var(--u)) calc(8 * var(--u));
+}
+.weather img {
+  width: calc(46 * var(--u));
+}
+.weather b {
+  font-size: calc(34 * var(--u));
+}
+.weather span {
+  color: var(--muted);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: calc(126 * var(--u));
+  padding: 0 calc(14 * var(--u));
+}
+.window .days li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-items: end;
+  gap: calc(6 * var(--u));
+}
+.days span {
+  color: var(--muted);
+}
+.days i {
+  width: calc(14 * var(--u));
+  border-radius: calc(7 * var(--u));
+  background: var(--accent);
+}

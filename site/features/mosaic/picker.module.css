@@ -1,0 +1,62 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  color: var(--muted);
+}
+.head b {
+  color: var(--ink);
+}
+.tour {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tour:hover {
+  color: var(--ink);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(31, 1fr);
+  gap: 5px;
+}
+/* The mark of Tessera, in the colors of the theme. */
+.list button {
+  display: grid;
+  grid-template: 1fr 1.9fr / repeat(3, 1fr);
+  gap: 3px;
+  aspect-ratio: 1;
+  padding: 24%;
+  border: 1px solid var(--line);
+  border-radius: 28%;
+  background: var(--surface);
+  transition: transform 0.35s var(--spring);
+}
+.list i {
+  border-radius: 30%;
+  background: var(--accent);
+}
+.list i:last-child {
+  grid-column: 2;
+  border-radius: 99px;
+}
+.list button:hover {
+  transform: translateY(-4px);
+}
+.list button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1180px) {
+  .list {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+}

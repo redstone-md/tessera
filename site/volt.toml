@@ -1,0 +1,20 @@
+# The landing page of Tessera, published to GitHub Pages by
+# .github/workflows/site.yml. `npm run build` writes it to out/.
+
+[site]
+name = "Tessera"
+url = "https://redstone-md.github.io"
+language = "en"
+
+[build]
+base_path = "/tessera"
+trailing_slash = true
+
+[seo]
+sitemap = true
+robots = true
+
+[i18n]
+locales = ["en", "ru"]
+default_locale = "en"
+locale_detection = false

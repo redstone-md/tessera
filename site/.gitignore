@@ -1,0 +1,10 @@
+node_modules/
+.volt/
+out/
+# Copied and generated from the rest of the repository by scripts/data.mjs.
+data/
+public/previews/
+public/wallpapers/
+public/plugins/
+public/logo.svg
+public/files.png

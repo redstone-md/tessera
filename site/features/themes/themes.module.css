@@ -1,0 +1,83 @@
+.band {
+  height: clamp(420px, 56vw, 860px);
+  margin: 0 calc((var(--page) - 100vw) / 2);
+  overflow: clip;
+  perspective: 1500px;
+  mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent);
+}
+.wall {
+  display: grid;
+  gap: 22px;
+  width: 150vw;
+  margin-left: -25vw;
+  transform: rotateX(34deg) rotateZ(-9deg) translateY(-4%);
+  transform-style: preserve-3d;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 22px;
+}
+.row button {
+  position: relative;
+  border-radius: 18px;
+  transition: transform 0.5s var(--spring);
+}
+.row img {
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 28%);
+}
+.row span {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 5px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+}
+.row button:hover,
+.row button:focus-visible {
+  transform: translateZ(70px);
+}
+.row button[aria-pressed="true"] {
+  outline: 4px solid var(--accent);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .row {
+      animation: slide linear both;
+      animation-timeline: view(block 40% 40%);
+    }
+    .row:nth-child(even) {
+      animation-direction: reverse;
+    }
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(5%);
+  }
+  to {
+    transform: translateX(-5%);
+  }
+}
+
+@media (max-width: 760px) {
+  .band {
+    height: 520px;
+  }
+  .wall {
+    gap: 12px;
+    width: 330vw;
+    margin-left: -115vw;
+  }
+  .row {
+    gap: 12px;
+  }
+}

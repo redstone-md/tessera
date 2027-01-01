@@ -1,9 +1,16 @@
+<h1 align="center">
+  <img src="assets/logo.svg" width="72" alt=""><br>
+  Tessera
+</h1>
+
 <p align="center">
-  <img src="assets/banner.jpg" alt="Tessera — a native, modular desktop shell for Windows 11" width="100%">
+  <b>Retile your Windows desktop.</b><br>
+  Bars, a dock, a Start menu, a file manager, tiling, widgets and themes for Windows 11,<br>
+  in one Rust process drawn on the GPU. No WebView, no Electron, no injected DLLs.
 </p>
 
 <p align="center">
-  <a href="https://github.com/redstone-md/tessera/releases"><img alt="Release" src="https://img.shields.io/github/v/release/redstone-md/tessera?include_prereleases&style=flat-square&color=5b6cf0"></a>
+  <a href="https://github.com/redstone-md/tessera/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/redstone-md/tessera?include_prereleases&style=flat-square&color=3f8f4f"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3d4560?style=flat-square"></a>
   <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-2b5797?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-2024-b7410e?style=flat-square">
@@ -11,19 +18,26 @@
 </p>
 
 <p align="center">
-  <b>Bars, dock, launcher, file manager, tiling, widgets and themes — drawn natively on the GPU.</b><br>
-  No WebView, no Electron, no injected DLLs. One Rust process that replaces the everyday surfaces of Explorer.
+  <a href="https://github.com/redstone-md/tessera/releases/latest/download/tessera-setup.exe"><b>Download for Windows 11</b></a>
+  &nbsp;·&nbsp; <a href="https://redstone-md.github.io/tessera/">Website</a>
+  &nbsp;·&nbsp; <a href="https://redstone-md.github.io/tessera/ru/">Сайт на русском</a>
+  &nbsp;·&nbsp; <a href="docs/FEATURES.md">Every feature</a>
 </p>
 
----
+<p align="center">
+  <a href="https://redstone-md.github.io/tessera/"><img src="assets/readme/mosaic.webp" width="760" alt="A desktop made of tiles that turn over from the Forest theme to Sandstone and to Synthwave"></a>
+</p>
 
 > [!NOTE]
-> Tessera is young and moves fast. Everything listed below exists in the code; [docs/FEATURES.md](docs/FEATURES.md) records, feature by feature, what was tried on a running shell and what was not.
+> Tessera is young and moves fast. Everything listed below exists in the code; [docs/FEATURES.md](docs/FEATURES.md) records, feature by feature, what was tried on a running shell and what was not. The desktops pictured here are drawn from the theme and layout files, they are not screenshots.
 
 ## Contents
 
-- [Why Tessera](#why-tessera)
+- [What it replaces](#what-it-replaces)
+- [Six ready desktops](#six-ready-desktops)
 - [Features](#features)
+- [How it works](#how-it-works)
+- [Memory](#memory)
 - [File manager](#file-manager)
 - [Themes](#themes)
 - [Plugins](#plugins)
@@ -33,17 +47,28 @@
 - [Documentation](#documentation)
 - [Contributing](#contributing) · [License](#license)
 
-## Why Tessera
+## What it replaces
 
-|  |  |
-| --- | --- |
-| **Native and light** | Written in Rust on [GPUI](https://www.gpui.rs), the GPU-accelerated UI framework of Zed. Bars redraw only when what they show changes; lists draw only the rows in sight. |
-| **Modular** | Every surface is a set of widgets placed by a TOML layout. Rearrange them by dragging, or write the layout by hand; changes apply live. |
-| **Extensible, safely** | Plugins are WebAssembly components run in a [Wasmtime](https://wasmtime.dev) sandbox with explicit, per-host and per-file permissions. |
-| **Honest** | A control that cannot do something says so. Nothing is faked; every limit is written down. |
-| **Recoverable** | A watchdog brings the Windows taskbar back however Tessera exits. Nothing is injected into other processes. |
+<img src="assets/readme/layers.webp" width="100%" alt="The layers of a desktop drawn apart: wallpaper, cards, the file manager, bars, the Start menu and a popup of a plugin">
 
-Tessera takes [Seelen UI](https://github.com/eythaann/Seelen-UI) as its functional reference and is implemented independently, with a Material 3 Expressive look.
+Every layer is a separate surface you can move, change or switch off. A control that cannot do something says so, and a watchdog brings the Windows taskbar back however Tessera exits.
+
+## Six ready desktops
+
+One click under **Settings → Desktop** sets the bars, the Start menu, the cards and the theme. Your pinned apps and wallpaper stay.
+
+<table>
+<tr>
+<td width="33%"><img src="assets/readme/desktop-tessera.webp" alt="Fields at the top, a dock below, a greeting and a calendar at the side"><br><b>Tessera</b> · fields above, a dock below</td>
+<td width="33%"><img src="assets/readme/desktop-macos.webp" alt="A menu bar, a dock, an analog clock and system rings"><br><b>macOS</b> · a menu bar and a dock</td>
+<td width="33%"><img src="assets/readme/desktop-windows.webp" alt="One bar at the bottom and a large clock"><br><b>Windows 11</b> · one bar, a large clock</td>
+</tr>
+<tr>
+<td><img src="assets/readme/desktop-neon.webp" alt="An island at the bottom, a clock, a calendar and system rings over a neon sunset"><br><b>Neon</b> · everything in one island</td>
+<td><img src="assets/readme/desktop-control.webp" alt="A dock at the left, a clock and system rings"><br><b>Control room</b> · a dock at the left, meters</td>
+<td><img src="assets/readme/desktop-quiet.webp" alt="A clock over a forest, the bars almost hidden"><br><b>Quiet</b> · bars slide away</td>
+</tr>
+</table>
 
 ## Features
 
@@ -60,7 +85,47 @@ Tessera takes [Seelen UI](https://github.com/eythaann/Seelen-UI) as its function
 | **Customisation** | 31 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
 | **Updates** | Checks for releases, verifies the checksum, puts the new version in place and offers a restart; every step can be switched off. |
-| **Marketplace** | 16 plugins and 31 themes to install from registries, with pictures, checksums and a permission prompt. |
+| **Marketplace** | 17 plugins and 31 themes to install from registries, with pictures, checksums and a permission prompt. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph files["Text files, applied live"]
+    config["config.toml"]
+    layouts["Layouts"]
+    themes["Themes"]
+    languages["Languages"]
+  end
+  subgraph tessera["Tessera, one process"]
+    shell["Shell"]
+    gpui["GPUI, drawn on the GPU"]
+    sandbox["Wasmtime sandbox"]
+  end
+  files --> shell
+  shell --> gpui --> surfaces["Bars, dock, Start, Files, cards, popups"]
+  plugins["Plugins, WebAssembly"] --> sandbox --> shell
+  sandbox -. "only what the manifest names" .-> outside["Hosts and files"]
+  shell <--> windows["Windows 11"]
+  watchdog["Watchdog, a second process"] -. "brings the taskbar back" .-> windows
+```
+
+- **Native and light.** Written in Rust on [GPUI](https://www.gpui.rs), the UI framework of Zed. Bars redraw only when what they show changes; lists draw only the rows in sight.
+- **Modular.** Every surface is a set of widgets placed by a TOML layout. Rearrange them by dragging, or write the layout by hand.
+- **Extensible, safely.** Plugins are WebAssembly components in a [Wasmtime](https://wasmtime.dev) sandbox with explicit, per-host and per-file permissions. Nothing is injected into other processes.
+
+Tessera takes [Seelen UI](https://github.com/eythaann/Seelen-UI) as its functional reference and is implemented independently, with a Material 3 Expressive look.
+
+## Memory
+
+Private memory of the shell with six bars and six cards on three displays:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/memory-dark.webp">
+  <img src="assets/readme/memory-light.webp" alt="At rest 120 to 123 MB, with a popup open 130 MB, with the launcher open and scrolled 132 to 134 MB, at most 160 to 163 MB during the start; the limit Tessera sets itself is 200 MB">
+</picture>
+
+Measured on one machine with a release build. [docs/FEATURES.md](docs/FEATURES.md) has the method, the other runs and what was not measured.
 
 ## File manager
 
@@ -80,28 +145,9 @@ Tabs, drag and drop, picture previews and deep search are next. See [docs/FEATUR
 
 Every theme sets colours, shapes, spacing, type and motion. Install them from **Settings → Themes**, or copy a file from [`themes/`](themes) to `%APPDATA%\tessera\themes\`. Each comes with a matching wallpaper in [`registry/wallpapers/`](registry/wallpapers).
 
-<table>
-<tr>
-<td><img src="registry/previews/macos.jpg" alt="macOS Light"><br><b>macOS Light</b> · neutral greys, roomy dock</td>
-<td><img src="registry/previews/macos-dark.jpg" alt="macOS Dark"><br><b>macOS Dark</b> · soft charcoal</td>
-<td><img src="registry/previews/fluent.jpg" alt="Fluent Dark"><br><b>Fluent Dark</b> · at home on Windows 11</td>
-</tr>
-<tr>
-<td><img src="registry/previews/aurora.jpg" alt="Aurora"><br><b>Aurora</b> · night teal and violet</td>
-<td><img src="registry/previews/glacier.jpg" alt="Glacier"><br><b>Glacier</b> · crisp ice blues, light</td>
-<td><img src="registry/previews/paper.jpg" alt="Paper"><br><b>Paper</b> · ink on warm paper, flat</td>
-</tr>
-<tr>
-<td><img src="registry/previews/nebula.jpg" alt="Nebula"><br><b>Nebula</b> · magenta and indigo</td>
-<td><img src="registry/previews/sakura.jpg" alt="Sakura"><br><b>Sakura</b> · soft pinks, round</td>
-<td><img src="registry/previews/terminal.jpg" alt="Terminal"><br><b>Terminal</b> · phosphor green, mono</td>
-</tr>
-<tr>
-<td><img src="registry/previews/ocean.jpg" alt="Ocean"><br><b>Ocean</b> · navy and aqua</td>
-<td><img src="registry/previews/sandstone.jpg" alt="Sandstone"><br><b>Sandstone</b> · terracotta, light</td>
-<td><img src="registry/previews/oled.jpg" alt="OLED"><br><b>OLED</b> · true black, still</td>
-</tr>
-</table>
+<a href="https://redstone-md.github.io/tessera/#themes"><img src="assets/readme/themes.webp" width="100%" alt="A wall of themes, among them Sandstone, Aurora, Paper, Glacier, Synthwave, Citrus, Ocean, High Contrast, Lilac, Ember and Matcha"></a>
+
+The [website](https://redstone-md.github.io/tessera/) puts any of them on with a click.
 
 <details>
 <summary><b>All 31 themes</b></summary>
@@ -173,6 +219,9 @@ Plugins add widgets and popups. They run sandboxed and may reach only the hosts 
 <td width="25%" valign="top"><img src="registry/dice/icon.png" width="56" alt=""><br><b>Dice</b><br><sub>Dice, a coin and answers to questions asked in silence, offline.</sub><br><code>dice</code></td>
 <td width="25%" valign="top"><img src="registry/counter/icon.png" width="56" alt=""><br><b>Counter</b><br><sub>An example: counts presses of its buttons, in a bar and in a popup of its own.</sub><br><code>counter</code></td>
 </tr>
+<tr>
+<td width="25%" valign="top"><b>System monitor</b><br><sub>An example: the processor and the memory in the bar; the network, the battery, what plays and the open windows in a popup.</sub><br><code>system-monitor</code></td>
+</tr>
 </table>
 
 Write your own in any language that compiles to a WebAssembly component; [`extensions/kit`](extensions/kit) gives Rust plugins the bindings and a small UI builder. See [docs/EXTENSIONS.md](docs/EXTENSIONS.md).
@@ -227,6 +276,8 @@ Plugins build separately for WebAssembly:
 rustup target add wasm32-unknown-unknown
 sh registry/update.sh
 ```
+
+The website is a separate project in [`site/`](site), and its [README](site/README.md) says how to run it.
 
 The installer is made by [Inno Setup 6](https://jrsoftware.org/isinfo.php) from [`packaging/tessera.iss`](packaging/tessera.iss), whose head says how. Releases are built and published by CI only when a tag such as `v0.3.0` is pushed; the workflow checks formatting, lints, runs the tests and builds every plugin first.
 

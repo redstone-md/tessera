@@ -1,0 +1,72 @@
+.chart {
+  display: grid;
+  gap: 18px;
+  /* The right edge is the limit. */
+  border-right: 2px solid var(--accent-ink);
+}
+.chart div {
+  display: grid;
+  grid-template-columns: 15em 1fr;
+  align-items: center;
+  gap: 20px;
+}
+.chart dd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.chart i {
+  flex: none;
+  height: 28px;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--accent-ink) 55%, var(--surface));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.chart div:first-child i {
+  background: var(--accent-ink);
+}
+.chart[data-seen] i {
+  transform: none;
+}
+.chart b {
+  flex: none;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.limit {
+  margin-top: 12px;
+  color: var(--accent-ink);
+  text-align: right;
+}
+.note {
+  max-width: 46em;
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@media (max-width: 760px) {
+  .chart div {
+    position: relative;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .chart b {
+    position: absolute;
+    top: 0;
+    right: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart i {
+  flex: none;
+    transform: none;
+  }
+}
+@media (scripting: none) {
+  .chart i {
+    transform: none;
+  }
+}

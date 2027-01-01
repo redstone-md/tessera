@@ -1,0 +1,15 @@
+.section {
+  width: var(--page);
+  margin: 0 auto;
+  padding: clamp(80px, 11vw, 160px) 0 0;
+}
+.head {
+  max-width: 820px;
+  margin-bottom: clamp(32px, 4vw, 56px);
+}
+.head p {
+  max-width: 36em;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: clamp(17px, 1.4vw, 20px);
+}

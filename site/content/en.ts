@@ -1,0 +1,175 @@
+export const en = {
+  meta: {
+    title: "Tessera: a native desktop shell for Windows 11",
+    description:
+      "Bars, a dock, a Start menu, a file manager, tiling and widgets in place of the Windows taskbar and Explorer windows. One Rust process, drawn on the GPU. Free and open source.",
+  },
+  nav: {
+    skip: "Skip to content",
+    parts: "What it replaces",
+    desktops: "Desktops",
+    plugins: "Plugins",
+    questions: "Questions",
+    download: "Download",
+  },
+  hero: {
+    title: "Retile your Windows desktop",
+    lead: "Tessera puts its own bars, dock, Start menu, Alt+Tab and file manager in the place of the ones in Windows 11. It is one Rust process drawn on the GPU, with no WebView inside.",
+    download: "Download for Windows 11",
+    source: "Source on GitHub",
+    note: (version: string) => `Version ${version}, free, GPL-3.0. Installs without administrator rights.`,
+    picture: "A desktop with Tessera, drawn from the chosen theme file",
+    themes: (count: number) => `is one of ${count} themes. The page wears it too.`,
+    pick: "Try a theme on",
+    pause: "Stop changing",
+    play: "Change by itself",
+  },
+  parts: {
+    title: "Take the screen apart",
+    lead: "Every layer is a separate surface you can move, change or switch off.",
+    layers: {
+      wallpaper: "Wallpaper",
+      cards: "Cards",
+      files: "Files",
+      bars: "Bars",
+      start: "Start",
+      plugins: "Plugins",
+    },
+    chapters: [
+      {
+        layer: "bars",
+        title: "Bars and a dock on any edge",
+        text: "Floating fields or one flat bar, on every display or only the main one. They can hide until the pointer comes, or only when a window needs the room. Drag widgets to rearrange them.",
+        facts: [
+          ["Quick settings", "Wi-Fi, VPN, Bluetooth, sound per app, HDR, brightness"],
+          ["Status", "tray, media, battery, CPU, memory, network, disk"],
+          ["Dock", "pinned apps, badges, jump lists, window previews"],
+        ],
+      },
+      {
+        layer: "files",
+        title: "A file manager instead of Explorer windows",
+        text: "Copy, move and delete go through the Windows Shell, so its progress and conflict dialogs appear and Undo in Explorer still works. The clipboard of files is shared both ways.",
+        facts: [
+          ["Win+E", "opens it, once you switch that on"],
+          ["Ctrl+L", "type a path"],
+          ["Ctrl+F", "filter the folder as you type"],
+          ["Ctrl+H", "show hidden files"],
+        ],
+      },
+      {
+        layer: "cards",
+        title: "Widgets that lie on the wallpaper",
+        text: "Cards sit under every window: a large clock, an analog one, a greeting, a calendar, system meters as rings. Each card can have a panel or stand straight on the picture.",
+        facts: [
+          ["Sets", "Clock, Tiles, My day, System, Overview"],
+          ["Wallpaper", "a picture, a slideshow or a video"],
+        ],
+      },
+      {
+        layer: "start",
+        title: "Six Start menus, one Windows key",
+        text: "Pinned apps, two columns, categories, the whole screen, or nothing but a search field. All of them find apps, files from the Windows index and settings pages, and do sums.",
+        facts: [
+          ["Alt+Tab", "a switcher with live window thumbnails"],
+          ["Tiling", "off by default: master, columns, rows, grid, monocle"],
+        ],
+      },
+      {
+        layer: "plugins",
+        title: "Plugins that have to ask",
+        text: "A plugin is a WebAssembly component in a Wasmtime sandbox. It reaches the hosts and files its manifest names and nothing else, and you see that list before it is installed.",
+        facts: [
+          ["Weather asks for", "api.open-meteo.com"],
+          ["Pomodoro asks for", "nothing"],
+        ],
+      },
+    ],
+  },
+  desktops: {
+    title: "Six desktops ready to use",
+    lead: "One click sets the bars, the Start menu, the cards and the theme. Your pinned apps and wallpaper stay.",
+    names: {
+      tessera: "Tessera",
+      macos: "macOS",
+      windows: "Windows 11",
+      neon: "Neon",
+      control: "Control room",
+      quiet: "Quiet",
+    },
+    notes: {
+      tessera: "Fields at the top, a dock below, your day at the side.",
+      macos: "A menu bar, and a dock that makes room for windows.",
+      windows: "One bar at the bottom, a large clock on the wallpaper.",
+      neon: "A floating island with everything in it.",
+      control: "The dock at the left, meters always in sight.",
+      quiet: "The bars slide away until you need them.",
+    },
+    source: "This layout is a text file. Change it and Tessera follows within about two seconds.",
+    pick: "Choose a desktop",
+  },
+  themes: {
+    title: "One file, a different mood",
+    lead: (count: number) =>
+      `A theme sets colors, shapes, spacing, type and motion. ${count} come ready, each with its own wallpaper. Click one and this page changes too.`,
+  },
+  memory: {
+    title: "A whole desktop in about 120 MB",
+    lead: "Private memory of the shell with six bars and six cards on three displays.",
+    rows: ["At rest", "With a popup open", "Launcher open and scrolled", "Highest, during the start"],
+    limit: "200 MB, the limit Tessera sets itself",
+    unit: "MB",
+    note: "Measured on one machine with a release build. The method, the other runs and what was not measured are written down in the features document.",
+    link: "Read the measurements",
+  },
+  plugins: {
+    title: "Add what is missing",
+    lead: (count: number) => `${count} plugins come with the registry. Pick one to see what it asks for.`,
+    asks: "What it may reach",
+    nothing: "Nothing outside its sandbox",
+    kinds: { network: "Network", files: "Files", devices: "Devices", system: "Tessera" },
+    write: "Write your own in any language that compiles to a WebAssembly component",
+    descriptions: {
+      "system-monitor":
+        "The processor and the memory in the bar; the network, the battery, what plays and the open windows in a popup.",
+    } as Record<string, string>,
+  },
+  install: {
+    title: "Easy to try, easy to leave",
+    steps: [
+      ["Run the installer", "It is not signed yet, so SmartScreen may ask first: choose More info, then Run anyway."],
+      ["Pick a desktop", "Open the gear in the bar, then Desktop. The Windows taskbar hides while Tessera runs."],
+      ["Leave whenever you like", "Quit in the settings brings the taskbar back. Uninstalling gives Windows everything else back."],
+    ],
+    download: "Download tessera-setup.exe",
+    archive: "Or take the archive, without an installer",
+  },
+  questions: {
+    title: "Before you install",
+    items: [
+      ["Does it change Windows itself?", "No. Nothing is injected into other processes and no system files are replaced. Tessera hides the taskbar while it runs, and a watchdog brings it back however Tessera ends."],
+      ["Which Windows does it need?", "Windows 11, 64-bit."],
+      ["How does it update?", "It looks for a release once a day, checks the SHA-256 and puts the new version in place for the next start. Both steps can be switched off in the settings."],
+      ["Is it finished?", "It is young and moves fast. The features document says for each part what was tried on a running shell and what was not."],
+      ["Which languages does it speak?", "English, Russian, German, Spanish, French and Ukrainian. A language is one text file."],
+      ["What does it cost?", "Nothing. The source is open under GPL-3.0."],
+    ],
+  },
+  footer: {
+    line: "A native, modular desktop shell for Windows 11.",
+    docs: "Documentation",
+    project: "Project",
+    links: {
+      features: "Features",
+      configuration: "Configuration",
+      themes: "Themes",
+      extensions: "Plugins",
+      releases: "Releases",
+      issues: "Issues",
+      contributing: "Contributing",
+      license: "License",
+    },
+    made: "Built with volt.rs",
+    pictures: "Desktops on this page are drawn from the theme and layout files, they are not screenshots.",
+  },
+};
