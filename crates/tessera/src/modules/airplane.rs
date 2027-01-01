@@ -103,7 +103,7 @@ impl Face for Airplane {
             false => unusable_note(model.state().is_some(), language),
         };
         TileFace {
-            glyph: ICON_AIRPLANE,
+            glyph: ICON_AIRPLANE.into(),
             title: language.say("Airplane mode").into(),
             note: note.into(),
             lit: on,
@@ -178,7 +178,7 @@ impl Face for RadioTile {
         };
         let (glyph, title) = self.glyph_and_title();
         TileFace {
-            glyph,
+            glyph: glyph.into(),
             title: language.say(title).into(),
             note: note.into(),
             lit: on,

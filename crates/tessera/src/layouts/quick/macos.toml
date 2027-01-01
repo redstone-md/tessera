@@ -1,0 +1,38 @@
+# The control center of a Mac: tiles that stand on the desktop by themselves.
+[[popup]]
+name = "quick-settings"
+width = 292
+height = 600
+[[popup.content]]
+widget = "control-center"
+tiles = [
+    { widget = "radio-tile", radio = "wifi", look = "pill", opens = "network", size = [2, 1] },
+    { widget = "media-tile", size = [2, 2] },
+    { widget = "radio-tile", radio = "bluetooth", look = "round", name = "Bluetooth" },
+    { widget = "hotspot", look = "round", name = "Mobile hotspot" },
+    { widget = "focus-tile", look = "pill", opens = "calendar", size = [2, 1] },
+    { widget = "action-tile", look = "round", icon = "\ue7f4", name = "Show the desktop", action = "desktop" },
+    { widget = "action-tile", look = "round", icon = "\uebc6", name = "Project to a second screen", action = "display-mode" },
+    { widget = "brightness-slider", title = "Display", size = [4, 1] },
+    { widget = "volume-slider", title = "Sound", size = [4, 1] },
+    { widget = "dark-tile", look = "round", name = "Dark mode" },
+    { widget = "action-tile", look = "round", icon = "\ue8ef", name = "Calculator", action = "open", arg = "calc.exe" },
+    { widget = "action-tile", look = "round", icon = "\ue916", name = "Timer", action = "popup", arg = "timer" },
+    { widget = "action-tile", look = "round", icon = "\ue722", name = "Screenshot", action = "open", arg = "ms-screenclip:" },
+]
+
+[[popup]]
+name = "timer"
+width = 300
+height = 320
+content = ["timer"]
+
+# Spotlight: one field near the top of the display, what it finds narrowed
+# by kind, and the chosen file beside it.
+[[popup]]
+name = "search"
+place = "top"
+width = 760
+height = 480
+content = [{ widget = "runner", filters = true, preview = true }]
+

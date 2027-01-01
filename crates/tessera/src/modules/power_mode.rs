@@ -107,7 +107,7 @@ impl Face for PowerModeTile {
         };
         let mode = state.and_then(|state| state.mode);
         TileFace {
-            glyph: ICON_POWER_MODE,
+            glyph: ICON_POWER_MODE.into(),
             title: language.say("Power mode").into(),
             note: note.into(),
             // Lit while the machine is not balanced, as a reminder.

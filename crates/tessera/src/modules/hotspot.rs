@@ -127,7 +127,7 @@ impl Face for HotspotTile {
             },
         };
         TileFace {
-            glyph: ICON_HOTSPOT,
+            glyph: ICON_HOTSPOT.into(),
             title: language.say("Mobile hotspot").into(),
             note: note.into(),
             lit: info.is_some_and(|info| info.state != HotspotState::Off),
