@@ -1,5 +1,5 @@
-/** `base_path` of volt.toml: plain `<img>` and `<a>` need it written out. */
-export const BASE = "/tessera";
+/** Where the site lies on its domain: empty at the root, the same as `base_path` of volt.toml. */
+export const BASE = "";
 
 export const asset = (path: string) => `${BASE}${path}`;
 

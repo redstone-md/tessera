@@ -19,7 +19,7 @@ const TURN_FRAMES = 24;
 const REST_MS = 1400;
 
 const server = createServer((request, response) => {
-  const path = new URL(request.url, "http://site").pathname.replace(/^\/tessera/, "").replace(/\/$/, "/index.html");
+  const path = new URL(request.url, "http://site").pathname.replace(/\/$/, "/index.html");
   try {
     const body = readFileSync(join(SITE, "out", path));
     response.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(body);
@@ -28,7 +28,7 @@ const server = createServer((request, response) => {
   }
 });
 await new Promise((ready) => server.listen(0, ready));
-const address = `http://localhost:${server.address().port}/tessera/`;
+const address = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 
 const ffmpeg = (...args) => execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...args]);
