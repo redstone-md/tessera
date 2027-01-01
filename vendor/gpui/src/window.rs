@@ -3161,10 +3161,27 @@ impl Window {
         frame_index: usize,
         grayscale: bool,
     ) -> Result<()> {
+        self.paint_image_within(bounds, bounds, corner_radii, data, frame_index, grayscale)
+    }
+
+    /// Paint the part of an image that lies within `visible`, whose corners
+    /// are the ones that are rounded. The whole image would fill `bounds`.
+    pub fn paint_image_within(
+        &mut self,
+        bounds: Bounds<Pixels>,
+        visible: Bounds<Pixels>,
+        corner_radii: Corners<Pixels>,
+        data: Arc<RenderImage>,
+        frame_index: usize,
+        grayscale: bool,
+    ) -> Result<()> {
         self.invalidator.debug_assert_paint();
 
+        let visible = visible.intersect(&bounds);
+        if visible.size.width <= px(0.) || visible.size.height <= px(0.) {
+            return Ok(());
+        }
         let scale_factor = self.scale_factor();
-        let bounds = bounds.scale(scale_factor);
         let params = RenderImageParams {
             image_id: data.id,
             frame_index,
@@ -3182,6 +3199,19 @@ impl Window {
                 )))
             })?
             .expect("Callback above only returns Some");
+        let mut tile = tile;
+        let share = |part: Pixels, whole: Pixels, of: DevicePixels| {
+            DevicePixels((part / whole * of.0 as f32).round() as i32)
+        };
+        let whole = tile.bounds.size;
+        let from = visible.origin - bounds.origin;
+        tile.bounds.origin.x += share(from.x, bounds.size.width, whole.width);
+        tile.bounds.origin.y += share(from.y, bounds.size.height, whole.height);
+        tile.bounds.size.width =
+            share(visible.size.width, bounds.size.width, whole.width).max(DevicePixels(1));
+        tile.bounds.size.height =
+            share(visible.size.height, bounds.size.height, whole.height).max(DevicePixels(1));
+        let bounds = visible.scale(scale_factor);
         let content_mask = self.content_mask().scale(scale_factor);
         let corner_radii = corner_radii.scale(scale_factor);
         let opacity = self.element_opacity();
