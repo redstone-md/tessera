@@ -468,13 +468,19 @@ impl Element for Img {
                         .style
                         .object_fit
                         .get_bounds(bounds, data.size(layout_state.frame_index));
+                    // A picture that covers its element is cut off at its edges.
+                    let visible = match self.style.object_fit {
+                        ObjectFit::Cover => bounds,
+                        _ => new_bounds,
+                    };
                     let corner_radii = style
                         .corner_radii
                         .to_pixels(window.rem_size())
-                        .clamp_radii_for_quad_size(new_bounds.size);
+                        .clamp_radii_for_quad_size(visible.size);
                     window
-                        .paint_image(
+                        .paint_image_within(
                             new_bounds,
+                            visible,
                             corner_radii,
                             data,
                             layout_state.frame_index,

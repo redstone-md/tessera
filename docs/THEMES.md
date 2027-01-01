@@ -21,6 +21,8 @@ small = 12
 [bar]                # pill_height, flat
 [dock]               # container_height, item_size, icon_size, indicator_height, indicator_active_width
 [calendar]           # cell_size
+[glass]              # opacity, 0 to 1: how much of the color of a panel lies over the wallpaper that shines through; 1 is no glass
+[menu]               # row_height, gap
 [slider]             # track_height, handle_width, handle_height, handle_gap, inner_radius, value_width
 [meter]              # width, stroke, amplitude, wavelength, gap
 [launcher]           # field_height, row_height, icon_size

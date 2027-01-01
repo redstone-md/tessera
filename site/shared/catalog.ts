@@ -43,7 +43,7 @@ export interface SurfaceSpec {
 }
 
 export interface CardSpec {
-  corner: "center" | "top-right" | "bottom-right";
+  corner: "center" | "top-left" | "top-right" | "bottom-right";
   x?: number;
   y?: number;
   width: number;
@@ -52,13 +52,24 @@ export interface CardSpec {
   content: WidgetSpec[];
 }
 
-export type SceneId = "tessera" | "macos" | "windows" | "neon" | "control" | "quiet";
+export type SceneId = 
+  | "tessera"
+  | "macos"
+  | "macos-dark"
+  | "windows"
+  | "neon"
+  | "control"
+  | "quiet"
+  | "studio"
+  | "board";
 
 export interface Scene {
   id: SceneId;
   layout: string;
   theme: string | null;
   wallpaper: string;
+  /** Whether the pill of the notch hangs at the top edge. */
+  notch?: boolean;
   source: string;
   surfaces: SurfaceSpec[];
   cards: CardSpec[];

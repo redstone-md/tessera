@@ -310,11 +310,13 @@ height = 150
 content = [{ widget = "rings", show = ["cpu", "memory", "disk"] }]
 ```
 
-The [default configuration](../crates/tessera/src/default_config.toml) lists the options of the widgets for cards. A ready desktop, chosen under **Desktop** in the settings, writes the surfaces, the popup `launcher`, the cards and `theme` of this file; the sets of cards are in [`layouts/desk`](../crates/tessera/src/layouts/desk).
+The [default configuration](../crates/tessera/src/default_config.toml) lists the options of the widgets for cards, and [NOTCH-AND-CARDS.md](NOTCH-AND-CARDS.md) has those for a day, for pictures and for music, the notch and the cat. A ready desktop, chosen under **Desktop** in the settings, writes the surfaces, the popup `launcher`, the cards and `theme` of this file; the sets of cards are in [`layouts/desk`](../crates/tessera/src/layouts/desk).
 
 ## The launcher and its runners
 
 The `launcher` widget, the compact `runner` widget and the Run dialog `run` answer what is typed with the runners of Tessera, in the manner of KRunner. The answers a runner is sure of stand above the applications, the others after the files. Enter does what the chosen row does, Shift+Enter runs a command in a terminal, Ctrl+Shift+Enter runs a command or an application as an administrator, and Ctrl+C copies the result of a calculation or a conversion. Ending the session or a process waits for Enter a second time.
+
+`filters = true` on `launcher` or `runner` puts a row under the field that narrows what is found to applications, folders, documents, pictures, videos or music; Tab and Shift+Tab go along it. `preview = true` shows the chosen file, with its folder, its size and when it was changed, beside the list. Both are switches under **Settings > General**. Win+S opens the popup `search` where the configuration has one, and the launcher otherwise.
 
 | Runner | Answers |
 | --- | --- |
@@ -891,6 +893,9 @@ center = [{ widget = "windows", start = "launcher", group = "never", labels = tr
 | `sort` | `pinned` (default), `opened`, `name` | The order of the buttons: the pinned applications first and then the others as they opened, every application as it opened its first window (pinned ones that do not run after them), or by the name of the application. Buttons can be dragged to another place with `pinned` only: the pinned ones among themselves, which rewrites `pinned`, and the others among themselves until the dock is built anew. |
 | `middle` | `new` (default), `close` | What a click with the middle button does: start another window, or close the windows of the button. |
 | `wheel` | `false` (default), `true` | The wheel over a button goes through its windows, bringing each forward. |
+| `magnify` | `1` (default) to `2` | How many times its size a button has under the pointer, in a dock at the bottom. |
+| `bounce` | `false` (default), `true` | The button of an application jumps until its window opens, at most eight seconds. |
+| `folders` | a list, empty without the key | What stands at the end, past a line: `"Downloads"`, `"Documents"`, `"Pictures"` and so on or a path, whose newest files a click lists, and `"trash"`, the Recycle Bin. |
 | `reveal_on_attention` | `while_flashing` (default), `until_activated`, `never` | When a dock that hides is shown because a window of its display asks for attention: while the window flashes, until it is activated, or never. The other surfaces that hide on that display are shown with it. |
 
 A window whose `[[rule]]` says `skip_dock = true` gets no button. A window that flashes to ask for attention marks its button with a pulsing tint and a dot until it is activated. A right click on the Start button opens the menu of Win+X (the action `winx`).

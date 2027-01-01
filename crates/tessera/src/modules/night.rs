@@ -644,7 +644,7 @@ impl Night {
             (Some(on), _, _) => on_or_off(on, language).to_owned(),
         };
         TileFace {
-            glyph: ICON_NIGHT,
+            glyph: ICON_NIGHT.into(),
             title: language.say("Night light").into(),
             note: note.into(),
             lit: on == Some(true),

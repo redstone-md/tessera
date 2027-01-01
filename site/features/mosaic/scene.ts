@@ -85,10 +85,15 @@ export class MosaicScene {
   }
 
   /** Shows the picture at `url`, turning the tiles over from the pointer on. */
+  /** Turns the tiles over to the picture at `url`; false where another was
+   *  asked for before this one arrived. */
   async show(url: string) {
     this.wanted = url;
     const texture = await this.loader.loadAsync(url);
-    if (this.disposed || this.wanted !== url) return texture.dispose();
+    if (this.disposed || this.wanted !== url) {
+      texture.dispose();
+      return false;
+    }
     texture.minFilter = LinearMipmapLinearFilter;
     texture.magFilter = LinearFilter;
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
@@ -104,6 +109,7 @@ export class MosaicScene {
       this.turning = true;
     }
     this.wake();
+    return true;
   }
 
   private settle() {

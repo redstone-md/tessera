@@ -45,10 +45,3 @@ width = 360
 height = 680
 content = ["volume-slider", "microphone-slider", "audio-outputs", "audio-inputs", "spatial-sound", "volume-mixer", "sound-settings"]
 
-# The quick settings, as Windows 11 has them, in place of the plainer popup
-# of that name the keys of Windows bring.
-[[popup]]
-name = "quick-settings"
-width = 412
-height = 720
-content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", radio = "wifi" }, { widget = "radio-tile", radio = "bluetooth" }, "airplane", "hotspot", "power-mode", "night-light"] }, "volume-slider", "brightness-slider"]

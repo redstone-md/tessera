@@ -263,6 +263,22 @@ pub struct BarMetrics {
     pub flat: bool,
 }
 
+/// Measurements of menus.
+#[derive(Clone, Copy, Debug)]
+pub struct MenuMetrics {
+    pub row_height: Pixels,
+    /// Between two entries.
+    pub gap: Pixels,
+}
+
+/// What panels are made of.
+#[derive(Clone, Copy, Debug)]
+pub struct GlassMetrics {
+    /// How much of the color of a panel lies over the wallpaper that
+    /// shines through it, from 0 to 1; panels are not of glass at 1.
+    pub opacity: f32,
+}
+
 /// Dock measurements.
 #[derive(Clone, Copy, Debug)]
 pub struct DockMetrics {
@@ -328,6 +344,8 @@ pub struct Theme {
     pub spacing: Spacing,
     pub typography: Typography,
     pub motion: Motion,
+    pub glass: GlassMetrics,
+    pub menu: MenuMetrics,
     pub bar: BarMetrics,
     pub dock: DockMetrics,
     pub calendar: CalendarMetrics,
@@ -390,6 +408,11 @@ impl Default for Theme {
                     damping_ratio: 1.,
                 },
             },
+            glass: GlassMetrics { opacity: 1. },
+            menu: MenuMetrics {
+                row_height: px(36.),
+                gap: px(4.),
+            },
             bar: BarMetrics {
                 pill_height: px(36.),
                 flat: false,
@@ -436,6 +459,84 @@ impl Theme {
     pub fn card_radius(&self) -> Pixels {
         let panel = self.shape.large;
         Shape::within(panel, self.spacing.medium).max(self.shape.small.min(panel))
+    }
+
+    /// This theme on black, as the notch has it, with its other colors
+    /// derived from `seed` or else from the color of the theme itself.
+    pub fn on_black(&self, seed: Option<[u8; 3]>) -> Self {
+        let seed = seed.unwrap_or_else(|| {
+            let own = gpui::Rgba::from(self.colors.primary);
+            [own.r, own.g, own.b].map(|channel| (channel * 255.).round() as u8)
+        });
+        let mut theme = *self;
+        theme.colors = tonal::roles(seed, false);
+        // The cards on it are as far from it as they are on a dark panel.
+        let ground = theme.colors.surface_container;
+        theme.colors.surface_container = gpui::black();
+        for card in [
+            &mut theme.colors.surface_container_high,
+            &mut theme.colors.surface_container_highest,
+        ] {
+            card.l -= ground.l * 0.6;
+        }
+        theme
+    }
+
+    /// The theme of what stands on the wallpaper itself: white where
+    /// `dark` says so, and black otherwise, with nothing in color.
+    pub fn inked(&self, dark: bool) -> Self {
+        let mut theme = *self;
+        let ink = if dark { gpui::white() } else { gpui::black() };
+        let colors = &mut theme.colors;
+        (colors.on_surface, colors.primary) = (ink, ink);
+        colors.on_surface_variant = ink.opacity(0.8);
+        colors.surface_container = ink.opacity(0.);
+        colors.surface_container_high = ink.opacity(0.14);
+        colors.surface_container_highest = ink.opacity(0.22);
+        colors.secondary_container = ink.opacity(0.22);
+        colors.outline_variant = ink.opacity(0.2);
+        theme
+    }
+
+    /// The theme with panels the wallpaper does not shine through.
+    pub fn solid(&self) -> Self {
+        let mut theme = *self;
+        theme.glass.opacity = 1.;
+        theme
+    }
+
+    /// Whether the wallpaper shines through its panels.
+    pub fn is_glass(&self) -> bool {
+        self.glass.opacity < 1.
+    }
+
+    /// The theme of what lies on a panel of this theme.
+    pub fn within_panel(&self) -> Self {
+        match self.is_glass() {
+            true => self.on_glass(),
+            false => *self,
+        }
+    }
+
+    /// The theme of what lies on a panel of glass: what would have the
+    /// color of the panel has none, and the cards on it are a veil over
+    /// the glass.
+    pub fn on_glass(&self) -> Self {
+        let mut theme = *self;
+        let light = self.colors.surface_container.l > 0.5;
+        let veil = |light_strength: f32, dark_strength: f32| {
+            gpui::white().opacity(if light { light_strength } else { dark_strength })
+        };
+        let colors = &mut theme.colors;
+        // The content color at no strength, as in `on_bar`.
+        colors.surface_container = colors.on_surface.opacity(0.);
+        colors.surface_container_high = veil(0.42, 0.1);
+        colors.surface_container_highest = match light {
+            true => gpui::black().opacity(0.09),
+            false => veil(0., 0.18),
+        };
+        colors.outline_variant = colors.on_surface.opacity(0.14);
+        theme
     }
 
     /// The corners of a surface laid inside a card, at the card's padding
@@ -863,6 +964,10 @@ struct ThemeFile {
     #[serde(default)]
     motion: MotionOverrides,
     #[serde(default)]
+    glass: GlassOverrides,
+    #[serde(default)]
+    menu: MenuOverrides,
+    #[serde(default)]
     bar: BarOverrides,
     #[serde(default)]
     dock: DockOverrides,
@@ -978,6 +1083,8 @@ impl ThemeFile {
         self.typography
             .apply_to(&mut theme.typography, &mut problems);
         self.motion.apply_to(&mut theme.motion, &mut problems);
+        self.glass.apply_to(&mut theme.glass, &mut problems);
+        self.menu.apply_to(&mut theme.menu, "menu", &mut problems);
         self.bar.apply_to(&mut theme.bar, &mut problems);
         self.dock.apply_to(&mut theme.dock, "dock", &mut problems);
         self.calendar
@@ -1044,6 +1151,24 @@ length_overrides!(
     /// Replacement distances.
     SpacingOverrides for Spacing { tiny, small, medium }
 );
+/// What of glass is replaced.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GlassOverrides {
+    opacity: Option<f32>,
+}
+
+impl GlassOverrides {
+    fn apply_to(&self, glass: &mut GlassMetrics, problems: &mut Vec<String>) {
+        let opacity = self.opacity;
+        if let Some(opacity) =
+            opacity.and_then(|opacity| within(opacity, (0., 1.), "glass.opacity", problems))
+        {
+            glass.opacity = opacity;
+        }
+    }
+}
+
 /// Replacement bar measurements.
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1065,6 +1190,10 @@ impl BarOverrides {
         }
     }
 }
+length_overrides!(
+    /// Replacement measurements of menus.
+    MenuOverrides for MenuMetrics { row_height, gap }
+);
 length_overrides!(
     /// Replacement dock measurements.
     DockOverrides for DockMetrics {

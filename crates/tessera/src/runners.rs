@@ -28,7 +28,7 @@ mod command;
 mod emoji;
 mod help;
 mod history;
-mod json;
+pub mod json;
 mod recent;
 mod sessions;
 mod spell;
@@ -37,7 +37,7 @@ mod terminal;
 mod time;
 mod unicode;
 mod units;
-mod web;
+pub mod web;
 mod windows;
 
 use std::path::PathBuf;

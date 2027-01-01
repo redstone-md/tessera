@@ -33,6 +33,7 @@ use crate::config::{PopupConfig, WidgetSpec};
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::windows::Docks;
 use crate::platform::{Launch, save_screenshot};
+use crate::popup::Popups;
 use crate::shell::Shell;
 
 /// What the keys of `open` open, as Explorer opens them.
@@ -128,6 +129,8 @@ impl WindowsKeysModule {
         let mut all = vec![("open", open)];
         for (name, popup, presses) in POPUPS {
             let mut action = Action::new(move |arg, cx| match arg.or(popup) {
+                // A search of its own, where the layout has one.
+                Some(_) if arg.is_none() && Popups::has(name, cx) => toggle(name, cx),
                 Some(name) => toggle(name, cx),
                 // Ctrl+Esc opens what the Windows key opens.
                 None => Shell::start_requested(cx),

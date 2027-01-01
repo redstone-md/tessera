@@ -265,3 +265,12 @@ img.app {
   color: var(--muted);
   font-size: calc(13 * var(--u));
 }
+.menus {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding-left: calc(6 * var(--u));
+}
+.menus svg {
+  width: calc(16 * var(--u));
+}

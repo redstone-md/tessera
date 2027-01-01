@@ -1,0 +1,65 @@
+# The desktop of a Mac
+
+**Settings > Desktop > Ready-made desktops > macOS** sets the bars, the popups and the theme at once; **macOS Dark** beside it is the same in dark. Tessera draws everything itself and holds no artwork of Apple: the mark in the corner is that of Tessera.
+
+## What does what
+
+| On a Mac | In Tessera |
+| --- | --- |
+| The Apple menu | the mark of Tessera: about this PC, settings, the Microsoft Store, the task manager, sleep, restart, lock, sign out |
+| The name of the program and its menus | the same, at the start of the menu bar |
+| Spotlight, ⌘Space | the magnifier in the menu bar, Win+S where `windows_keys` is on, or a key of your own, below |
+| Control Center | the switches in the menu bar: Wi‑Fi, Bluetooth, hotspot, focus, what plays, brightness, sound, dark mode, calculator, timer, screenshot |
+| Notification Center | the clock |
+| Launchpad | the first tile of the dock |
+| The dock | icons grow under the pointer and jump while a program starts; Downloads and the Recycle Bin stand at the end |
+| Mission Control | [Task View](CONFIGURATION.md#task-view) |
+| Finder | [the file manager of Tessera](CONFIGURATION.md#the-file-manager) |
+
+Alt+Space belongs to the window menu of Windows; a key in `config.toml` takes it for the search:
+
+```toml
+[[key]]
+press = "alt+space"
+action = "popup"
+arg = "search"
+```
+
+## The menu bar
+
+The widget `menu-bar`, at the start of a bar. A program with a menu bar of the classic kind, as Notepad++ or a program of the Win32 or WinForms kind has, shows its own menus there. Windows has no way to read the menus of any other program. For those the menus hold what nearly all of them understand by its keys: New window, Open, Save, Print, Undo, Copy, Paste, Find, Zoom. `program-menus = false` shows these for every program.
+
+## The Control Center
+
+The widget `control-center` lays tiles on a grid four cells wide. It stands on the desktop without a panel.
+
+```toml
+[[popup]]
+name = "quick-settings"
+width = 292
+height = 600
+[[popup.content]]
+widget = "control-center"
+tiles = [
+    { widget = "radio-tile", radio = "wifi", look = "pill", opens = "network", size = [2, 1] },
+    { widget = "media-tile", size = [2, 2] },
+    { widget = "volume-slider", title = "Sound", size = [4, 1] },
+    { widget = "action-tile", look = "round", icon = "\ue8ef", name = "Calculator", action = "open", arg = "calc.exe" },
+]
+```
+
+| Key of a tile | What it says |
+| --- | --- |
+| `size` | how many cells it is wide and high, `[1, 1]` without the key |
+| `title` | a heading over it |
+| `look` | `"row"` (icon and text), `"pill"` (a circle and text) or `"round"` (a circle alone), for the tiles that switch |
+| `name` | what its tip says |
+| `opens` | the popup a click beside the circle of a `"pill"` opens |
+
+`focus-tile` holds banners back, `dark-tile` switches Windows between light and dark, `media-tile` shows what plays, and `action-tile` does the [action](CONFIGURATION.md#actions) `action` with `arg`, under the glyph `icon`. Every [tile of the quick settings](CONFIGURATION.md#quick-settings) can stand there as well.
+
+## What Windows does not allow
+
+- The buttons of the windows of other programs stay where the program draws them.
+- Glass shows the wallpaper, softened, also over another window: Windows blurs only behind whole windows.
+- AirDrop and Stage Manager have no counterpart. Their places in the Control Center hold the mobile hotspot and the desktop.

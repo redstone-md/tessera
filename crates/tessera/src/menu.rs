@@ -8,15 +8,16 @@
 
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gpui::{
     App, Bounds, Context, FontWeight, Global, InteractiveElement, IntoElement, ParentElement,
     Pixels, Render, RenderImage, SharedString, StatefulInteractiveElement, Styled, Subscription,
-    Window, WindowHandle, div, img, point, px, size,
+    Window, WindowHandle, div, img, point, prelude::FluentBuilder, px, size,
 };
 
 use crate::i18n::Language;
-use crate::motion::{Interaction, Spring};
+use crate::motion::{Interaction, InteractionState, Spring};
 use crate::platform::{NativeSurface, ScreenEdge};
 use crate::popup::{PopupAnchor, floating_panel, open_floating, retire_floating};
 use crate::theme::{Shape, Theme};
@@ -28,11 +29,12 @@ const MIN_WIDTH: f32 = 208.;
 /// The most a menu is wide, in logical pixels; a longer label is cut off.
 const MAX_WIDTH: f32 = 320.;
 
-/// The height of an entry.
-const ROW_HEIGHT: f32 = 36.;
+/// The height of a line between entries, with the room around it.
+const LINE_HEIGHT: f32 = 9.;
 
-/// How many entries a menu shows at once; the others are scrolled to.
-const ROWS_SHOWN: usize = 12;
+/// How high the panel of a menu is at the most; what does not fit is
+/// scrolled to.
+const MOST_HEIGHT: f32 = 640.;
 
 /// What stands at the end of an entry that holds a further list, and at
 /// the start of the entry that goes back from one.
@@ -41,6 +43,9 @@ const ICON_BACK: &str = "\u{e72b}";
 
 /// What marks the entry that is chosen now among others.
 const ICON_CHECKED: &str = "\u{e73e}";
+
+/// How strongly an entry is drawn that cannot be chosen.
+const DISABLED: f32 = 0.4;
 
 /// How large the picture of an entry is, in parts of the size of its text.
 ///
@@ -56,6 +61,8 @@ enum Deed {
     Open(Rc<Vec<MenuEntry>>),
     /// Nothing: the entry names what follows.
     Name,
+    /// Nothing: it parts the entries before it from those after it.
+    Line,
 }
 
 /// What the button at the end of an entry does.
@@ -75,6 +82,10 @@ pub struct MenuEntry {
     /// A small button at the end of the entry, seen while the pointer is
     /// on it: its glyph and what it does.
     aside: Option<(&'static str, Aside)>,
+    /// The keys that do the same, shown at its end.
+    keys: Option<SharedString>,
+    /// Whether it cannot be chosen now.
+    disabled: bool,
 }
 
 impl MenuEntry {
@@ -90,6 +101,8 @@ impl MenuEntry {
             checked: false,
             picture: None,
             aside: None,
+            keys: None,
+            disabled: false,
         }
     }
 
@@ -115,6 +128,34 @@ impl MenuEntry {
         }
     }
 
+    /// A line between entries.
+    pub fn line() -> Self {
+        Self {
+            deed: Deed::Line,
+            ..Self::new("", "", |_| {})
+        }
+    }
+
+    /// The entry, with the `keys` that do the same at its end.
+    pub fn with_keys(mut self, keys: Option<impl Into<SharedString>>) -> Self {
+        self.keys = keys.map(Into::into);
+        self
+    }
+
+    /// The entry, which cannot be chosen where `disabled` says so.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// How high it is in the theme of `row`, the height of an entry.
+    fn height(&self, row: f32) -> f32 {
+        match self.deed {
+            Deed::Line => LINE_HEIGHT,
+            _ => row,
+        }
+    }
+
     /// The entry, marked as what is chosen now where `checked` says so.
     pub fn checked(mut self, checked: bool) -> Self {
         self.checked = checked;
@@ -136,7 +177,7 @@ impl MenuEntry {
     fn offered(&self) -> bool {
         match &self.deed {
             Deed::Open(entries) => !entries.is_empty(),
-            Deed::Act(_) | Deed::Name => true,
+            Deed::Act(_) | Deed::Name | Deed::Line => true,
         }
     }
 
@@ -162,6 +203,8 @@ pub struct Menus {
     /// Counts the menus opened, so that what reacts to a click can tell
     /// that something else opened one for it.
     opened: u64,
+    /// When the last one closed.
+    closed: Option<Instant>,
 }
 
 impl Global for Menus {}
@@ -177,7 +220,7 @@ impl Menus {
         }
         cx.global_mut::<Self>().opened += 1;
         let width = width_of(entries.iter().map(Some), cx);
-        let height = height_of(entries.len(), cx);
+        let height = height_of(entries.iter().map(Some), cx);
         let frame = anchor.frame(width, height);
         let rough = Bounds {
             origin: point(
@@ -212,26 +255,40 @@ impl Menus {
         }
     }
 
+    /// Whether a menu is open and not on its way out.
+    pub fn is_open(cx: &App) -> bool {
+        let open = cx.try_global::<Self>().and_then(|menus| menus.open);
+        open.is_some_and(|window| window.read(cx).is_ok_and(|view| !view.closing))
+    }
+
+    /// Whether the last menu closed less than `time` ago.
+    pub fn closed_within(time: Duration, cx: &App) -> bool {
+        let closed = cx.try_global::<Self>().and_then(|menus| menus.closed);
+        closed.is_some_and(|closed| closed.elapsed() < time)
+    }
+
     /// A number that grows each time a menu opens.
     pub fn opened(cx: &App) -> u64 {
         cx.try_global::<Self>().map_or(0, |menus| menus.opened)
     }
 }
 
-/// The logical height of the panel of a menu of `rows` entries in the
-/// spacing of the theme in use.
-fn height_of(rows: usize, cx: &App) -> f32 {
+/// The logical height of the panel of a menu that shows `lines`, an entry
+/// each or `None` for the way back, in the spacing of the theme in use.
+fn height_of<'a>(lines: impl IntoIterator<Item = Option<&'a MenuEntry>>, cx: &App) -> f32 {
     let theme = cx.global::<Theme>();
+    let row = theme.menu.row_height / px(1.);
+    let heights = { lines.into_iter() }.map(|entry| entry.map_or(row, |entry| entry.height(row)));
     let padding = theme.spacing.small / px(1.);
-    let gap = theme.spacing.tiny / px(1.);
-    extent(rows, padding, gap)
+    extent(heights, padding, theme.menu.gap / px(1.))
 }
 
-/// The logical height of the panel of a menu of `rows` entries, `gap`
+/// The logical height of the panel of a menu of lines of `heights`, `gap`
 /// apart and `padding` from its border.
-fn extent(rows: usize, padding: f32, gap: f32) -> f32 {
-    let rows = rows.min(ROWS_SHOWN) as f32;
-    rows * ROW_HEIGHT + (rows - 1.).max(0.) * gap + padding * 2.
+fn extent(heights: impl Iterator<Item = f32>, padding: f32, gap: f32) -> f32 {
+    let (count, height) = heights.fold((0, 0.), |(count, sum), height| (count + 1, sum + height));
+    let gaps = gap * (count as f32 - 1.).max(0.);
+    (height + gaps + padding * 2.).min(MOST_HEIGHT)
 }
 
 /// The glyph and the label of a line that shows `entry`, or of the way
@@ -268,11 +325,14 @@ fn width_of<'a>(lines: impl IntoIterator<Item = Option<&'a MenuEntry>>, cx: &App
         if let Deed::Name = entry.deed {
             return label(&text, STRONG);
         }
+        let keys = entry.keys.as_ref();
+        let keys = keys.map_or(px(0.), |keys| gap * 2. + label(keys, FontWeight::NORMAL));
         let ends = { entry.trailing() }
             .into_iter()
             .chain(entry.aside.as_ref().map(|(glyph, _)| *glyph));
         lead + gap
             + label(&text, FontWeight::NORMAL)
+            + keys
             + ends.fold(px(0.), |width, end| width + gap + glyph(end))
     };
     let widest = lines.into_iter().map(line).fold(px(0.), Pixels::max);
@@ -364,7 +424,8 @@ impl MenuView {
             .map_or(&[][..], |entries| entries.as_slice());
         let back = (self.levels.len() > 1).then_some(None);
         let width = width_of(back.into_iter().chain(shown.iter().map(Some)), cx);
-        let frame = self.anchor.frame(width, height_of(self.lines(), cx));
+        let height = height_of(back.into_iter().chain(shown.iter().map(Some)), cx);
+        let frame = self.anchor.frame(width, height);
         match NativeSurface::of(window) {
             // The window learns its new size only if it is given while
             // nothing of the user interface is being worked on.
@@ -382,6 +443,9 @@ impl MenuView {
 
     /// Starts closing; the window goes away once the motion has finished.
     fn close(&mut self, cx: &mut Context<Self>) {
+        if !self.closing {
+            cx.default_global::<Menus>().closed = Some(Instant::now());
+        }
         self.closing = true;
         self.visibility.animate_to(0.);
         cx.notify();
@@ -400,7 +464,7 @@ impl MenuView {
         let (glyph, label) = face(entry, Language::of(cx));
         let row = div()
             .id(("menu-entry", index))
-            .h(px(ROW_HEIGHT))
+            .h(theme.menu.row_height)
             .flex_none()
             .px(theme.spacing.medium)
             .flex()
@@ -418,8 +482,20 @@ impl MenuView {
                 .child(div().flex_1().min_w_0().child(one_line(label)))
                 .into_any_element();
         }
-        let state = self.rows[index].state(window);
-        let deed = entry.map(|entry| entry.deed.clone());
+        if let Some(MenuEntry {
+            deed: Deed::Line, ..
+        }) = entry
+        {
+            let line = div().w_full().h(px(1.)).bg(theme.colors.outline_variant);
+            return row.h(px(LINE_HEIGHT)).child(line).into_any_element();
+        }
+        let disabled = entry.is_some_and(|entry| entry.disabled);
+        let row = row.when(disabled, |row| row.opacity(DISABLED).cursor_default());
+        let state = match disabled {
+            true => InteractionState::default(),
+            false => self.rows[index].state(window),
+        };
+        let deed = { entry.map(|entry| entry.deed.clone()) }.filter(|_| !disabled);
         let trailing = entry.and_then(MenuEntry::trailing);
         let row = row.bg(state_layer(theme, theme.colors.surface_container, state));
         let row = match deed {
@@ -434,7 +510,8 @@ impl MenuView {
             Some(Deed::Open(entries)) => row.on_click(cx.listener(move |this, _, window, cx| {
                 this.go(Some(entries.clone()), window, cx);
             })),
-            Some(Deed::Name) => row,
+            Some(Deed::Name | Deed::Line) => row,
+            None if disabled => row,
             None => row.on_click(cx.listener(|this, _, window, cx| this.go(None, window, cx))),
         };
         let lead = match entry.and_then(|entry| entry.picture.clone()) {
@@ -470,6 +547,12 @@ impl MenuView {
         let row = row
             .child(lead)
             .child(div().flex_1().min_w_0().child(one_line(label)))
+            .children(entry.and_then(|entry| entry.keys.clone()).map(|keys| {
+                div()
+                    .flex_none()
+                    .text_color(theme.colors.on_surface_variant)
+                    .child(keys)
+            }))
             .children(trailing.map(|glyph| {
                 icon(theme, glyph)
                     .text_size(theme.typography.label_size)
@@ -484,7 +567,8 @@ impl MenuView {
 impl Render for MenuView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         release_hover(window);
-        let theme = *cx.global::<Theme>();
+        let outer = *cx.global::<Theme>();
+        let theme = outer.within_panel();
         let visibility = self.visibility.value(window);
         if self.closing && self.visibility.is_settled() {
             retire_floating(window, cx);
@@ -499,14 +583,14 @@ impl Render for MenuView {
             let index = at + usize::from(back);
             rows.push(self.line(index, Some(entry), &theme, window, cx));
         }
-        floating_panel(&theme, self.edge, visibility, |panel| {
+        floating_panel(&outer, self.edge, visibility, |panel| {
             panel.p(theme.spacing.small).child(
                 div()
                     .id("menu-entries")
                     .size_full()
                     .flex()
                     .flex_col()
-                    .gap(theme.spacing.tiny)
+                    .gap(theme.menu.gap)
                     .overflow_y_scroll()
                     .children(rows),
             )
@@ -520,9 +604,10 @@ mod tests {
 
     #[test]
     fn a_menu_is_as_tall_as_its_entries_and_what_is_between_them() {
-        assert_eq!(extent(1, 8., 4.), 52.);
-        assert_eq!(extent(3, 8., 4.), 132.);
-        assert_eq!(extent(40, 8., 4.), extent(ROWS_SHOWN, 8., 4.));
+        let extent = |rows: &[f32]| extent(rows.iter().copied(), 8., 4.);
+        assert_eq!(extent(&[36.]), 52.);
+        assert_eq!(extent(&[36., LINE_HEIGHT, 36.]), 105.);
+        assert_eq!(extent(&[36.; 40]), MOST_HEIGHT);
     }
 
     #[test]

@@ -13,9 +13,9 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, AnyView, App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, WeakEntity, Window, div, px,
+    AnyElement, AnyView, App, AppContext, AsyncApp, Context, Div, Entity, Global,
+    InteractiveElement, IntoElement, ParentElement, Render, SharedString, Stateful,
+    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div, px,
 };
 
 use crate::config::WidgetSpec;
@@ -23,8 +23,12 @@ use crate::i18n::Language;
 use crate::module::{Module, WidgetContext, WidgetRegistry};
 use crate::motion::{Interaction, InteractionState, Spring};
 use crate::platform::{DisplayKey, Launch};
+use crate::shell::Shell;
 use crate::theme::Theme;
-use crate::ui::{TileFace, icon, one_line, state_layer, tile, tile_more};
+use crate::ui::{
+    PILL_CIRCLE, PILL_REST, TileFace, TileShape, icon, one_line, state_layer, tile, tile_circle,
+    tile_more, tile_pill, tile_texts,
+};
 
 /// How many tiles stand in a row unless the layout says, and the most.
 const COLUMNS: usize = 2;
@@ -228,6 +232,9 @@ pub trait Face: Sized + 'static {
 pub struct TileView<F: Face> {
     id: &'static str,
     face: F,
+    shape: TileShape,
+    /// The popup the texts of a pill open.
+    opens: Option<String>,
     model: Entity<F::Model>,
     interaction: Interaction,
     /// 0 while what it stands for is off, 1 while on.
@@ -239,13 +246,15 @@ pub struct TileView<F: Face> {
 }
 
 impl<F: Face> TileView<F> {
-    fn new(id: &'static str, face: F, cx: &mut Context<Self>) -> Self {
+    fn new(id: &'static str, face: F, context: &WidgetContext, cx: &mut Context<Self>) -> Self {
         let model = face.model(cx);
         let follow = F::follow(&model, cx);
         let motion = cx.global::<Theme>().motion;
         Self {
             id,
             face,
+            shape: TileShape::named(context.text("look")),
+            opens: context.text("opens").map(str::to_owned),
             model,
             interaction: Interaction::new(&motion),
             lit: Spring::new(motion.effects, 0.),
@@ -266,10 +275,35 @@ impl<F: Face> Render for TileView<F> {
         }
         self.drawn = true;
         let state = self.interaction.state(window);
-        let shown = tile(&theme, self.id, &face, self.lit.value(window), state);
-        if !face.usable {
-            return shown.into_any_element();
+        let lit = self.lit.value(window);
+        let shown = match self.shape {
+            TileShape::Row => tile(&theme, self.id, &face, lit, state),
+            TileShape::Round => tile_circle(&theme, self.id, &face, 0., lit, state).size_full(),
+            TileShape::Pill => {
+                tile_circle(&theme, self.id, &face, PILL_REST, lit, state).size(PILL_CIRCLE)
+            }
+        };
+        let shown = match face.usable {
+            true => self.clicked(shown, cx),
+            false => shown.into_any_element(),
+        };
+        if self.shape != TileShape::Pill {
+            return shown;
         }
+        let texts = tile_texts(&theme, &face).id("tile-texts");
+        let texts = match self.opens.clone() {
+            Some(popup) => texts
+                .cursor_pointer()
+                .on_click(move |_, _, cx| Shell::toggle_popup(&popup, cx)),
+            None => texts,
+        };
+        tile_pill(&theme, shown, texts).into_any_element()
+    }
+}
+
+impl<F: Face> TileView<F> {
+    /// `shown`, a click on which does what the tile is for.
+    fn clicked(&self, shown: Stateful<Div>, cx: &mut Context<Self>) -> AnyElement {
         let shown = shown.on_click(cx.listener(|this, _, _, cx| {
             let model = this.model.clone();
             this.face.click(&model, cx);
@@ -287,7 +321,7 @@ pub fn register_tile<F: Face>(
 ) -> anyhow::Result<()> {
     widgets.register(id, move |context, cx| {
         let face = make(context);
-        cx.new(|cx| TileView::new(id, face, cx)).into()
+        cx.new(|cx| TileView::new(id, face, context, cx)).into()
     })
 }
 
@@ -446,7 +480,7 @@ fn detail_of(spec: &WidgetSpec) -> Option<WidgetSpec> {
 }
 
 /// The widgets the option `tiles` lists, each its name or a table.
-fn tile_specs(context: &WidgetContext) -> Vec<WidgetSpec> {
+pub fn tile_specs(context: &WidgetContext) -> Vec<WidgetSpec> {
     let Some(listed) = context.options.get("tiles") else {
         return Vec::new();
     };

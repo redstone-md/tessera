@@ -3,7 +3,10 @@
 
 //! Building blocks shared by shell surfaces.
 
+mod button;
+mod chip;
 mod choice;
+mod dots;
 pub mod focus;
 mod list;
 pub mod qr;
@@ -28,15 +31,21 @@ use crate::motion::{InteractionState, mix};
 use crate::platform::{NativeSurface, Place};
 use crate::theme::Theme;
 
+pub use button::round_button;
+pub use chip::chip;
 pub use choice::moved;
 pub use choice::{Chooser, Pick, choice_button, choice_colors, choice_row, choice_row_of};
+pub use dots::dot_text;
 pub use focus::KeyboardStop;
 pub use list::{
     ROW_HEIGHT, RowMark, STRONG, list_min_height, list_row, list_title, panel_title, switch,
 };
 pub use segment::{segment, segmented_width};
 pub use slider::Slider;
-pub use tile::{TileFace, tile, tile_more};
+pub use tile::{
+    PILL_CIRCLE, PILL_REST, TileFace, TileShape, tile, tile_circle, tile_more, tile_pill,
+    tile_texts,
+};
 pub use tooltip::{tooltip, tooltip_under};
 
 /// Ends the hover of what the pointer was on when it left `window`. GPUI
@@ -73,7 +82,10 @@ pub fn outline_ring(theme: &Theme, radius: Pixels) -> Div {
         .size_full()
         .rounded(radius)
         .border_1()
-        .border_color(theme.colors.outline_variant.opacity(OUTLINE_STRENGTH))
+        .border_color(match theme.is_glass() {
+            true => crate::glass::rim(),
+            false => theme.colors.outline_variant.opacity(OUTLINE_STRENGTH),
+        })
 }
 
 /// A floating, fully rounded container that holds a group of bar content.

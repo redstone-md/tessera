@@ -7,10 +7,14 @@ mod airplane;
 mod bluetooth;
 mod brightness;
 mod calendar;
+pub mod call;
 mod clipboard;
-mod clock;
+pub mod clock;
 mod command;
 mod connections;
+mod control;
+mod day;
+mod decor;
 pub mod devices;
 mod display_mode;
 mod display_settings;
@@ -22,7 +26,8 @@ mod label;
 mod launcher;
 mod look;
 mod marketplace;
-mod media;
+pub mod media;
+mod menu_bar;
 mod network;
 pub mod night;
 mod notifications;
@@ -31,7 +36,7 @@ mod plan;
 mod power_dialog;
 mod power_mode;
 mod power_settings;
-mod privacy;
+pub mod privacy;
 mod problems;
 mod quick;
 mod run;
@@ -45,6 +50,7 @@ mod start;
 mod startup;
 pub mod system;
 mod tiling;
+pub mod timer;
 mod trash;
 mod tray;
 mod update;
@@ -74,7 +80,11 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(calendar::CalendarModule),
         Box::new(clipboard::ClipboardModule::of(&config.clipboard)),
         Box::new(command::CommandModule),
+        Box::new(menu_bar::MenuBarModule),
         Box::new(connections::ConnectionsModule),
+        Box::new(control::ControlModule),
+        Box::new(day::DayModule),
+        Box::new(decor::DecorModule),
         Box::new(display_mode::DisplayModeModule),
         Box::new(display_settings::DisplaySettingsModule),
         Box::new(devices::DevicesModule),
@@ -102,6 +112,9 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(brightness::BrightnessModule),
         Box::new(system::SystemModule),
         Box::new(tiling::TilingModule),
+        Box::new(timer::TimerModule),
+        Box::new(call::CallModule),
+        Box::new(crate::notch::NotchModule),
         Box::new(look::LookModule),
         Box::new(hdr::HdrModule),
         Box::new(plan::PlanModule),

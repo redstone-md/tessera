@@ -158,6 +158,9 @@ pub struct PreviewPane {
     open: bool,
     /// The file being written, which is not shown until it is written.
     held: Option<PathBuf>,
+    /// Whether the handlers of programs draw here, which takes a window of
+    /// their own.
+    handlers: bool,
     _moves: Option<Subscription>,
 }
 
@@ -173,8 +176,24 @@ impl PreviewPane {
             bounds: Rc::new(Cell::new(None)),
             open,
             held: None,
+            handlers: true,
             _moves: Some(moves),
         }
+    }
+
+    /// The pane with only what Tessera draws itself.
+    pub fn without_handlers(mut self) -> Self {
+        self.handlers = false;
+        self
+    }
+
+    /// Whether the file shown is drawn, rather than said to be read or not
+    /// to have a preview.
+    pub fn draws(&self) -> bool {
+        matches!(
+            self.shown,
+            Shown::Picture(_) | Shown::Text { .. } | Shown::Handler(HandlerState::Drawn)
+        )
     }
 
     pub fn is_open(&self) -> bool {
@@ -231,12 +250,22 @@ impl PreviewPane {
 
     /// Shows `entry`, the one the cursor is on, where it is not shown yet.
     pub fn show(&mut self, entry: Option<&Entry>, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.open {
-            return;
-        }
         let file = entry
             .filter(|entry| !entry.folder)
             .map(|entry| (entry.path.clone(), entry.modified));
+        self.show_file(file, window, cx);
+    }
+
+    /// Shows `file`, a path with when it was changed.
+    pub fn show_file(
+        &mut self,
+        file: Option<(PathBuf, Option<SystemTime>)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.open {
+            return;
+        }
         if file == self.file {
             return;
         }
@@ -268,7 +297,7 @@ impl PreviewPane {
                 this.reading = None;
                 match read {
                     Read::Shown(shown) => this.shown = shown,
-                    Read::Handler if config.preview_handlers => {
+                    Read::Handler if this.handlers && config.preview_handlers => {
                         this.draw_with_handler(path, config, window, cx)
                     }
                     Read::Handler => {

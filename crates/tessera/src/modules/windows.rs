@@ -15,8 +15,11 @@
 mod arrange;
 mod entries;
 mod keys;
+pub mod magnify;
 mod marks;
 mod options;
+mod start_tile;
+mod tail;
 
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -26,18 +29,24 @@ use std::time::{Duration, Instant};
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, Bounds, Context, DragMoveEvent, Entity,
-    FocusHandle, Global, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement,
-    Pixels, Render, ScrollDelta, ScrollWheelEvent, SharedString, StatefulInteractiveElement,
-    Styled, Subscription, WeakEntity, Window, canvas, div, img, px, size,
+    FocusHandle, Global, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
+    MouseMoveEvent, ParentElement, Pixels, Render, ScrollDelta, ScrollWheelEvent, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, canvas, div, img,
+    prelude::FluentBuilder, px, size,
 };
 
 use self::arrange::{DRAGGED_OPACITY, DockDrag, Dragged, Ghost};
-use self::entries::{StartAnother, is_files};
+use self::entries::StartAnother;
+pub use self::entries::is_files;
+use self::magnify::{Ground, Magnifier};
 use self::marks::Edge;
 use self::options::{Candidate, DockOptions, Grouping, Layout, Middle, Reveal, Side, SortKey};
+use self::start_tile::apps_tile;
+use self::tail::TailItem;
 use crate::actions::Actions;
 use crate::badges::{Badges, Owner};
 use crate::config::edit::ConfigFile;
+use crate::glass::on_glass;
 use crate::icons::{AppIcons, Icon, icon_of_pixels, is_link};
 use crate::menu::Menus;
 use crate::module::{Module, WidgetRegistry};
@@ -51,9 +60,9 @@ use crate::popup::{PopupAnchor, Popups};
 use crate::preview::{PreviewOwner, Previews};
 use crate::rules::Rules;
 use crate::shell::Shell;
-use crate::surface::EdgeSurface;
+use crate::surface::{EdgeSurface, edge_of, headroom_of};
 use crate::theme::Theme;
-use crate::ui::{Pick, icon, logo, one_line, state_layer};
+use crate::ui::{Pick, icon, logo, one_line, outline_ring, state_layer};
 use crate::workspaces::Workspaces;
 
 /// How often it is checked whether something happened to a window.
@@ -107,6 +116,10 @@ const LABELLED_WIDTH: f32 = 4.;
 /// the titles of their windows.
 const LABELLED_COLUMN: f32 = 2.5;
 
+/// How far above the edge of the display a dock that magnifies stands, in
+/// logical pixels.
+const LOW: Pixels = px(5.);
+
 /// How far the wheel turns, in pixels, before it brings the next window.
 const WHEEL_STEP: f32 = 40.;
 
@@ -127,8 +140,16 @@ impl Module for WindowsModule {
                 let glyph = glyph.map(|glyph| SharedString::from(glyph.to_owned()));
                 (popup.to_owned(), glyph)
             });
-            cx.new(|cx| WindowList::new(display, options, pins, start, cx))
-                .into()
+            let tail = TailItem::of(
+                &context.texts("folders").unwrap_or_default(),
+                cx.global::<Theme>(),
+            );
+            cx.new(|cx| {
+                let mut list = WindowList::new(display, options, pins, start, cx);
+                list.take_tail(tail, cx);
+                list
+            })
+            .into()
         })
     }
 
@@ -367,6 +388,8 @@ struct DockItem {
     minimizes_to: Option<(ScreenRect, Vec<AppWindowId>)>,
     /// How far the wheel turned that has not brought a window yet.
     wheel: f32,
+    /// Since when its application starts, while it has no window yet.
+    starting: Option<Instant>,
 }
 
 impl DockItem {
@@ -621,6 +644,12 @@ struct Look {
     wheel: bool,
     /// Whether the buttons can be dragged to another place.
     arranges: bool,
+    /// Whether the buttons grow near the pointer, and how large the one
+    /// that is drawn is.
+    magnifies: bool,
+    scale: f32,
+    /// Whether the buttons stand on glass without a ground of their own.
+    plain: bool,
     /// How far the segments of progress and the pulses of attention are.
     travel: f32,
     pulse: f32,
@@ -663,6 +692,11 @@ struct WindowList {
     revealing: bool,
     /// The button that is dragged.
     dragged: Option<Dragged>,
+    magnifier: Magnifier,
+    /// Where the dock was drawn last, while it magnifies.
+    ground: Rc<Cell<Option<Ground>>>,
+    /// What stands past the line at the end.
+    tail: Vec<TailItem>,
 }
 
 impl WindowList {
@@ -755,12 +789,42 @@ impl WindowList {
             born: Instant::now(),
             revealing: false,
             dragged: None,
+            magnifier: Magnifier::new(options.magnify, motion.spatial_fast),
+            ground: Rc::default(),
+            tail: Vec::new(),
         };
         for (index, pin) in pins.into_iter().enumerate() {
             list.add(Some(pin), Some(index), None, Vec::new(), cx);
         }
         list.refresh(cx);
+        if list.options.magnify > 1. {
+            Self::guard_pointer(cx);
+        }
         list
+    }
+
+    /// Lets the pointer through the window of the dock wherever the dock is
+    /// not.
+    fn guard_pointer(cx: &mut Context<Self>) {
+        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            loop {
+                cx.background_executor().timer(magnify::LOOK).await;
+                let guarded = this.update(cx, |this, cx| {
+                    let Some(ground) = this.ground.get() else {
+                        return;
+                    };
+                    let size = cx.global::<Theme>().dock.item_size;
+                    let here = ground.guard(this.magnifier.is_swollen(), size);
+                    if !here && this.magnifier.follow(None) {
+                        cx.notify();
+                    }
+                });
+                if guarded.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     /// Takes in what the shell hook tells: a window that flashes asks for
@@ -842,11 +906,17 @@ impl WindowList {
     /// Does what a click on the button `key` does: starts a pinned
     /// application without a window, and goes through the windows of the
     /// others.
-    fn press(&self, key: usize, cx: &mut App) {
-        let Some(item) = self.item(key) else {
+    fn press(&mut self, key: usize, cx: &mut App) {
+        let bounces = self.options.bounce;
+        let shown = |item: &&mut DockItem| item.key == key && !item.leaving;
+        let Some(item) = self.items.iter_mut().find(shown) else {
             return;
         };
         let ids = item.ids();
+        if ids.is_empty() && bounces {
+            item.starting = Some(Instant::now());
+        }
+        let item = &*item;
         match &item.pin {
             _ if ids.is_empty() => StartAnother::of(item).start(cx),
             _ => switch_to(&ids, cx),
@@ -938,6 +1008,7 @@ impl WindowList {
             progress: Spring::new(motion.spatial, 0.),
             minimizes_to: None,
             wheel: 0.,
+            starting: None,
         });
         self.next_key += 1;
     }
@@ -953,7 +1024,12 @@ impl WindowList {
     /// edge of the dock's surface, centered on the button along it.
     fn anchor_at(&self, bounds: Bounds<Pixels>, window: &Window, cx: &App) -> Option<PopupAnchor> {
         match PopupAnchor::at_point(window, bounds.center(), cx) {
-            Ok(anchor) => Some(anchor),
+            Ok(mut anchor) => {
+                // Over the buttons that have grown out of the dock.
+                let grown = self.magnifier.grown(cx.global::<Theme>().dock.item_size);
+                anchor.surface.top -= (grown / px(1.) * anchor.scale).round() as i32;
+                Some(anchor)
+            }
             Err(error) => {
                 report!("a preview or a menu of the dock has nowhere to open: {error:#}");
                 None
@@ -1246,6 +1322,9 @@ impl WindowList {
         let is_foreground = !item.leaving && foreground.is_some_and(|id| item.holds(id));
         item.active.animate_to(if is_foreground { 1. } else { 0. });
         item.running.animate_to(if runs { 1. } else { 0. });
+        if runs {
+            item.starting = None;
+        }
         let more = item.windows.len().saturating_sub(1);
         let more = u8::try_from(more).unwrap_or(u8::MAX).min(MORE_DOTS);
         item.more.animate_to(f32::from(more));
@@ -1387,15 +1466,28 @@ impl WindowList {
         // program of the window in front, as `New window` of the menu does.
         let another = StartAnother::of(item);
 
+        // A button that is magnified shows the pointer by that.
+        let scale = look.scale;
+        let growth = if look.magnifies { 0. } else { HOVER_GROWTH };
         let icon_size =
-            theme.dock.icon_size * (1. + HOVER_GROWTH * state.hover - PRESS_SHRINK * state.press);
+            theme.dock.icon_size * scale * (1. + growth * state.hover - PRESS_SHRINK * state.press);
+        let leapt = item.starting.and_then(magnify::leap);
+        if item.starting.is_some() {
+            window.request_animation_frame();
+        }
+        if leapt.is_none() {
+            item.starting = None;
+        }
+        // On glass the dot alone tells which window is in front.
+        let active = if look.plain { 0. } else { active };
         let background = mix(
             theme.colors.surface_container,
             theme.colors.secondary_container,
             active,
         );
         let background = marks::attention_background(&theme, background, attention, look.pulse);
-        let width = look.labelled.unwrap_or(theme.dock.item_size);
+        let size_now = theme.dock.item_size * scale;
+        let width = look.labelled.unwrap_or(size_now);
         let length = match look.layout {
             Layout::Row => width,
             Layout::Column { .. } => theme.dock.item_size,
@@ -1408,13 +1500,17 @@ impl WindowList {
         let button = div()
             .id(("dock-item", key))
             .relative()
+            .bottom(theme.dock.item_size * leapt.unwrap_or(0.))
             .w(width)
-            .h(theme.dock.item_size)
+            .h(size_now)
             .flex_none()
             .flex()
             .items_center()
             .rounded(theme.shape.medium)
-            .bg(state_layer(&theme, background, state))
+            .bg(match look.plain {
+                true => background,
+                false => state_layer(&theme, background, state),
+            })
             .focus_ring(focused, theme)
             .on_mouse_down(
                 MouseButton::Right,
@@ -1540,12 +1636,11 @@ impl WindowList {
             .flex()
             .items_center()
             .justify_center()
-            .overflow_hidden()
+            // A leap goes out of the slot.
+            .when(leapt.is_none(), |slot| slot.overflow_hidden())
             .opacity(presence.clamp(0., 1.) * if dragged { DRAGGED_OPACITY } else { 1. });
         match look.layout {
-            Layout::Row => slot_div
-                .w(slot * presence.clamp(0., 1.))
-                .h(theme.dock.item_size),
+            Layout::Row => slot_div.w(slot * presence.clamp(0., 1.)).h(size_now),
             Layout::Column { .. } => slot_div.h(slot * presence.clamp(0., 1.)).w(width),
         }
         .child(button)
@@ -1567,13 +1662,18 @@ impl WindowList {
         let layout = self.layout;
         let start = self.start.as_mut()?;
         let state = start.interaction.state(window);
+        let grown = self
+            .magnifier
+            .scale(start.bounds.get(), theme.dock.item_size, window);
+        let growth = if look.magnifies { 0. } else { HOVER_GROWTH };
         let size =
-            theme.dock.icon_size * (1. + HOVER_GROWTH * state.hover - PRESS_SHRINK * state.press);
+            theme.dock.icon_size * grown * (1. + growth * state.hover - PRESS_SHRINK * state.press);
         let (popup, bounds) = (start.popup.clone(), start.bounds.clone());
         let shown = match &start.glyph {
             Some(glyph) => icon(&theme, glyph.clone())
                 .text_size(size * START_GLYPH)
                 .text_color(theme.colors.primary),
+            None if look.plain => apps_tile(size),
             None => logo(size * START_LOGO, theme.colors.primary),
         };
         let (name, seen) = (popup.clone(), bounds.clone());
@@ -1585,13 +1685,15 @@ impl WindowList {
         let button = div()
             .id("dock-start")
             .relative()
-            .size(theme.dock.item_size)
+            .size(theme.dock.item_size * grown)
             .flex_none()
             .flex()
             .items_center()
             .justify_center()
             .rounded(theme.shape.medium)
-            .bg(state_layer(&theme, theme.colors.surface_container, state))
+            .when(!look.plain, |button| {
+                button.bg(state_layer(&theme, theme.colors.surface_container, state))
+            })
             .on_click(cx.listener(move |this, _, window, cx| {
                 Previews::close(cx);
                 Menus::close(cx);
@@ -1719,10 +1821,13 @@ impl FocusRing for gpui::Stateful<gpui::Div> {
 
 impl Render for WindowList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = *cx.global::<Theme>();
+        let outer = *cx.global::<Theme>();
+        let theme = outer.within_panel();
         self.end_lost_drag(cx);
         self.surface = Some(window.window_handle());
         self.layout = Self::layout_of(window, cx);
+        let low = edge_of(window, cx) == Some(ScreenEdge::Bottom);
+        self.magnifier.stand(low);
         let since = self.born.elapsed();
         let moving = self.items.iter().any(|item| {
             !item.leaving
@@ -1752,6 +1857,9 @@ impl Render for WindowList {
             middle: self.options.middle,
             wheel: self.options.wheel,
             arranges: self.can_arrange(),
+            magnifies: self.magnifier.is_on(),
+            scale: 1.,
+            plain: outer.is_glass(),
             travel: marks::phase(since, marks::TRAVEL),
             pulse: marks::pulse(marks::phase(since, marks::PULSE)),
         };
@@ -1762,7 +1870,7 @@ impl Render for WindowList {
         }
         let keyboard = self.keyboard;
         let dragged = self.dragged.as_ref().map(|dragged| dragged.key);
-        let items = &mut self.items;
+        let (items, magnifier) = (&mut self.items, &mut self.magnifier);
         let elements: Vec<AnyElement> = items
             .iter_mut()
             .map(|item| {
@@ -1777,6 +1885,8 @@ impl Render for WindowList {
                 };
                 let focused = keyboard == Some(item.key);
                 let dragged = dragged == Some(item.key);
+                let scale = magnifier.scale(item.bounds.get(), theme.dock.item_size, window);
+                let look = Look { scale, ..look };
                 Self::render_item(item, icon, look, focused, dragged, window, cx)
             })
             .collect();
@@ -1792,8 +1902,11 @@ impl Render for WindowList {
             !gone
         });
 
-        let start = self.render_start(!elements.is_empty(), look, window, cx);
-        if elements.is_empty() && start.is_none() {
+        // On glass it stands among the applications, after the first.
+        let others = !elements.is_empty() && !look.plain;
+        let start = self.render_start(others, look, window, cx);
+        let tail = self.render_tail(&theme, window, cx);
+        if elements.is_empty() && start.is_none() && tail.is_empty() {
             return div().id("dock");
         }
         let padding = theme.spacing.small - theme.spacing.tiny / 2.;
@@ -1813,8 +1926,49 @@ impl Render for WindowList {
             )
             .flex()
             .items_center()
-            .rounded(theme.shape.large)
-            .bg(theme.colors.surface_container);
+            .relative()
+            .rounded(theme.shape.large);
+        let list = on_glass(list, &outer, theme.shape.large);
+        let list = match outer.is_glass() {
+            true => list.child(outline_ring(&outer, theme.shape.large)),
+            false => list,
+        };
+        let ground = self.ground.clone();
+        let list = list.when(low, |list| {
+            let place = canvas(
+                move |panel, window, cx| {
+                    ground.set(Ground::of(panel, window, cx));
+                    if let Some(ground) = ground.get() {
+                        ground.tell(window, cx);
+                    }
+                },
+                |_, (), _, _| {},
+            );
+            list.child(place.absolute().top_0().left_0().size_full())
+        });
+        let list = match look.magnifies {
+            // The buttons grow up from their place, out of the dock. On
+            // glass it stands low in its strip, as the one of macOS.
+            true => list
+                .items_end()
+                .pb((theme.dock.container_height - theme.dock.item_size) / 2.)
+                .when(outer.is_glass(), |list| {
+                    let strip = window.viewport_size().height - headroom_of(window, cx);
+                    list.top(((strip - theme.dock.container_height) / 2. - LOW).max(px(0.)))
+                })
+                .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+                    let pointer = this.dragged.is_none().then_some(event.position.x);
+                    if this.magnifier.follow(pointer) {
+                        cx.notify();
+                    }
+                }))
+                .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                    if !hovered && this.magnifier.follow(None) {
+                        cx.notify();
+                    }
+                })),
+            false => list,
+        };
         let list = match self.layout {
             Layout::Row => list.h(theme.dock.container_height).px(padding),
             Layout::Column { .. } => list
@@ -1822,7 +1976,12 @@ impl Render for WindowList {
                 .flex_col()
                 .py(padding),
         };
-        list.children(start).children(elements)
+        let mut elements = elements;
+        if let Some(start) = start {
+            let place = if look.plain { elements.len().min(1) } else { 0 };
+            elements.insert(place, start);
+        }
+        list.children(elements).children(tail)
     }
 }
 

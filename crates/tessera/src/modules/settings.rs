@@ -11,6 +11,8 @@ mod bars;
 mod choose;
 mod controls;
 mod desk_picture;
+mod desk_widgets;
+mod extras;
 mod file_manager;
 mod gallery;
 mod handlers;
@@ -46,6 +48,7 @@ use crate::keys::Shortcuts;
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::marketplace::{Changed, Marketplace};
 use crate::motion::{Interaction, Spring, mix};
+use crate::notch::NotchTab;
 use crate::options::{Label, OptionDecl};
 use crate::panel::Arranging;
 use crate::platform::{AppWindow, FILES_NAME, ScreenEdge, Shortcut, program_name};
@@ -57,6 +60,7 @@ use crate::ui::focus::{self, KeyboardStop, Stops};
 use crate::ui::{Pick, choice_row, icon, segment, state_layer, switch, text_width};
 use choose::Offer;
 use controls::{DeclaredState, Deed, Owner, RowKey};
+use extras::setting_at;
 use gallery::Offered;
 use handlers::{Handled, Handlers};
 use key_list::{Keys, Recording, deed_of};
@@ -204,6 +208,8 @@ enum Target {
     Key(&'static str),
     /// A key of a table.
     Table(&'static str, &'static str),
+    /// Whether the panel of the notch has a tab.
+    Tab(NotchTab),
 }
 
 /// What a setting can be set to.
@@ -213,7 +219,10 @@ enum Answer {
     Unset,
     Text(&'static str),
     Number(i64),
+    /// A number that is not whole.
+    Share(f64),
     Flag(bool),
+    List(&'static [&'static str]),
 }
 
 impl Answer {
@@ -224,6 +233,15 @@ impl Answer {
             (Self::Text(text), Some(value)) => value.as_str() == Some(text),
             (Self::Number(number), Some(value)) => value.as_integer() == Some(number),
             (Self::Flag(flag), Some(value)) => value.as_bool() == Some(flag),
+            (Self::Share(share), Some(value)) => {
+                let whole = value.as_integer().map(|whole| whole as f64);
+                let held = value.as_float().or(whole);
+                held.is_some_and(|held| (held - share).abs() < 0.01)
+            }
+            (Self::List(names), Some(value)) => value.as_array().is_some_and(|held| {
+                let held = held.iter().map(toml::Value::as_str);
+                held.eq(names.iter().map(|name| Some(*name)))
+            }),
             _ => false,
         }
     }
@@ -233,7 +251,9 @@ impl Answer {
             Self::Unset => None,
             Self::Text(text) => Some(text.into()),
             Self::Number(number) => Some(number.into()),
+            Self::Share(share) => Some(share.into()),
             Self::Flag(flag) => Some(flag.into()),
+            Self::List(names) => Some(names.iter().copied().collect()),
         }
     }
 }
@@ -361,7 +381,7 @@ pub struct WidgetAnswer {
 /// The choices the settings offer for the widget `name`, with what
 /// `config` holds marked as chosen, said in `language`.
 pub fn widget_choices(name: &str, config: &Config, language: Language) -> Vec<WidgetChoice> {
-    { SETTINGS.iter() }
+    { extras::every() }
         .filter(|setting| setting.shown.now(config))
         .filter_map(|setting| {
             let Target::Widget(widget, key) = setting.target else {
@@ -875,6 +895,8 @@ enum Control {
     Start(usize),
     /// Counts the sets of cards it comes with.
     Desk(usize),
+    /// Lays the widget on the desktop, or takes it off.
+    DeskWidget(usize),
     /// Counts the whole desktops it comes with.
     Scene(usize),
     /// Starts arranging the widgets on the bars themselves.
@@ -1114,40 +1136,56 @@ const WIDGET_LABELS: &[(&str, &str)] = &[
     ("appearance", "Appearance"),
     ("battery", "Battery"),
     ("bluetooth-button", "Bluetooth"),
+    ("book", "Book"),
     ("brightness", "Brightness"),
     ("calendar", "Calendar"),
     ("clock", "Clock"),
     ("command", "Command"),
+    ("control-center", "Control Center"),
+    ("countdown", "Countdown"),
     ("cpu", "Processor"),
     ("desktop", "Show desktop"),
     ("devices", "Devices"),
+    ("dot-clock", "Clock of dots"),
     ("files", "File manager"),
     ("focused", "Window title"),
     ("gpu", "Graphics"),
     ("greeting", "Greeting"),
+    ("habits", "Habits"),
     ("hdr", "HDR"),
     ("keyboard", "Keyboard layout"),
     ("label", "Label"),
     ("large-clock", "Large clock"),
+    ("line-of-the-day", "Line of the day"),
     ("media", "Now playing"),
     ("memory", "Memory"),
+    ("menu-bar", "Menu bar"),
+    ("mood-board", "Mood board"),
+    ("moon", "Moon"),
     ("network", "Network"),
     ("network-speed", "Network speed"),
+    ("notes", "Notes"),
     ("notifications", "Notifications"),
+    ("now-playing", "Now playing"),
+    ("photos", "Photos"),
     ("plan", "Power plan"),
+    ("planner", "Planner"),
     ("privacy", "Privacy"),
     ("problems", "Problems"),
     ("quit", "Quit"),
     ("rings", "Meters as rings"),
     ("settings", "Settings"),
     ("startup", "Startup apps"),
+    ("tasks", "Tasks"),
     ("tiling", "Tiling"),
+    ("timer", "Timer"),
     ("trash", "Recycle Bin"),
     ("tray", "Tray"),
     ("update", "Updates"),
     ("user", "Account"),
     ("volume", "Volume"),
     ("wallpaper", "Wallpaper"),
+    ("water", "Water"),
     ("windows", "Windows"),
     ("winx", "Win+X menu"),
     ("workspaces", "Workspaces"),
@@ -1522,20 +1560,46 @@ impl Settings {
     }
 
     /// What the file holds at `target`.
-    fn current(&self, target: Target) -> Option<&toml::Value> {
-        match target {
+    fn current(&self, target: Target) -> Option<toml::Value> {
+        let held = match target {
             Target::Widget(widget, key) => self.config.as_ref()?.option(widget, key),
             Target::Key(key) => self.table.as_ref()?.get(key),
             Target::Table(table, key) => self.table.as_ref()?.get(table)?.get(key),
+            Target::Tab(tab) => {
+                let tabs = &self.config.as_ref()?.notch.tabs;
+                return Some(tabs.contains(&tab).into());
+            }
+        };
+        held.cloned()
+    }
+
+    /// The tabs of the notch with `tab` among them or not, as the file
+    /// writes them; `None` for all of them, which need no key.
+    fn tabs_with(&self, tab: NotchTab, kept: bool) -> Option<toml_edit::Value> {
+        let held = self.config.as_ref().map(|config| &config.notch.tabs);
+        let mut tabs = held.cloned().unwrap_or_default();
+        match kept {
+            true if !tabs.contains(&tab) => {
+                tabs.push(tab);
+                // In the order they come in, where the user chose no other.
+                tabs.sort_by_key(|tab| NotchTab::ALL.iter().position(|other| other == tab));
+            }
+            true => {}
+            false => tabs.retain(|other| *other != tab),
         }
+        (tabs != NotchTab::ALL).then(|| tabs.into_iter().map(NotchTab::name).collect())
     }
 
     /// Writes `answer` at `target`.
     fn put(&mut self, target: Target, answer: Answer, cx: &mut Context<Self>) {
-        let value = answer.value();
+        let value = match target {
+            Target::Tab(tab) => self.tabs_with(tab, answer == Answer::Flag(true)),
+            _ => answer.value(),
+        };
         self.change(cx, |file| match target {
             Target::Widget(widget, key) => file.set_option(widget, key, value),
             Target::Table(table, key) => file.set_in(table, key, value),
+            Target::Tab(_) => file.set_in("notch", "tabs", value),
             Target::Key(key) => {
                 file.set_key(key, value);
                 true
@@ -1648,6 +1712,7 @@ impl Settings {
                 }
             }
             Control::Scene(index) => self.show_scene(index, cx),
+            Control::DeskWidget(index) => self.lay_or_lift(index, cx),
             Control::Arrange => {
                 Arranging::set(true, cx);
                 // The settings give way to the bars; this window cannot
@@ -1663,7 +1728,7 @@ impl Settings {
                 self.put(Target::Key("language"), answer, cx);
             }
             Control::Set(index, choice) => {
-                let Some(setting) = SETTINGS.get(index) else {
+                let Some(setting) = setting_at(index) else {
                     return;
                 };
                 let offered = setting.kind.offered(Language::of(cx));
@@ -1673,21 +1738,21 @@ impl Settings {
             }
             Control::Menu(_) => self.unfold(control, cx),
             Control::Step(index, up) => {
-                let Some(setting) = SETTINGS.get(index) else {
+                let Some(setting) = setting_at(index) else {
                     return;
                 };
                 let current = self.current(setting.target);
-                let current = current.and_then(toml::Value::as_integer);
+                let current = current.as_ref().and_then(toml::Value::as_integer);
                 if let Some(answer) = setting.kind.stepped(current, up) {
                     self.put(setting.target, answer, cx);
                 }
             }
             Control::Toggle(index) => {
-                let Some(setting) = SETTINGS.get(index) else {
+                let Some(setting) = setting_at(index) else {
                     return;
                 };
                 if let Kind::Switch { on, off } = setting.kind {
-                    let is_on = Kind::is_on(on, off, self.current(setting.target));
+                    let is_on = Kind::is_on(on, off, self.current(setting.target).as_ref());
                     self.put(setting.target, if is_on { off } else { on }, cx);
                 }
             }
@@ -2410,8 +2475,10 @@ impl Settings {
     fn chooser(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
-        let setting = &SETTINGS[index];
-        let current = self.current(setting.target).cloned();
+        let Some(setting) = setting_at(index) else {
+            return div().into_any_element();
+        };
+        let current = self.current(setting.target);
         // Each answer of a choice, as the setting at `index` takes it.
         let offers = { setting.kind.offered(language).into_iter().enumerate() }
             .map(|(choice, (text, answer))| Offer {
@@ -2513,7 +2580,7 @@ impl Settings {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
         let mut cards: Vec<(&'static str, Vec<AnyElement>)> = Vec::new();
-        for (index, setting) in SETTINGS.iter().enumerate() {
+        for (index, setting) in extras::every().enumerate() {
             let missing = match setting.target {
                 Target::Widget(widget, _) => config.widget(widget).is_none(),
                 _ => false,
@@ -2687,6 +2754,8 @@ impl Settings {
             Section::Desktop => {
                 cards.push(self.scenes(config, window, cx));
                 cards.push(self.desks(config, window, cx));
+                cards.push(self.desk_widgets(config, window, cx));
+                cards.extend(self.setting_cards(section, config, window, cx));
                 cards.push(self.desk(window, cx));
                 for (index, card) in config.cards.iter().enumerate() {
                     cards.push(self.desk_card(index, card, window, cx));
@@ -2707,7 +2776,11 @@ impl Settings {
             }
             Section::Widgets | Section::Tray | Section::Windows => {}
         }
-        cards.extend(self.setting_cards(section, config, window, cx));
+        // On the desktop they come before the cards, of which there may be
+        // many.
+        if section != Section::Desktop {
+            cards.extend(self.setting_cards(section, config, window, cx));
+        }
         if section == Section::General {
             cards.push(self.icon_packs_card(config, window, cx));
             cards.push(self.links_card(window, cx));
@@ -2954,13 +3027,11 @@ mod tests {
 
     #[test]
     fn every_setting_stands_on_one_card() {
-        for (index, setting) in SETTINGS.iter().enumerate() {
+        for (index, setting) in extras::every().enumerate() {
             let card = (setting.section, setting.card);
-            let before = &SETTINGS[..index];
-            let last = before.last().map(|last| (last.section, last.card));
-            let earlier = before
-                .iter()
-                .any(|other| (other.section, other.card) == card);
+            let mut before = extras::every().take(index);
+            let last = before.clone().last().map(|last| (last.section, last.card));
+            let earlier = before.any(|other| (other.section, other.card) == card);
             assert!(
                 !earlier || last == Some(card),
                 "`{}` is split",
@@ -2972,7 +3043,7 @@ mod tests {
     #[test]
     fn a_setting_is_shown_while_what_it_depends_on_is_on() {
         let shown = |title: &str, text: &str| {
-            let setting = SETTINGS.iter().find(|setting| setting.title == title);
+            let setting = extras::every().find(|setting| setting.title == title);
             let config: Config = toml::from_str(text).unwrap();
             setting.unwrap().shown.now(&config)
         };

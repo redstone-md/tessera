@@ -1,0 +1,60 @@
+# What is playing, the tasks and the small things of a day.
+[[card]]
+corner = "top-left"
+y = 64
+width = 360
+height = 190
+content = [{ widget = "now-playing", lyrics = true }]
+
+[[card]]
+corner = "top-left"
+y = 278
+width = 360
+height = 230
+content = [{ widget = "tasks", write = true }]
+
+[[card]]
+corner = "top-left"
+x = 408
+y = 64
+width = 252
+height = 120
+content = ["moon"]
+
+[[card]]
+corner = "top-left"
+x = 408
+y = 208
+width = 252
+height = 136
+content = ["water"]
+
+[[card]]
+corner = "top-left"
+x = 408
+y = 368
+width = 252
+height = 140
+content = ["countdown"]
+
+[[card]]
+corner = "top-right"
+y = 64
+width = 340
+height = 150
+panel = false
+content = [{ widget = "dot-clock", on_wallpaper = true }]
+
+[[card]]
+corner = "top-right"
+y = 238
+width = 340
+height = 106
+content = ["line-of-the-day"]
+
+[[card]]
+corner = "top-right"
+y = 368
+width = 340
+height = 140
+content = ["notes"]

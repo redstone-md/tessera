@@ -10,7 +10,7 @@ use std::sync::Once;
 
 use anyhow::{Context as _, Result};
 use windows::Win32::Foundation::{PROPERTYKEY, S_OK};
-use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
 use windows::Win32::Media::Audio::{
     AudioSessionStateExpired, DEVICE_STATE_ACTIVE, EDataFlow, ERole, IAudioSessionControl2,
     IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
@@ -274,6 +274,31 @@ impl AppSound {
 /// ask again.
 pub struct AudioOutput {
     endpoint: IAudioEndpointVolume,
+}
+
+/// How loud what the default output plays is right now.
+pub struct LoudnessMeter {
+    meter: IAudioMeterInformation,
+}
+
+impl LoudnessMeter {
+    /// The meter of the output that is the default one now. Fails when
+    /// there is none.
+    pub fn of_default_output() -> Result<Self> {
+        let device = default_endpoint(eRender)?;
+        // SAFETY: a COM call on an interface that stays alive for as long
+        // as its wrapper does.
+        let meter = unsafe { device.Activate(CLSCTX_ALL, None) }
+            .context("the audio device does not tell how loud it is")?;
+        Ok(Self { meter })
+    }
+
+    /// The loudest sample of the last few milliseconds, from 0 to 1.
+    /// Reading it takes no longer than reading a number in memory.
+    pub fn peak(&self) -> Result<f32> {
+        // SAFETY: a COM call without pointer arguments.
+        unsafe { self.meter.GetPeakValue() }.context("the loudness cannot be read")
+    }
 }
 
 impl AudioOutput {

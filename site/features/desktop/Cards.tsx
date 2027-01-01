@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { type CardSpec, type SurfaceSpec, widgetName } from "@/shared/catalog";
 
 import styles from "./desktop.module.css";
+import { DAY_CARDS } from "./DayCards";
 import { box, SCREEN, u } from "./units";
 
 const MARGIN = 24;
@@ -86,7 +87,8 @@ function Content({ card }: { card: CardSpec }) {
   if (name === "analog-clock") return <AnalogClock />;
   if (name === "calendar") return <Calendar />;
   if (name === "greeting") return <Greeting />;
-  return <LargeClock options={options} />;
+  const Day = DAY_CARDS[name];
+  return Day ? <Day /> : <LargeClock options={options} />;
 }
 
 /** How deep the surfaces that keep their edge reach into the screen. */
@@ -102,9 +104,10 @@ function place(card: CardSpec, surfaces: SurfaceSpec[]): CSSProperties {
     const middle = top + (SCREEN.height - top - bottom) / 2;
     return box((SCREEN.width - width) / 2 + (card.x ?? 0), middle - height / 2 + (card.y ?? 0), width, height);
   }
-  const x = SCREEN.width - width - (card.x ?? MARGIN);
+  const along = card.x ?? MARGIN;
+  const x = corner === "top-left" ? along : SCREEN.width - width - along;
   const y = card.y ?? MARGIN;
-  return box(x, corner === "top-right" ? top + y : SCREEN.height - bottom - height - y, width, height);
+  return box(x, corner !== "bottom-right" ? top + y : SCREEN.height - bottom - height - y, width, height);
 }
 
 /** A card on the desktop, placed in the room the surfaces leave. */

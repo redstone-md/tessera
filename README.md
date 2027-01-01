@@ -34,7 +34,7 @@
 ## Contents
 
 - [What it replaces](#what-it-replaces)
-- [Six ready desktops](#six-ready-desktops)
+- [Nine ready desktops](#nine-ready-desktops)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Memory](#memory)
@@ -53,15 +53,20 @@
 
 Every layer is a separate surface you can move, change or switch off. A control that cannot do something says so, and a watchdog brings the Windows taskbar back however Tessera exits.
 
-## Six ready desktops
+## Nine ready desktops
 
 One click under **Settings → Desktop** sets the bars, the Start menu, the cards and the theme. Your pinned apps and wallpaper stay.
 
 <table>
 <tr>
 <td width="33%"><img src="assets/readme/desktop-tessera.webp" alt="Fields at the top, a dock below, a greeting and a calendar at the side"><br><b>Tessera</b> · fields above, a dock below</td>
-<td width="33%"><img src="assets/readme/desktop-macos.webp" alt="A menu bar, a dock, an analog clock and system rings"><br><b>macOS</b> · a menu bar and a dock</td>
-<td width="33%"><img src="assets/readme/desktop-windows.webp" alt="One bar at the bottom and a large clock"><br><b>Windows 11</b> · one bar, a large clock</td>
+<td width="33%"><img src="assets/readme/desktop-macos.webp" alt="A menu bar with menus, a dock, an analog clock and system rings"><br><b>macOS</b> · a menu bar and a dock that grows</td>
+<td width="33%"><img src="assets/readme/desktop-macos-dark.webp" alt="The same desktop in dark over a violet wallpaper"><br><b>macOS Dark</b> · the same in dark</td>
+</tr>
+<tr>
+<td><img src="assets/readme/desktop-studio.webp" alt="A notch, cards with a song, tasks, the moon, water and notes, and a clock of dots"><br><b>Studio</b> · your day on cards, a notch, a cat</td>
+<td><img src="assets/readme/desktop-board.webp" alt="Photographs, a mood board, habits and a book over red rocks"><br><b>Board</b> · photographs and a mood board</td>
+<td><img src="assets/readme/desktop-windows.webp" alt="One bar at the bottom and a large clock"><br><b>Windows 11</b> · one bar, a large clock</td>
 </tr>
 <tr>
 <td><img src="assets/readme/desktop-neon.webp" alt="An island at the bottom, a clock, a calendar and system rings over a neon sunset"><br><b>Neon</b> · everything in one island</td>
@@ -75,13 +80,13 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 | Area | What you get |
 | --- | --- |
 | **Top bar & dock** | Floating pills or flat bars at the top or bottom of every display, auto-hide, game-aware hiding, drag-and-drop widget arrangement, pinned apps with notification badges and jump lists, window previews. |
-| **Launcher & Start** | Six Start menus to choose from: pinned apps, two columns, categories, full screen or search only. Apps from the Start menu and the Store, files through the Windows Search index, settings pages, calculations and commands. |
+| **Launcher & Start** | Six Start menus to choose from: pinned apps, two columns, categories, full screen or search only. Apps from the Start menu and the Store, files through the Windows Search index with filters and a preview, settings pages, calculations and commands. |
 | **File manager** | A replacement for Explorer windows: details and tiles views, the Shell's own copy/move/delete, the shared clipboard of files, rename in place, properties, terminal here. [More below.](#file-manager) |
 | **Window management** | Floating by default; optional tiling (`master`, `columns`, `rows`, `grid`, `monocle`) with gaps and animated moves; focus and swap by direction; own workspaces or Windows virtual desktops with an overview. |
 | **Switcher** | Alt+Tab replacement with live window thumbnails. |
 | **Quick settings** | Wi‑Fi (join, password), VPN, Bluetooth, volume per app and device, microphone, brightness over DDC/CI, HDR, power plan, light/dark mode. |
 | **Status** | Clock and calendar, notification centre and banners, media controls with artwork, tray icons, CPU, memory, battery, disk and network meters, keyboard layout, Recycle Bin, updates. |
-| **Desktop** | Six ready desktops that set bars, Start menu, widgets and theme in one click; cards with large and analog clocks, a greeting, a calendar and system rings; wallpapers (pictures, slideshows, video). |
+| **Desktop** | Nine ready desktops that set bars, Start menu, widgets and theme in one click; cards with clocks, a calendar, system rings, tasks, habits, notes, what plays, photographs and a mood board; [a notch and a cat on the dock](docs/NOTCH-AND-CARDS.md); wallpapers (pictures, slideshows, video). |
 | **Customisation** | 31 themes, colour from the Windows accent, WCAG contrast guard, springs for every motion, icon replacements, six interface languages. |
 | **Automation** | Global key bindings and a command line (`tessera popup`, `tiling`, `focus`, `move`, `dock`, `files`, `restart`, `quit`). |
 | **Updates** | Checks for releases, verifies the checksum, puts the new version in place and offers a restart; every step can be switched off. |
@@ -287,6 +292,8 @@ The installer is made by [Inno Setup 6](https://jrsoftware.org/isinfo.php) from 
 | --- | --- |
 | [docs/FEATURES.md](docs/FEATURES.md) | Every surface and widget in detail, with what was tried and what was not |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Layouts, popups, cards, themes, languages, the file manager |
+| [docs/NOTCH-AND-CARDS.md](docs/NOTCH-AND-CARDS.md) | The notch, the cat and the cards of a day |
+| [docs/MACOS.md](docs/MACOS.md) | The desktop of a Mac: menus, dock, Control Center |
 | [docs/EXTENSIONS.md](docs/EXTENSIONS.md) | The plugin model, permissions, registries and the examples |
 | [docs/DECLARED-SETTINGS.md](docs/DECLARED-SETTINGS.md) | The settings extensions and themes declare, and how the settings show them |
 | [docs/THEMES.md](docs/THEMES.md) | Theme files, layers of themes and their settings |

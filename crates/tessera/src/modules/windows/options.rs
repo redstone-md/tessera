@@ -5,6 +5,7 @@
 //! dock makes from them: which windows it shows, how it groups and orders
 //! them, and which way it is laid out.
 
+use super::magnify;
 use crate::module::WidgetContext;
 use crate::ui::Pick;
 
@@ -66,7 +67,7 @@ pub enum Reveal {
 }
 
 /// The options of one dock.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DockOptions {
     pub group: Grouping,
     /// Whether each button shows the title of its window beside its icon.
@@ -81,6 +82,11 @@ pub struct DockOptions {
     pub reveal: Reveal,
     /// Whether the buttons count the waiting notifications.
     pub badges: bool,
+    /// How many times its size the button under the pointer has; 1 for a
+    /// dock that does not magnify.
+    pub magnify: f32,
+    /// Whether the button of an application leaps while it starts.
+    pub bounce: bool,
 }
 
 impl DockOptions {
@@ -140,6 +146,9 @@ impl DockOptions {
                 Reveal::WhileFlashing,
             ),
             badges: context.flag("badges").unwrap_or(true),
+            magnify: { context.number("magnify") }
+                .map_or(1., |magnify| (magnify as f32).clamp(1., magnify::MOST)),
+            bounce: context.flag("bounce").unwrap_or(false),
         }
     }
 }

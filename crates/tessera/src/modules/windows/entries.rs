@@ -328,6 +328,6 @@ impl StartAnother {
 }
 
 /// Whether `window` is one of the file manager of Tessera.
-pub(super) fn is_files(window: &AppWindow) -> bool {
+pub fn is_files(window: &AppWindow) -> bool {
     window.is_own() && window.app_id.as_deref() == Some(FILES_APP)
 }

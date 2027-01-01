@@ -13,6 +13,7 @@ use std::time::SystemTime;
 use serde::Deserialize;
 
 use crate::banners::NotificationsConfig;
+use crate::cat::CatConfig;
 use crate::clipboard::ClipboardConfig;
 use crate::corners::CornerConfig;
 use crate::desk::CardConfig;
@@ -21,6 +22,8 @@ use crate::files::FilesConfig;
 use crate::flyout::FlyoutConfig;
 use crate::i18n::Language;
 use crate::modules::night::NightLightConfig;
+use crate::modules::windows::magnify;
+use crate::notch::NotchConfig;
 use crate::notifications_store::NotificationRule;
 use crate::platform::ScreenEdge;
 use crate::rules::RuleConfig;
@@ -33,6 +36,7 @@ use crate::workspaces::WorkspacesConfig;
 
 pub mod arrangements;
 pub mod edit;
+pub mod gallery;
 pub mod scenes;
 
 const DEFAULT: &str = include_str!("default_config.toml");
@@ -333,6 +337,9 @@ pub enum PopupPlace {
     /// Near the top of the display, in the middle of its width, without a
     /// veil, as KRunner of KDE Plasma stands.
     Top,
+    /// Hanging from the middle of the top edge, black and grown out of the
+    /// notch.
+    Edge,
 }
 
 /// A floating panel of widgets that a click on a widget opens.
@@ -357,6 +364,12 @@ pub struct PopupConfig {
 }
 
 impl PopupConfig {
+    /// Whether it is a dialog in the middle of the display, rather than a
+    /// panel at a surface or the Start menu.
+    pub fn is_dialog(&self) -> bool {
+        self.place == PopupPlace::Center && self.name != arrangements::START
+    }
+
     /// Every widget of the popup, in the order of the file.
     pub fn widgets(&self) -> impl Iterator<Item = &WidgetSpec> {
         self.content.iter().chain(&self.side)
@@ -677,6 +690,21 @@ impl SurfaceConfig {
         Some(opacity.clamp(least, most))
     }
 
+    /// How far, in logical pixels, the window of the strip reaches past it
+    /// without taking that room from other windows: for the buttons of a
+    /// dock at the bottom that grow under the pointer or leap.
+    pub fn headroom(&self) -> f32 {
+        if self.edge != ScreenEdge::Bottom {
+            return 0.;
+        }
+        let docks = { self.start.iter() }.chain(&self.center).chain(&self.end);
+        docks
+            .filter(|spec| spec.widget == "windows")
+            .map(|spec| magnify::growth(&spec.options))
+            .fold(0., f32::max)
+            * self.thickness
+    }
+
     /// How long the pointer rests at the edge before the strip comes back.
     pub fn show_after(&self) -> std::time::Duration {
         std::time::Duration::from_millis(self.show_delay.min(LONGEST_DELAY))
@@ -742,6 +770,12 @@ pub struct Config {
     /// Whether a change of the volume is shown for a moment.
     #[serde(default)]
     pub flyout: FlyoutConfig,
+    /// The cat on the dock.
+    #[serde(default)]
+    pub cat: CatConfig,
+    /// The notch at the top edge.
+    #[serde(default)]
+    pub notch: NotchConfig,
     /// The notices Tessera gives in place of Explorer: drives that are
     /// plugged in, batteries that run low.
     #[serde(default)]

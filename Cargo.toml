@@ -4,7 +4,7 @@ exclude = ["extensions", "vendor"]
 resolver = "3"
 
 [workspace.package]
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 repository = "https://github.com/redstone-md/tessera"
 license = "GPL-3.0-only"
@@ -16,7 +16,7 @@ async-channel = "2"
 cfb = "0.10"
 # Puts the icon of the program into it (crates/tessera/tessera.rc).
 embed-resource = "3"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 # Without the default features: they would put the manifest of GPUI into
 # the program, which has one of its own (crates/tessera/tessera.manifest).
 gpui = { version = "0.2.2", default-features = false }

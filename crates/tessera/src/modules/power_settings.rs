@@ -176,7 +176,7 @@ impl Face for InhibitTile {
 
     fn face(&self, model: &Inhibit, language: Language, _: &App) -> TileFace {
         TileFace {
-            glyph: ICON_INHIBIT,
+            glyph: ICON_INHIBIT.into(),
             title: language.say("Block sleep").into(),
             note: on_or_off(model.is_on(), language).into(),
             lit: model.is_on(),
@@ -215,7 +215,7 @@ impl Face for PerformanceTile {
             false => language.say(mode.label()).to_owned(),
         };
         TileFace {
-            glyph: ICON_PERFORMANCE,
+            glyph: ICON_PERFORMANCE.into(),
             title: language.say("Performance mode").into(),
             note: note.into(),
             lit: mode != PerformanceMode::Off,
