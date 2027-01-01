@@ -1,19 +1,56 @@
-# The notch, the cat and the cards
+# The island, the cat and the cards
 
-All of it is off until it is switched on under **Settings > Desktop**, or in `config.toml` as below.
+All of it is off until it is switched on under **Settings > Island** or **Settings > Desktop**, or in `config.toml` as below.
 
-## The notch
+## The island
 
-A black pill at the middle of the top edge. It shows what plays, a timer that runs or a use of the microphone, and the time otherwise. A click opens its panel, which is the popup `notch`; a `[[key]]` with the action `popup` and `arg = "notch"` opens it too.
+A black pill at the middle of the top edge that hangs from it as a notch or floats under it as an island. At rest it shows the readings it is given, what plays, a timer that runs and a use of the microphone, and the time when there is nothing else.
+
+- Under the pointer it grows into a card with a player: the cover, the title, a line to go along, previous, play, next, shuffle and the outputs, over a row of buttons. While nothing plays the card shows the time and the date.
+- For a moment it shows another song, the end of a timer, the charger, and the volume, brightness, microphone, lock keys and input language where their [flyouts](CONFIGURATION.md) are switched on; those flyouts do not open then.
+- A click opens its panel, which is the popup `notch`.
+- It goes below an application that fills its display.
 
 ```toml
 [notch]
 enabled = true
+shape = "island"        # "notch" without the key
+gap = 8                 # how far the island is from the edge, 0 to 60
 displays = "all"        # "primary" without the key; the values of `displays` of a [[surface]]
+left = ["clock"]        # "clock", "date", "battery", "cpu", "memory", "gpu", "network"
+right = ["battery"]
+title = true            # the title beside the cover
+expand = "hover"        # "never": the card opens by an action alone
+announce = true         # shows changes for a moment
+buttons = ["timer", "quiet", { icon = "\ue756", title = "Terminal", run = "open wt.exe" }]
 tabs = ["music", "sound", "timer", "tasks", "clipboard", "files", "apps", "call"]
 equalizer = true        # bars beside the title that move with the loudness of the sound
 tint = true             # the panel takes a color from the cover
 lyrics = false          # asks lrclib.net for the words of the song
+
+[notch.gestures]
+click = "notch open"
+double-click = "screenshot"
+middle-click = "media toggle"
+right-click = "popup settings"
+hold = "notch expand"
+wheel-up = "volume up"
+wheel-down = "volume down"
+swipe-left = "media next"
+swipe-right = "media previous"
+```
+
+A gesture and the `run` of a button name an [action](CONFIGURATION.md) and what it is given, as a `[[key]]` does in `action` and `arg`; an empty text does nothing. The gestures above are those without the table, except `double-click`, which does nothing. With a `double-click` a single one is done a quarter of a second later. A swipe is two fingers moved sideways on a touchpad.
+
+The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings` and `shape`.
+
+The action `notch` does by a key what the pointer does: `open`, `expand`, `shape` (from notch to island and back), `island`, `notch`, or the name of a tab:
+
+```toml
+[[key]]
+press = "ctrl+alt+i"
+action = "notch"
+arg = "expand"
 ```
 
 | Tab | What it holds |

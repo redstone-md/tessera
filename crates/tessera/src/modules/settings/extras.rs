@@ -5,7 +5,7 @@
 //! the cat, the search and how the dock moves.
 
 use super::{Answer, Kind, Section, Setting, Shown, Target};
-use crate::notch::NotchTab;
+use crate::notch::{NotchTab, Preset};
 
 /// Something that is off without its key.
 const OFF_UNLESS: Kind = Kind::Switch {
@@ -42,7 +42,7 @@ const fn setting(
 
 const fn of_notch(title: &'static str, key: &'static str) -> Setting {
     let target = Target::Table("notch", key);
-    setting(Section::Desktop, "Notch", title, target, NOTCH, ON_UNLESS)
+    setting(Section::Notch, "Notch", title, target, NOTCH, ON_UNLESS)
 }
 
 /// Whether the panel of the notch has `tab`.
@@ -53,12 +53,73 @@ const fn tab(tab: NotchTab) -> Setting {
         off: Answer::Flag(false),
     };
     setting(
-        Section::Desktop,
+        Section::Notch,
         "Tabs of the notch",
         tab.title(),
         target,
         NOTCH,
         kind,
+    )
+}
+
+/// Whether the card of the notch has `preset` among its buttons.
+const fn button(preset: Preset) -> Setting {
+    let kind = Kind::Switch {
+        on: Answer::Flag(true),
+        off: Answer::Flag(false),
+    };
+    let (card, target) = ("Buttons of the notch", Target::Button(preset));
+    setting(Section::Notch, card, preset.title(), target, NOTCH, kind)
+}
+
+const fn choice_of_notch(
+    title: &'static str,
+    key: &'static str,
+    answers: &'static [(&'static str, Answer)],
+) -> Setting {
+    let (target, kind) = (Target::Table("notch", key), Kind::Choice(answers));
+    setting(Section::Notch, "Notch", title, target, NOTCH, kind)
+}
+
+/// What the pill shows at one of its sides.
+const READINGS: &[(&str, Answer)] = &[
+    ("Nothing", Answer::Unset),
+    ("Time", Answer::List(&["clock"])),
+    ("Date", Answer::List(&["date"])),
+    ("Battery", Answer::List(&["battery"])),
+    ("Processor", Answer::List(&["cpu"])),
+    ("Memory", Answer::List(&["memory"])),
+    ("Processor and memory", Answer::List(&["cpu", "memory"])),
+    ("Network", Answer::List(&["network"])),
+];
+
+/// What a gesture on the pill can do.
+const DONE: &[(&str, Answer)] = &[
+    ("Default", Answer::Unset),
+    ("Nothing", Answer::Text("")),
+    ("Open the panel", Answer::Text("notch open")),
+    ("Show the player", Answer::Text("notch expand")),
+    ("Play or pause", Answer::Text("media toggle")),
+    ("Next track", Answer::Text("media next")),
+    ("Mute the sound", Answer::Text("volume mute")),
+    ("Do not disturb", Answer::Text("quiet toggle")),
+    ("Search", Answer::Text("search")),
+    ("Screenshot", Answer::Text("screenshot")),
+    ("Notch or island", Answer::Text("notch shape")),
+];
+
+const fn gesture(title: &'static str, key: &'static str) -> Setting {
+    let (card, target) = (
+        "Gestures of the notch",
+        Target::Table("notch.gestures", key),
+    );
+    setting(
+        Section::Notch,
+        card,
+        title,
+        target,
+        NOTCH,
+        Kind::Choice(DONE),
     )
 }
 
@@ -92,13 +153,30 @@ const fn of_search(
 
 pub(super) const EXTRAS: &[Setting] = &[
     setting(
-        Section::Desktop,
+        Section::Notch,
         "Notch",
-        "Notch at the top of the display",
+        "Island or notch at the top of the display",
         Target::Table("notch", "enabled"),
         Shown::Always,
         OFF_UNLESS,
     ),
+    choice_of_notch(
+        "Shape",
+        "shape",
+        &[("Notch", Answer::Unset), ("Island", Answer::Text("island"))],
+    ),
+    choice_of_notch("At its left", "left", READINGS),
+    choice_of_notch("At its right", "right", READINGS),
+    choice_of_notch(
+        "Player and buttons",
+        "expand",
+        &[
+            ("Under the pointer", Answer::Unset),
+            ("Only by an action", Answer::Text("never")),
+        ],
+    ),
+    of_notch("Show volume and other changes in it", "announce"),
+    of_notch("Title of what plays", "title"),
     of_notch("Bars that move with the sound", "equalizer"),
     of_notch("Color of the cover", "tint"),
     of_notch("Lyrics (asked of lrclib.net)", "lyrics"),
@@ -110,6 +188,22 @@ pub(super) const EXTRAS: &[Setting] = &[
     tab(NotchTab::Files),
     tab(NotchTab::Apps),
     tab(NotchTab::Call),
+    button(Preset::Timer),
+    button(Preset::Quiet),
+    button(Preset::NightLight),
+    button(Preset::Microphone),
+    button(Preset::Screenshot),
+    button(Preset::Search),
+    button(Preset::Sound),
+    button(Preset::Tasks),
+    button(Preset::Clipboard),
+    button(Preset::Settings),
+    button(Preset::Shape),
+    gesture("Click", "click"),
+    gesture("Double click", "double-click"),
+    gesture("Middle button", "middle-click"),
+    gesture("Right button", "right-click"),
+    gesture("Button held down", "hold"),
     setting(
         Section::Desktop,
         "Cat",

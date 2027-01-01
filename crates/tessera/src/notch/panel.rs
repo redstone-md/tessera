@@ -48,13 +48,17 @@ impl NotchPanel {
         this
     }
 
-    /// The tab shown as the panel opens: that of what goes on, or the one
-    /// shown last.
+    /// The tab shown as the panel opens: the one asked for, that of what
+    /// goes on, or the one shown last.
     fn first(&self, cx: &mut Context<Self>) -> Option<NotchTab> {
         let calls = !Calls::shared(cx).read(cx).apps.is_empty();
         let timer = Timer::shared(cx).read(cx).left().is_some();
         let music = { Player::shared(cx).read(cx).now.as_ref() }.is_some_and(|now| now.playing);
+        let asked = cx.default_global::<Notch>().asked.take();
         let last = cx.global::<Notch>().shown;
+        if let Some(asked) = asked {
+            return Some(asked);
+        }
         [
             calls.then_some(NotchTab::Call),
             timer.then_some(NotchTab::Timer),

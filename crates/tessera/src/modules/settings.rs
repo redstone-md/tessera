@@ -48,7 +48,7 @@ use crate::keys::Shortcuts;
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::marketplace::{Changed, Marketplace};
 use crate::motion::{Interaction, Spring, mix};
-use crate::notch::NotchTab;
+use crate::notch::{Button, NotchConfig, NotchTab, Preset};
 use crate::options::{Label, OptionDecl};
 use crate::panel::Arranging;
 use crate::platform::{AppWindow, FILES_NAME, ScreenEdge, Shortcut, program_name};
@@ -127,6 +127,7 @@ enum Section {
     Startup,
     Bars,
     Desktop,
+    Notch,
     Widgets,
     Dock,
     Tray,
@@ -138,11 +139,12 @@ enum Section {
 }
 
 impl Section {
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 13] = [
         Self::General,
         Self::Startup,
         Self::Bars,
         Self::Desktop,
+        Self::Notch,
         Self::Widgets,
         Self::Dock,
         Self::Tray,
@@ -159,6 +161,7 @@ impl Section {
             Self::Startup => "Startup apps",
             Self::Bars => "Bars",
             Self::Desktop => "Desktop",
+            Self::Notch => "Island",
             Self::Widgets => "Widgets",
             Self::Dock => "Dock",
             Self::Tray => "Tray",
@@ -176,6 +179,7 @@ impl Section {
             Self::Startup => "\u{ec4a}",
             Self::Bars => "\u{e700}",
             Self::Desktop => "\u{e7f4}",
+            Self::Notch => "\u{e75b}",
             Self::Widgets => "\u{e71d}",
             Self::Dock => "\u{e7c4}",
             Self::Tray => "\u{e712}",
@@ -210,6 +214,8 @@ enum Target {
     Table(&'static str, &'static str),
     /// Whether the panel of the notch has a tab.
     Tab(NotchTab),
+    /// Whether the card of the notch has a button.
+    Button(Preset),
 }
 
 /// What a setting can be set to.
@@ -1564,10 +1570,20 @@ impl Settings {
         let held = match target {
             Target::Widget(widget, key) => self.config.as_ref()?.option(widget, key),
             Target::Key(key) => self.table.as_ref()?.get(key),
-            Target::Table(table, key) => self.table.as_ref()?.get(table)?.get(key),
+            Target::Table(table, key) => {
+                let mut tables = table.split('.');
+                let outer = self.table.as_ref()?.get(tables.next()?)?;
+                tables
+                    .try_fold(outer, |outer, name| outer.get(name))?
+                    .get(key)
+            }
             Target::Tab(tab) => {
                 let tabs = &self.config.as_ref()?.notch.tabs;
                 return Some(tabs.contains(&tab).into());
+            }
+            Target::Button(preset) => {
+                let buttons = &self.config.as_ref()?.notch.buttons;
+                return Some(buttons.contains(&Button::Preset(preset)).into());
             }
         };
         held.cloned()
@@ -1590,16 +1606,32 @@ impl Settings {
         (tabs != NotchTab::ALL).then(|| tabs.into_iter().map(NotchTab::name).collect())
     }
 
+    /// The buttons of the notch with `preset` among them or not, as the
+    /// file writes them, those of the user's own included.
+    fn buttons_with(&self, preset: Preset, kept: bool) -> Option<toml_edit::Value> {
+        let held = self.config.as_ref().map(|config| &config.notch.buttons);
+        let button = Button::Preset(preset);
+        let mut buttons = held.cloned().unwrap_or_default();
+        buttons.retain(|other| *other != button);
+        if kept {
+            buttons.push(button);
+        }
+        let unset = buttons == NotchConfig::default().buttons;
+        (!unset).then(|| buttons.iter().map(Button::value).collect())
+    }
+
     /// Writes `answer` at `target`.
     fn put(&mut self, target: Target, answer: Answer, cx: &mut Context<Self>) {
         let value = match target {
             Target::Tab(tab) => self.tabs_with(tab, answer == Answer::Flag(true)),
+            Target::Button(preset) => self.buttons_with(preset, answer == Answer::Flag(true)),
             _ => answer.value(),
         };
         self.change(cx, |file| match target {
             Target::Widget(widget, key) => file.set_option(widget, key, value),
             Target::Table(table, key) => file.set_in(table, key, value),
             Target::Tab(_) => file.set_in("notch", "tabs", value),
+            Target::Button(_) => file.set_in("notch", "buttons", value),
             Target::Key(key) => {
                 file.set_key(key, value);
                 true
@@ -2774,7 +2806,7 @@ impl Settings {
                 let first = cards.len();
                 cards.extend(self.extension_cards(config, first, window, cx));
             }
-            Section::Widgets | Section::Tray | Section::Windows => {}
+            Section::Notch | Section::Widgets | Section::Tray | Section::Windows => {}
         }
         // On the desktop they come before the cards, of which there may be
         // many.

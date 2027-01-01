@@ -32,6 +32,11 @@ impl NotchTab {
         Self::Call,
     ];
 
+    /// The tab the configuration calls `name`.
+    pub(super) fn named(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|tab| tab.name() == name)
+    }
+
     /// What the configuration calls it.
     pub const fn name(self) -> &'static str {
         match self {

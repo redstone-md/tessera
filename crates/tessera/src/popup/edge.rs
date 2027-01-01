@@ -11,11 +11,14 @@ use gpui::{
 
 use super::MARGIN;
 use crate::motion::mix;
-use crate::notch::{Notch, PILL_HEIGHT};
+use crate::notch::{HEIGHT as PILL_HEIGHT, Notch};
 use crate::theme_scope::ThemeScope;
 
 /// How much of the tint is at the bottom of the panel.
 const TINT: f32 = 0.34;
+
+/// How far from the edge the upper corners are as round as the lower ones.
+const GAP_ROUND: f32 = 4.;
 
 /// From which share of the way what is in the panel is seen: before, the
 /// panel is too small to hold it.
@@ -38,6 +41,9 @@ pub(super) fn edge_panel(
         true => mix(black, theme.colors.secondary_container, TINT * 2.),
         false => black,
     };
+    // An island lands on the edge as it grows and floats again as it goes.
+    let gap = Notch::gap(cx) * (1. - grown);
+    let floating = (gap / GAP_ROUND).min(1.);
     let radius = between(PILL_HEIGHT / 2., f32::from(theme.shape.large).min(36.));
     let seen = ((grown - CONTENT_FROM) / (1. - CONTENT_FROM)).clamp(0., 1.);
     // What is in the panel keeps its size while the panel grows over it.
@@ -52,10 +58,12 @@ pub(super) fn edge_panel(
         .child(content);
     let panel = div()
         .relative()
+        .mt(px(gap))
         .occlude()
         .w(px(between(from, width)))
         .h(px(between(PILL_HEIGHT, height)))
         .overflow_hidden()
+        .rounded_t(px(radius * floating))
         .rounded_b(px(radius))
         .bg(linear_gradient(
             180.,
