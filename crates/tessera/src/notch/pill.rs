@@ -53,6 +53,8 @@ pub(super) struct Pill {
     morph: Morph,
     /// The piece that played last, and whether it does now.
     track: Option<Track>,
+    /// The revision of what plays that is shown.
+    followed: u64,
     playing: bool,
     hovered: bool,
     /// The form changes once this is over.
@@ -134,6 +136,7 @@ impl Pill {
             morph: Morph::new(&motion, (IDLE_WIDTH, HEIGHT), config.gap()),
             config: NotchConfig::default(),
             track: None,
+            followed: 0,
             playing: false,
             hovered: false,
             turning_form: None,
@@ -151,7 +154,7 @@ impl Pill {
         self.left = Readings::new(&config.left, cx);
         self.right = Readings::new(&config.right, cx);
         self.loudness = match (config.equalizer, self.loudness.take()) {
-            (true, None) => Some(cx.new(|_| Loudness::default())),
+            (true, None) => Some(Loudness::shared(cx)),
             (true, loudness) => loudness,
             (false, _) => None,
         };
@@ -193,6 +196,10 @@ impl Pill {
     /// Takes over what plays. The position, which goes on every second, is
     /// shown by the card alone and does not have the pill drawn.
     fn follow(&mut self, cx: &mut Context<Self>) {
+        let revision = self.player.read(cx).revision;
+        if std::mem::replace(&mut self.followed, revision) == revision {
+            return;
+        }
         let (track, playing) = self.now(cx);
         let another = track.is_some() && track != self.track;
         if another && playing && self.track.is_some() && self.config.announce {

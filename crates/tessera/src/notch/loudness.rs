@@ -7,15 +7,15 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AsyncApp, Context, Hsla, IntoElement, ParentElement, Pixels, Render, Styled, WeakEntity,
-    Window, div, px,
+    App, AppContext, AsyncApp, Context, Entity, Global, Hsla, IntoElement, ParentElement, Pixels,
+    Render, Styled, WeakEntity, Window, div, px,
 };
 
 use crate::platform::LoudnessMeter;
 use crate::theme::Theme;
 
 /// How often the loudness is read while something plays.
-const INTERVAL: Duration = Duration::from_millis(70);
+const INTERVAL: Duration = Duration::from_millis(80);
 
 /// How often the meter is asked for anew, as another output may have
 /// become the default one.
@@ -29,6 +29,12 @@ const HEIGHT: f32 = 14.;
 /// the bars fall rather than flicker.
 const FALL: f32 = 0.72;
 
+/// The bars of what plays, which the pills of all displays share, so that
+/// the output is read once.
+struct SharedLoudness(WeakEntity<Loudness>);
+
+impl Global for SharedLoudness {}
+
 #[derive(Default)]
 pub(super) struct Loudness {
     levels: [f32; BARS],
@@ -40,6 +46,17 @@ pub(super) struct Loudness {
 }
 
 impl Loudness {
+    /// The bars of what plays.
+    pub(super) fn shared(cx: &mut App) -> Entity<Self> {
+        let known = cx.try_global::<SharedLoudness>();
+        if let Some(loudness) = known.and_then(|shared| shared.0.upgrade()) {
+            return loudness;
+        }
+        let loudness = cx.new(|_| Self::default());
+        cx.set_global(SharedLoudness(loudness.downgrade()));
+        loudness
+    }
+
     /// The bars of the microphone.
     pub(super) fn of_voice() -> Self {
         Self {
@@ -71,8 +88,13 @@ impl Loudness {
                 }
                 let peak = { meter.as_ref() }.and_then(|(meter, _)| meter.peak().ok());
                 let on = this.update(cx, |this, cx| {
+                    let before = this.heights();
                     this.push(if this.playing { peak.unwrap_or(0.) } else { 0. });
-                    cx.notify();
+                    // Every window that shows the bars is drawn again for
+                    // this, so not for less than is seen.
+                    if this.heights() != before {
+                        cx.notify();
+                    }
                     // The bars come to rest before the reading ends.
                     this.reading = this.playing || this.levels.iter().any(|&level| level > 0.02);
                     this.reading
@@ -84,6 +106,13 @@ impl Loudness {
             }
         })
         .detach();
+    }
+
+    /// How high the bars are, in whole pixels.
+    fn heights(&self) -> [u8; BARS] {
+        let low = f32::from(BAR_WIDTH);
+        self.levels
+            .map(|level| (low + (HEIGHT - low) * level).round() as u8)
     }
 
     fn push(&mut self, peak: f32) {
@@ -104,11 +133,10 @@ impl Render for Loudness {
             .flex()
             .items_center()
             .gap(px(2.))
-            .children(self.levels.map(|level| {
-                let height = px(f32::from(BAR_WIDTH) + (HEIGHT - f32::from(BAR_WIDTH)) * level);
+            .children(self.heights().map(|height| {
                 div()
                     .w(BAR_WIDTH)
-                    .h(height)
+                    .h(px(f32::from(height)))
                     .rounded(BAR_WIDTH / 2.)
                     .bg(color)
             }))
