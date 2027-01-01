@@ -283,15 +283,16 @@ fn write_now(row: &RowKey, value: Option<&toml::Value>, cx: &mut App) {
 }
 
 impl Settings {
-    /// Opens the settings at `section`, named by its English title in any
-    /// case, such as `extensions`, and brings the card of `item` into
+    /// Opens the settings at `section`, named in any case by its English
+    /// title, such as `extensions`, or in one word, such as `startup`, and brings the card of `item` into
     /// sight, lit for a moment: an extension by its identifier or a theme
     /// by its name. Settings that are shown go there; otherwise the popup
     /// that holds them opens.
     pub fn open_at(section: &str, item: Option<&str>, cx: &mut App) {
-        let found = Section::ALL
-            .into_iter()
-            .find(|known| known.title().eq_ignore_ascii_case(section));
+        let found = Section::ALL.into_iter().find(|known| {
+            known.title().eq_ignore_ascii_case(section)
+                || format!("{known:?}").eq_ignore_ascii_case(section)
+        });
         let Some(section) = found else {
             report!("the settings have no part `{section}`");
             return;

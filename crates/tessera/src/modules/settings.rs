@@ -2554,7 +2554,7 @@ impl Settings {
                     .flex_none()
                     .flex()
                     .items_center()
-                    .gap(theme.spacing.tiny)
+                    .gap(theme.spacing.small)
                     .child(less)
                     .child(div().w(room).flex().justify_center().child(shown))
                     .child(more)

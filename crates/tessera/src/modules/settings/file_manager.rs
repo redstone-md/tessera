@@ -4,7 +4,7 @@
 //! The part of the settings about Tessera Files: what opens it, where it
 //! is pinned, and who sends folders to it.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Window};
 
 use super::handlers::Handled;
 use super::page::{card, line, note, ruled};
@@ -61,13 +61,7 @@ impl Settings {
             "It is in the Start menu and the search as well, and a widget of a bar opens it.";
         card(&theme, language.say("File manager"))
             .child(note(&theme, language.say(about)))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(theme.spacing.small)
-                    .children(ruled(&theme, rows)),
-            )
+            .children(ruled(&theme, rows))
             .into_any_element()
     }
 

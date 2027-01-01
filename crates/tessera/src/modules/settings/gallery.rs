@@ -34,7 +34,7 @@ fn named(name: &'static str, language: Language) -> SharedString {
 
 /// How many tiles stand side by side.
 const THEME_COLUMNS: u16 = 5;
-const LAYOUT_COLUMNS: u16 = 4;
+const LAYOUT_COLUMNS: u16 = 3;
 const START_COLUMNS: u16 = 3;
 const DESK_COLUMNS: u16 = 3;
 
