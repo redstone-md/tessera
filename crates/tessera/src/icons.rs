@@ -187,6 +187,25 @@ impl AppIcons {
         })
     }
 
+    /// The icon of the Recycle Bin, `full` or empty: that of the first icon
+    /// pack that has one, or else the one Windows draws.
+    pub fn of_recycle_bin(&self, full: bool) -> Icon {
+        let kind = match full {
+            true => icon_packs::RECYCLE_BIN_FULL,
+            false => icon_packs::RECYCLE_BIN_EMPTY,
+        };
+        // No file has a name like this.
+        self.cached(Path::new(&format!("::{kind}")), false, || {
+            self.pack_file(kind).unwrap_or_else(|| {
+                let pixels = IconPixels::recycle_bin(full, SOURCE_SIZE);
+                Found::Image(
+                    pixels
+                        .and_then(|pixels| render_image(pixels.width, pixels.height, pixels.bgra)),
+                )
+            })
+        })
+    }
+
     /// Whether the icon of the shortcut or program at `file` was looked
     /// for already, so that asking for it costs nothing.
     pub fn has(&self, file: &Path) -> bool {

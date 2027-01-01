@@ -8,21 +8,20 @@
 //! one after the other from the edge in the order they are given.
 
 use std::collections::HashMap;
-use std::panic::Location;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Bounds, Context, Element, ElementId, Entity, Global,
-    GlobalElementId, Hsla, InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels,
-    PlatformDisplay, Render, Styled, Subscription, TitlebarOptions, Window,
-    WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowId, WindowKind, WindowOptions,
-    div, point, px, size,
+    AnyElement, App, AppContext, AsyncApp, Bounds, Context, Entity, Global, Hsla, IntoElement,
+    ParentElement, Pixels, PlatformDisplay, Render, Styled, Subscription, TitlebarOptions,
+    WeakEntity, Window, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowId,
+    WindowKind, WindowOptions, div, point, px, size,
 };
 
 pub use gpui::Axis;
 
 use crate::config::{Hiding, SolidWhen, SurfaceConfig};
+use crate::glass;
 use crate::motion::Spring;
 use crate::panel::Arranging;
 use crate::platform::{
@@ -31,6 +30,7 @@ use crate::platform::{
 };
 use crate::popup::Popups;
 use crate::theme::Theme;
+use crate::theme_scope::ThemeScope;
 use crate::ui::release_hover;
 
 /// How often a surface looks whether an application fills its display.
@@ -86,6 +86,8 @@ pub struct EdgeSurface {
     pub inset: Pixels,
     /// The part of the edge's length the strip takes.
     pub span: EdgeSpan,
+    /// How far its window reaches past the strip, for what grows out of it.
+    pub headroom: Pixels,
     /// How long the pointer rests at the edge before a hidden strip comes
     /// back, and how long it is elsewhere before the strip goes.
     pub show_delay: Duration,
@@ -96,7 +98,7 @@ pub struct EdgeSurface {
 /// The windows of the open surfaces and the edge each is at, for what
 /// lays itself out by the edge of the surface it is on.
 #[derive(Default)]
-struct SurfaceEdges(HashMap<WindowId, ScreenEdge>);
+struct SurfaceEdges(HashMap<WindowId, (ScreenEdge, Pixels)>);
 
 impl Global for SurfaceEdges {}
 
@@ -104,7 +106,14 @@ impl Global for SurfaceEdges {}
 /// `None` for a window that is no surface, as a popup.
 pub fn edge_of(window: &Window, cx: &App) -> Option<ScreenEdge> {
     let edges = cx.try_global::<SurfaceEdges>()?;
-    edges.0.get(&window.window_handle().window_id()).copied()
+    { edges.0.get(&window.window_handle().window_id()) }.map(|(edge, _)| *edge)
+}
+
+/// How far `window` reaches past the strip of its surface.
+pub fn headroom_of(window: &Window, cx: &App) -> Pixels {
+    let edges = cx.try_global::<SurfaceEdges>();
+    let found = edges.and_then(|edges| edges.0.get(&window.window_handle().window_id()));
+    found.map_or(px(0.), |(_, headroom)| *headroom)
 }
 
 /// The direction the surface in `window` runs in: across the display for
@@ -138,6 +147,26 @@ pub fn bar_theme(mut theme: Theme, floating: Option<bool>) -> Theme {
     theme
 }
 
+/// Has the window `native` go below all windows while an application fills
+/// its display, as a game shown full screen does, and come back above them
+/// afterwards. Ends with the view `cx` makes.
+pub fn give_way<V: 'static>(native: NativeSurface, cx: &mut Context<V>) {
+    cx.spawn(async move |view: WeakEntity<V>, cx: &mut AsyncApp| {
+        let mut below = false;
+        while view.upgrade().is_some() {
+            let filled = native.display_is_filled();
+            // Said again each time while it is below: what raises the
+            // window meanwhile must not leave it over the game.
+            if filled || below {
+                below = filled;
+                native.keep_above(!below);
+            }
+            cx.background_executor().timer(FILLED_CHECK).await;
+        }
+    })
+    .detach();
+}
+
 impl EdgeSurface {
     /// How deep the strip `layout` describes is: as thick as it says, and
     /// never thinner than what `theme` makes of its widgets, which would
@@ -162,6 +191,7 @@ impl EdgeSurface {
             hide: layout.hide,
             inset,
             span: layout.span(),
+            headroom: px(layout.headroom()),
             show_delay: layout.show_after(),
             hide_delay: layout.hide_after(),
             look: SurfaceLook {
@@ -208,14 +238,16 @@ impl EdgeSurface {
         let _small = SmallBirth::begin();
         cx.open_window(options, |window, cx| {
             let id = window.window_handle().window_id();
-            cx.default_global::<SurfaceEdges>().0.insert(id, self.edge);
+            cx.default_global::<SurfaceEdges>()
+                .0
+                .insert(id, (self.edge, self.headroom));
             let display = NativeSurface::of(window).ok().map(NativeSurface::display);
             let settled = self.settle(window);
             let native = NativeSurface::of(window).ok();
             let band = self.band(window.scale_factor());
             cx.new(|cx| {
                 if let Some(native) = native {
-                    Self::give_way(native, cx);
+                    give_way(native, cx);
                     Self::follow_pointer(native, cx);
                 }
                 let released = cx.on_release(move |_, cx| {
@@ -246,26 +278,6 @@ impl EdgeSurface {
         })
     }
 
-    /// Has the surface `native` go below all windows while an application
-    /// fills its display, as a game shown full screen does, and come back
-    /// above them afterwards. Ends with the view `cx` makes.
-    fn give_way<V: Render>(native: NativeSurface, cx: &mut Context<EdgeSurfaceView<V>>) {
-        cx.spawn(async move |view, cx: &mut AsyncApp| {
-            let mut below = false;
-            while view.upgrade().is_some() {
-                let filled = native.display_is_filled();
-                // Said again each time while it is below: what raises the
-                // surface meanwhile must not leave it over the game.
-                if filled || below {
-                    below = filled;
-                    native.keep_above(!below);
-                }
-                cx.background_executor().timer(FILLED_CHECK).await;
-            }
-        })
-        .detach();
-    }
-
     /// Has the view `cx` makes hide and come back with the pointer, while
     /// its surface is one that hides, and turn solid by maximized windows,
     /// where it does. Ends with the view.
@@ -286,7 +298,7 @@ impl EdgeSurface {
         let (from, to) = (self.span.from.clamp(0., 1.), self.span.to.clamp(0., 1.));
         let start = length * from;
         let part = (length * (to - from)).max(px(1.));
-        let (thickness, inset) = (self.thickness, self.inset);
+        let (thickness, inset) = (self.thickness + self.headroom, self.inset);
         let (origin, extent) = match self.edge {
             ScreenEdge::Top => (point(start, inset), size(part, thickness)),
             ScreenEdge::Bottom => (
@@ -314,6 +326,7 @@ impl EdgeSurface {
             depth: physical(self.thickness),
             inset: physical(self.inset),
             span: self.span,
+            over: physical(self.headroom),
         }
     }
 
@@ -334,7 +347,8 @@ impl EdgeSurface {
         let surface = NativeSurface::of(window)?;
         surface.adopt_as_shell_surface()?;
         surface.reveal(false);
-        surface.place(surface.band(self.band(window.scale_factor()))?)?;
+        let band = self.band(window.scale_factor());
+        surface.place(band.window(surface.band(band)?))?;
         Ok(surface.claim_hiding_edge(self.edge))
     }
 
@@ -360,14 +374,17 @@ impl EdgeSurface {
 
     /// Whether the strip lies elsewhere than `other` puts it.
     fn moves_from(self, other: Self) -> bool {
-        (self.edge, self.thickness, self.hide, self.inset, self.span)
-            != (
-                other.edge,
-                other.thickness,
-                other.hide,
-                other.inset,
-                other.span,
+        let place = |surface: Self| {
+            (
+                surface.edge,
+                surface.thickness,
+                surface.hide,
+                surface.inset,
+                surface.span,
+                surface.headroom,
             )
+        };
+        place(self) != place(other)
     }
 }
 
@@ -446,7 +463,7 @@ impl<V: Render> EdgeSurfaceView<V> {
         let id = window.window_handle().window_id();
         cx.default_global::<SurfaceEdges>()
             .0
-            .insert(id, surface.edge);
+            .insert(id, (surface.edge, surface.headroom));
         if moved || (self.reservation.is_none() && !hides) {
             self.band = surface.band(window.scale_factor());
             let kept = match &self.reservation {
@@ -602,7 +619,7 @@ impl<V: Render> EdgeSurfaceView<V> {
         self.band = band;
         let moved = match &self.reservation {
             Some(reservation) => reservation.occupy_band(band),
-            None => native.band(band).and_then(|area| native.place(area)),
+            None => { native.band(band) }.and_then(|area| native.place(band.window(area))),
         };
         if let Err(error) = moved {
             report!("a surface did not follow its display: {error:#}");
@@ -661,7 +678,7 @@ impl<V: Render> Render for EdgeSurfaceView<V> {
         let offset = self
             .surface
             .edge
-            .travel(self.surface.thickness * (1. - shown));
+            .travel((self.surface.thickness + self.surface.headroom) * (1. - shown));
         let background = self.background(&theme, window).map(|color| {
             let ground = div().absolute().top_0().left_0().size_full().bg(color);
             match self.surface.span.is_whole() {
@@ -669,7 +686,14 @@ impl<V: Render> Render for EdgeSurfaceView<V> {
                 false => ground.rounded(theme.shape.large),
             }
         });
-        let differs = theme.bar.flat != cx.global::<Theme>().bar.flat;
+        // A bar of glass themes without a ground has the ink the wallpaper
+        // asks for, as the menu bar of macOS has.
+        let bare = theme.is_glass() && theme.bar.flat && background.is_none();
+        let theme = match bare {
+            true => glass::on_wallpaper(&theme, window, cx),
+            false => theme,
+        };
+        let differs = bare || theme.bar.flat != cx.global::<Theme>().bar.flat;
         let content: AnyElement = match differs {
             true => ThemeScope {
                 theme,
@@ -678,6 +702,9 @@ impl<V: Render> Render for EdgeSurfaceView<V> {
             .into_any_element(),
             false => self.content.clone().into_any_element(),
         };
+        // Past the strip, which is at the edge, only what grows out of it is
+        // drawn.
+        let past = self.surface.headroom;
         div()
             .size_full()
             .font_family(theme.typography.family)
@@ -685,101 +712,13 @@ impl<V: Render> Render for EdgeSurfaceView<V> {
                 div()
                     .relative()
                     .left(offset.x)
-                    .top(offset.y)
-                    .size_full()
+                    .top(offset.y + past)
+                    .w_full()
+                    .h(window.viewport_size().height - past)
                     .opacity(shown)
                     .children(background)
                     .child(content),
             )
-    }
-}
-
-/// Draws its child with another theme than the one in use: the theme is
-/// put in place while the child is laid out and painted, and the one in
-/// use is put back after each. What a widget reads of the theme as it is
-/// drawn follows; what it read before, in a handler of the pointer, does
-/// not.
-///
-/// GPUI tells the observers of a global of every change to it, and has no
-/// way to change one without telling them, so the observers of [`Theme`]
-/// hear of these swaps on every frame of such a bar. No observer of
-/// [`Theme`] may therefore draw again or refresh the windows because it
-/// heard of a change: one that does draws without end. The shell sets a
-/// new theme with `set_global` and refreshes the windows itself.
-struct ThemeScope {
-    theme: Theme,
-    child: AnyElement,
-}
-
-impl ThemeScope {
-    /// Runs `work` with the theme of the scope in place.
-    fn within<R>(theme: Theme, cx: &mut App, work: impl FnOnce(&mut App) -> R) -> R {
-        let outer = std::mem::replace(cx.global_mut::<Theme>(), theme);
-        let result = work(cx);
-        *cx.global_mut::<Theme>() = outer;
-        result
-    }
-}
-
-impl IntoElement for ThemeScope {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
-impl Element for ThemeScope {
-    type RequestLayoutState = ();
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, ()) {
-        let child = &mut self.child;
-        let layout = Self::within(self.theme, cx, |cx| child.request_layout(window, cx));
-        (layout, ())
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let child = &mut self.child;
-        Self::within(self.theme, cx, |cx| {
-            child.prepaint(window, cx);
-        });
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut (),
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let child = &mut self.child;
-        Self::within(self.theme, cx, |cx| child.paint(window, cx));
     }
 }
 
@@ -800,6 +739,7 @@ mod tests {
         EdgeSurface {
             edge,
             thickness: px(40.),
+            headroom: px(0.),
             hide: Hiding::Never,
             inset: px(0.),
             span: EdgeSpan::WHOLE,

@@ -218,6 +218,15 @@ impl Trash {
     }
 }
 
+/// The entries of the menu of a bin that is not counted.
+pub fn entries(language: Language) -> Vec<MenuEntry> {
+    { menu_deeds(None).into_iter() }
+        .map(|(deed, glyph, label)| {
+            MenuEntry::new(glyph, language.say(label), move |cx| deed.run(None, cx))
+        })
+        .collect()
+}
+
 /// What the menu offers for a bin that holds what `usage` says: opening
 /// it, and bringing back or erasing what it holds, if anything.
 fn menu_deeds(usage: Option<BinUsage>) -> Vec<(BinDeed, &'static str, &'static str)> {
