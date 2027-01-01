@@ -60,8 +60,13 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 <table>
 <tr>
 <td width="33%"><img src="assets/readme/desktop-tessera.webp" alt="Fields at the top, a dock below, a greeting and a calendar at the side"><br><b>Tessera</b> · fields above, a dock below</td>
-<td width="33%"><img src="assets/readme/desktop-macos.webp" alt="A menu bar, a dock, an analog clock and system rings"><br><b>macOS</b> · a menu bar and a dock</td>
-<td width="33%"><img src="assets/readme/desktop-windows.webp" alt="One bar at the bottom and a large clock"><br><b>Windows 11</b> · one bar, a large clock</td>
+<td width="33%"><img src="assets/readme/desktop-macos.webp" alt="A menu bar with menus, a dock, an analog clock and system rings"><br><b>macOS</b> · a menu bar and a dock that grows</td>
+<td width="33%"><img src="assets/readme/desktop-macos-dark.webp" alt="The same desktop in dark over a violet wallpaper"><br><b>macOS Dark</b> · the same in dark</td>
+</tr>
+<tr>
+<td><img src="assets/readme/desktop-studio.webp" alt="A notch, cards with a song, tasks, the moon, water and notes, and a clock of dots"><br><b>Studio</b> · your day on cards, a notch, a cat</td>
+<td><img src="assets/readme/desktop-board.webp" alt="Photographs, a mood board, habits and a book over red rocks"><br><b>Board</b> · photographs and a mood board</td>
+<td><img src="assets/readme/desktop-windows.webp" alt="One bar at the bottom and a large clock"><br><b>Windows 11</b> · one bar, a large clock</td>
 </tr>
 <tr>
 <td><img src="assets/readme/desktop-neon.webp" alt="An island at the bottom, a clock, a calendar and system rings over a neon sunset"><br><b>Neon</b> · everything in one island</td>
@@ -287,6 +292,8 @@ The installer is made by [Inno Setup 6](https://jrsoftware.org/isinfo.php) from 
 | --- | --- |
 | [docs/FEATURES.md](docs/FEATURES.md) | Every surface and widget in detail, with what was tried and what was not |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Layouts, popups, cards, themes, languages, the file manager |
+| [docs/NOTCH-AND-CARDS.md](docs/NOTCH-AND-CARDS.md) | The notch, the cat and the cards of a day |
+| [docs/MACOS.md](docs/MACOS.md) | The desktop of a Mac: menus, dock, Control Center |
 | [docs/EXTENSIONS.md](docs/EXTENSIONS.md) | The plugin model, permissions, registries and the examples |
 | [docs/DECLARED-SETTINGS.md](docs/DECLARED-SETTINGS.md) | The settings extensions and themes declare, and how the settings show them |
 | [docs/THEMES.md](docs/THEMES.md) | Theme files, layers of themes and their settings |
