@@ -16,6 +16,10 @@ use super::{Config, config_dir};
 /// it is written where the user does not have it.
 type SceneTheme = (&'static str, &'static str);
 
+/// What a desktop has that looks as one without an island: it would cover
+/// the clock or the windows named in the middle of its bar.
+const NO_ISLAND: &[(&str, &str, &str)] = &[("notch", "enabled", "false")];
+
 /// A whole desktop, put together from what can be chosen by itself.
 pub struct Scene {
     pub name: &'static str,
@@ -80,42 +84,42 @@ pub const SCENES: [Scene; 17] = [
         layout: "Windows",
         desk: "Clock",
         theme: theme!("fluent"),
-        extras: &[],
+        extras: NO_ISLAND,
     },
     Scene {
         name: "Windows 11 Light",
         layout: "Windows",
         desk: "Clock",
         theme: theme!("fluent-light"),
-        extras: &[],
+        extras: NO_ISLAND,
     },
     Scene {
         name: "GNOME",
         layout: "GNOME",
         desk: "Clock",
         theme: theme!("adwaita"),
-        extras: &[],
+        extras: NO_ISLAND,
     },
     Scene {
         name: "Plasma",
         layout: "Plasma",
         desk: "Clock",
         theme: theme!("breeze"),
-        extras: &[],
+        extras: NO_ISLAND,
     },
     Scene {
         name: "Xfce",
         layout: "Xfce",
         desk: "System",
         theme: theme!("greybird"),
-        extras: &[],
+        extras: NO_ISLAND,
     },
     Scene {
         name: "Void",
         layout: "Void",
         desk: "Clock",
         theme: theme!("void"),
-        extras: &[],
+        extras: NO_ISLAND,
     },
     Scene {
         name: "Neon",
