@@ -6,6 +6,7 @@
 name = "Breeze"
 seed = "#3daee9"
 scheme = "dark"
+controls = "fluent"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]

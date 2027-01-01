@@ -6,6 +6,7 @@
 name = "Fluent Light"
 seed = "#005fb8"
 scheme = "light"
+controls = "fluent"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]

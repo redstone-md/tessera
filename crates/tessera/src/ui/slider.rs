@@ -8,13 +8,14 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Bounds, Context, Div, InteractiveElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    ParentElement, Pixels, ScrollDelta, ScrollWheelEvent, Stateful, Styled, Window, canvas, div,
-    prelude::FluentBuilder, px,
+    AnyElement, Bounds, BoxShadow, Context, Div, Hsla, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, ScrollDelta,
+    ScrollWheelEvent, Stateful, Styled, Window, black, canvas, div, hsla, point,
+    prelude::FluentBuilder, px, white,
 };
 
 use crate::motion::Spring;
-use crate::theme::Theme;
+use crate::theme::{Controls, Theme};
 
 /// The part of the range one notch of the mouse wheel moves the share.
 const WHEEL_STEP: f32 = 0.02;
@@ -101,12 +102,16 @@ impl Slider {
         let (active, inactive) = if self.dimmed {
             (theme.colors.outline, theme.colors.surface_container_highest)
         } else {
-            (theme.colors.primary, theme.colors.secondary_container)
+            (theme.colors.primary, theme.groove())
         };
         let follow = move |view: &mut V, x: Pixels, cx: &mut Context<V>| {
             let theme = *cx.global::<Theme>();
             let share = of(view).share_under(x, &theme);
             set(view, share, cx);
+        };
+        let parts = match theme.controls {
+            Controls::Material => split_track(&theme, travel, shown, active, inactive),
+            _ => knobbed_track(&theme, travel, shown, active, inactive),
         };
         let painted = self.bounds.clone();
         div()
@@ -114,7 +119,7 @@ impl Slider {
             .flex_1()
             // Its parts have the width it had, which is not to hold it open.
             .min_w_0()
-            .h(slider.handle_height)
+            .h(slider.height())
             .relative()
             .flex()
             .items_center()
@@ -124,32 +129,7 @@ impl Slider {
                     .absolute()
                     .size_full(),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .w(travel * shown)
-                    .h(slider.track_height)
-                    .rounded_l(theme.shape.full)
-                    .rounded_r(slider.inner_radius)
-                    .bg(active),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(slider.handle_width)
-                    .h_full()
-                    .rounded(theme.shape.full)
-                    .bg(active),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(travel * (1. - shown))
-                    .h(slider.track_height)
-                    .rounded_l(slider.inner_radius)
-                    .rounded_r(theme.shape.full)
-                    .bg(inactive),
-            )
+            .children(parts)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |view, event: &MouseDownEvent, _, cx| {
@@ -196,6 +176,93 @@ impl Slider {
                 ))
             })
     }
+}
+
+/// A track in two parts with the handle between them, as Material 3 has it.
+fn split_track(
+    theme: &Theme,
+    travel: Pixels,
+    shown: f32,
+    active: Hsla,
+    inactive: Hsla,
+) -> Vec<AnyElement> {
+    let slider = theme.slider;
+    let part = |length: Pixels, color: Hsla| {
+        let part = div().flex_none().w(length).bg(color);
+        part.h(slider.track_height)
+    };
+    let full = theme.shape.full;
+    let reached = part(travel * shown, active)
+        .rounded_l(full)
+        .rounded_r(slider.inner_radius);
+    let handle = part(slider.handle_width, active)
+        .h(slider.handle_height)
+        .rounded(full);
+    let rest = part(travel * (1. - shown), inactive)
+        .rounded_l(slider.inner_radius)
+        .rounded_r(full);
+    [reached, handle, rest]
+        .map(|part| part.into_any_element())
+        .into()
+}
+
+/// A whole track with a knob on it: a white capsule for macOS, a ring
+/// around a dot of the accent for Fluent.
+fn knobbed_track(
+    theme: &Theme,
+    travel: Pixels,
+    shown: f32,
+    active: Hsla,
+    inactive: Hsla,
+) -> Vec<AnyElement> {
+    let slider = theme.slider;
+    let light = theme.colors.surface_container.l > 0.5 || theme.colors.on_surface.l < 0.5;
+    let line = div()
+        .absolute()
+        .left_0()
+        .h(slider.track_height)
+        .rounded(theme.shape.full);
+    let rest = line.bg(inactive).right_0();
+    let line = div()
+        .absolute()
+        .left_0()
+        .h(slider.track_height)
+        .rounded(theme.shape.full);
+    let reached = line.bg(active).w(travel * shown + slider.handle_width / 2.);
+    let knob = div()
+        .absolute()
+        .left(travel * shown)
+        .w(slider.handle_width)
+        .h(slider.handle_height)
+        .rounded(theme.shape.full);
+    let knob = match theme.controls {
+        Controls::Fluent => knob
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(if light {
+                white()
+            } else {
+                hsla(0., 0., 0.27, 1.)
+            })
+            .border_1()
+            .border_color(black().opacity(0.14))
+            .child(
+                div()
+                    .size(slider.handle_height * 0.6)
+                    .rounded(theme.shape.full)
+                    .bg(active),
+            ),
+        _ => knob.bg(white()).shadow(vec![BoxShadow {
+            color: black().opacity(0.28),
+            offset: point(px(0.), px(1.)),
+            blur_radius: px(3.),
+            spread_radius: px(0.),
+        }]),
+    };
+    [rest, reached, knob]
+        .map(|part| part.into_any_element())
+        .into()
 }
 
 #[cfg(test)]

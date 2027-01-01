@@ -31,6 +31,7 @@ use crate::rules::RuleConfig;
 use crate::rules::matching::Pattern;
 use crate::snap::SnapConfig;
 use crate::switcher::SwitcherConfig;
+use crate::theme::Controls;
 use crate::tiling::TilingConfig;
 use crate::wallpaper::WallpaperConfig;
 use crate::workspaces::WorkspacesConfig;
@@ -750,6 +751,9 @@ pub struct Config {
     /// until they have the contrast WCAG 2.1 asks for.
     #[serde(default = "yes")]
     pub contrast: bool,
+    /// The family the controls of every theme are drawn after, in place of
+    /// the one the theme names.
+    pub controls: Option<Controls>,
     /// The language of the settings, the marketplace, the calendar, the
     /// lists of notifications and problems and the names in the clock.
     #[serde(default)]

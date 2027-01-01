@@ -1352,7 +1352,7 @@ fn chip(theme: &Theme, text: String, buttons: Vec<AnyElement>) -> AnyElement {
         .flex()
         .items_center()
         .gap(theme.spacing.tiny)
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .bg(mix(
             theme.colors.surface_container_highest,
             theme.colors.on_surface,
@@ -1820,7 +1820,7 @@ fn list_button(
         .flex()
         .items_center()
         .justify_center()
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .text_color(theme.colors.on_surface_variant)
         .instant_states(gpui::transparent_black(), theme.colors.on_surface)
         .child(icon(theme, glyph).text_size(theme.typography.label_size))

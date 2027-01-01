@@ -4,11 +4,13 @@
 //! A segmented button, as in Material 3: a few answers side by side in one
 //! outline, the chosen one filled.
 
-use gpui::{Div, ParentElement, Pixels, SharedString, Styled, div, px};
+use gpui::{
+    Div, ParentElement, Pixels, SharedString, Styled, div, prelude::FluentBuilder, px, white,
+};
 
-use super::{one_line, state_layer};
+use super::{layer_share, one_line, state_layer};
 use crate::motion::InteractionState;
-use crate::theme::Theme;
+use crate::theme::{Controls, Shape, Theme};
 
 /// The line round the segments.
 const STROKE: Pixels = px(1.);
@@ -37,6 +39,9 @@ pub fn segment(
     last: bool,
     state: InteractionState,
 ) -> Div {
+    if theme.controls != Controls::Material {
+        return tray_segment(theme, text.into(), chosen, first, last, state);
+    }
     let (ground, color) = if chosen {
         (theme.colors.secondary_container, theme.colors.primary)
     } else {
@@ -67,6 +72,64 @@ pub fn segment(
             .border_r(STROKE)
             .rounded_tr(theme.shape.full)
             .rounded_br(theme.shape.full);
+    }
+    segment
+}
+
+/// A segment of a tray on which the chosen one lies raised, as macOS and
+/// Fluent have it. It is as wide as one with lines.
+fn tray_segment(
+    theme: &Theme,
+    text: SharedString,
+    chosen: bool,
+    first: bool,
+    last: bool,
+    state: InteractionState,
+) -> Div {
+    /// How far the raised one stays from the edge of the tray.
+    const INSET: Pixels = px(2.);
+
+    let colors = theme.colors;
+    let radius = theme.control_radius();
+    let light = colors.on_surface.l < 0.5;
+    let raised = match light {
+        true => white(),
+        false => white().opacity(0.22),
+    };
+    let face = match chosen {
+        true => raised,
+        false => colors.on_surface.opacity(layer_share(state)),
+    };
+    let mut segment = div()
+        .relative()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .px(padding(theme))
+        .ml(STROKE)
+        .text_color(colors.on_surface)
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_0()
+                .left(-STROKE)
+                .bg(colors.on_surface.opacity(0.09))
+                .when(first, |tray| tray.rounded_l(radius))
+                .when(last, |tray| tray.rounded_r(radius)),
+        )
+        .child(
+            div()
+                .absolute()
+                .inset(INSET)
+                .rounded(Shape::within(radius, INSET))
+                .bg(face),
+        )
+        .child(div().relative().child(one_line(text)));
+    if last {
+        segment = segment.mr(STROKE);
     }
     segment
 }

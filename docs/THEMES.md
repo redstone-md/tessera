@@ -8,6 +8,7 @@ A theme is a TOML file in the `themes` directory of the configuration directory 
 name = "Glacier"     # what the settings call it; the name of the file where it gives none
 seed = "#3fd0e8"     # a color every color role is derived from; "accent" or "wallpaper" follow Windows
 scheme = "dark"      # "dark", "light" or "system"; dark where no theme says
+controls = "macos"   # the shape of switches, sliders, choices and buttons: "material" (the default), "macos" or "fluent"
 
 [colors]             # single roles as #rrggbb, applied over the derived ones
 primary = "#3fd0e8"
@@ -39,9 +40,10 @@ The theme in use is made exactly so:
 1. Start from the built-in theme.
 2. Apply the base theme, and then each layer in turn, each over the result so far, in three steps:
    1. its `seed` and `scheme`: where it sets either, every color role is derived again, from the seed and the scheme last set by it or by a theme below it, so a layer that sets a seed replaces the `[colors]` of the themes below, and a layer that sets only `scheme = "light"` derives the colors of the seed below it in light; where no seed was set, a dark scheme gives the built-in colors again;
-   2. its own tokens: `[colors]`, then the lengths, font and springs;
+   2. its own tokens: `controls`, whose family brings its own `[slider]` and `[meter]`, then `[colors]`, then the lengths, font and springs;
    3. its own settings, with the values `[theme_options.<its name>]` gives them (see below), in the order they are declared.
-3. Correct the contrast once, at the end, unless `contrast = false`.
+3. Apply `controls` of `config.toml`, where it is set.
+4. Correct the contrast once, at the end, unless `contrast = false`.
 
 One function does all of it, for the base theme, the layers, the overlays of choices and the values of settings alike. A file of any of them that changes is applied again within about two seconds: every layer's file is watched, not only the base theme's. A layer that cannot be read is reported and left out.
 

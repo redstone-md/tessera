@@ -6,6 +6,7 @@
 name = "macOS Light"
 seed = "#0057b8"
 scheme = "light"
+controls = "macos"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]

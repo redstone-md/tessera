@@ -9,7 +9,7 @@ use gpui::{
 };
 
 use super::{InstantStates, one_line};
-use crate::theme::Theme;
+use crate::theme::{Controls, Theme};
 
 const HEIGHT: Pixels = px(32.);
 
@@ -22,7 +22,10 @@ pub fn chip(
 ) -> Stateful<Div> {
     let colors = theme.colors;
     let (ground, color) = match chosen {
-        true => (colors.secondary_container, colors.on_surface),
+        true if theme.controls == Controls::Material => {
+            (colors.secondary_container, colors.on_surface)
+        }
+        true => theme.chosen(),
         false => (colors.surface_container, colors.on_surface_variant),
     };
     div()
@@ -32,7 +35,7 @@ pub fn chip(
         .px(theme.spacing.medium)
         .flex()
         .items_center()
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .bg(ground)
         .text_color(color)
         .text_size(theme.typography.label_size)

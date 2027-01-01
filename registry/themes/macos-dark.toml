@@ -6,6 +6,7 @@
 name = "macOS Dark"
 seed = "#74b5ff"
 scheme = "dark"
+controls = "macos"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]

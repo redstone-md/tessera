@@ -374,7 +374,7 @@ impl Render for BrightnessSlider {
         let Some(share) = self.brightness.read(cx).share else {
             let text = "This display does not let its brightness be set";
             return div()
-                .min_h(slider.handle_height)
+                .min_h(slider.height())
                 .px(theme.spacing.small)
                 .flex()
                 .items_center()
@@ -399,7 +399,7 @@ impl Render for BrightnessSlider {
             .gap(theme.spacing.small)
             .child(
                 div()
-                    .size(slider.handle_height)
+                    .size(slider.height())
                     .flex_none()
                     .flex()
                     .items_center()

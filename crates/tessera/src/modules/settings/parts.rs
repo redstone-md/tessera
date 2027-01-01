@@ -76,7 +76,7 @@ pub(super) static LOOK: Part = Part {
             ])],
         ),
     ],
-    below: &[Piece::Card("Contrast")],
+    below: &[Piece::Card("Controls"), Piece::Card("Contrast")],
 };
 
 pub(super) static DESKTOP: Part = Part {

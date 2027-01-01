@@ -650,7 +650,7 @@ impl List {
             .flex_none()
             .px(theme.spacing.small + theme.spacing.tiny)
             .py(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .text_color(theme.colors.primary)
             .bg(state_layer(theme, base, state))
             .on_click(move |_, _, cx| click(cx))

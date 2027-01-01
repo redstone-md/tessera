@@ -1430,3 +1430,6 @@ short-weekdays = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."]
 "Offline" = "Hors ligne"
 "no internet" = "pas d’internet"
 "Network, sound and battery" = "Réseau, son et batterie"
+"Controls" = "Commandes"
+"As the theme" = "Comme le thème"
+"Show less" = "Afficher moins"

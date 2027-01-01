@@ -405,6 +405,18 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
+        card: "Controls",
+        title: "Style",
+        target: Target::Key("controls"),
+        shown: Shown::Always,
+        kind: Kind::Choice(&[
+            ("As the theme", Answer::Unset),
+            ("Material", Answer::Text("material")),
+            ("macOS", Answer::Text("macos")),
+            ("Fluent", Answer::Text("fluent")),
+        ]),
+    },
+    Setting {
         card: "Contrast",
         title: "Keep text readable (WCAG 2.1 AA)",
         target: Target::Key("contrast"),
@@ -1149,7 +1161,7 @@ impl Render for Lifted {
             .px(chip_padding(&theme))
             .flex()
             .items_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(theme.colors.primary)
             .font_family(theme.typography.family)
             .text_size(theme.typography.label_size)
@@ -1951,7 +1963,7 @@ impl Settings {
             .flex()
             .items_center()
             .gap(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(mix(
                 theme.colors.surface_container_highest,
                 theme.colors.on_surface,
@@ -2012,7 +2024,7 @@ impl Settings {
             .flex()
             .items_center()
             .gap(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(state_layer(&theme, base, state))
             // A widget no module provides is shown, but dimmed.
             .text_color(if known {
@@ -2358,7 +2370,7 @@ impl Settings {
                     .flex()
                     .items_center()
                     .gap(theme.spacing.tiny + theme.spacing.tiny)
-                    .rounded(theme.shape.full)
+                    .rounded(theme.control_radius())
                     .bg(mix(
                         theme.colors.surface_container_highest,
                         theme.colors.on_surface,

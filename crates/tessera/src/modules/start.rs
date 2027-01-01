@@ -654,7 +654,7 @@ impl Power {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(state_layer_of(base, color, state))
             .text_color(color)
             .child(

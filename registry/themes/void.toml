@@ -8,6 +8,7 @@
 name = "Void"
 seed = "#478061"
 scheme = "dark"
+controls = "fluent"
 
 # Every role is set, so the theme looks the same whatever it is derived from.
 [colors]

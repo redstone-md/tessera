@@ -805,7 +805,7 @@ impl Render for LevelControl {
         let mute_state = self.mute.state(window);
         let mute = div()
             .id("volume-mute")
-            .size(slider.handle_height)
+            .size(slider.height())
             .flex_none()
             .flex()
             .items_center()
@@ -1069,7 +1069,7 @@ impl Render for DeviceList {
             );
         }
         let row_span = if self.sliders.is_some() {
-            ROW_HEIGHT + theme.slider.handle_height + theme.spacing.tiny
+            ROW_HEIGHT + theme.slider.height() + theme.spacing.tiny
         } else {
             ROW_HEIGHT
         };

@@ -710,19 +710,19 @@ impl WallpaperSettings {
         let element = match face {
             Face::Glyph(glyph) => base
                 .size(px(BUTTON))
-                .rounded(theme.shape.full)
+                .rounded(theme.control_radius())
                 .bg(state_layer(&theme, colors.surface_container, state))
                 .text_color(colors.on_surface_variant)
                 .child(icon(&theme, glyph).text_size(theme.typography.label_size)),
             Face::Chip(text, chosen) => {
                 let (ground, color) = if chosen {
-                    (colors.secondary_container, colors.primary)
+                    theme.chosen()
                 } else {
                     (colors.surface_container_highest, colors.on_surface)
                 };
                 base.h(px(CHIP))
                     .px(theme.spacing.small + theme.spacing.tiny)
-                    .rounded(theme.shape.full)
+                    .rounded(theme.control_radius())
                     .bg(state_layer(&theme, ground, state))
                     .text_color(color)
                     .child(text)

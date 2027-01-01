@@ -250,7 +250,7 @@ pub fn choice_button(
         .flex()
         .items_center()
         .justify_center()
-        .rounded(theme.shape.full)
+        .rounded(theme.control_radius())
         .bg(state_layer_of(ground, text, state))
         .text_color(text)
         .font_weight(STRONG)

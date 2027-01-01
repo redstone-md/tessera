@@ -163,7 +163,7 @@ impl Settings {
             .flex_none()
             .items_center()
             .gap(theme.spacing.small)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(theme.colors.on_surface.opacity(share.clamp(0., 1.)))
             .text_color(theme.colors.on_surface_variant)
             .child(

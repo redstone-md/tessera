@@ -32,14 +32,16 @@ pub struct Scene {
 
 /// The checksums of the theme files earlier versions of Tessera wrote, with
 /// the line ends of Unix: macOS Light and macOS Dark of 0.7.0, then Fluent,
-/// Fluent Light, Void and Terminal of 0.8.0.
-const EARLIER: [&str; 6] = [
+/// Fluent Light, Void, Terminal, macOS Light and macOS Dark of 0.8.0.
+const EARLIER: [&str; 8] = [
     "9f710c81a2eb71220a4c18f1b3fdc5354df77cee527ac9cfe49c169a0bfe9c94",
     "87e1d225f2541fad2b06e6f22ac53872a182be6f5d1aa68c248ca5f839633529",
     "a4b51d4b774118293c5fb930eee1a5a9bae35067acc1b41fb002ec57a1ae42d6",
     "1477e39e6d49eeb69194a5bfa29c5a33dc640ae5e3d50b0839d5df56f06c3255",
     "253907e5c6892a491142201952ef0a8e81f42c61b35c2b2d5dbc1b37298850ff",
     "e47b596bc341918d010952500f555aefa01d49a196f0dd3ad3ae1bcc74e28e10",
+    "53b935831721ac8eb354dd2023ce9084f8757eae7404123a9f3026d5238c3e53",
+    "1174221e3a22b022271056c0f9ce883adb35c95ca2c8e29eb7a77ef6f57f4166",
 ];
 
 macro_rules! theme {

@@ -1430,3 +1430,6 @@ short-weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 "Offline" = "Немає мережі"
 "no internet" = "без інтернету"
 "Network, sound and battery" = "Мережа, звук і батарея"
+"Controls" = "Елементи керування"
+"As the theme" = "Як у темі"
+"Show less" = "Згорнути"

@@ -849,7 +849,7 @@ impl Panel {
             .flex()
             .items_center()
             .gap(theme.spacing.tiny)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(theme.colors.primary)
             .hover(move |style| style.bg(hovered))
             .cursor_pointer()

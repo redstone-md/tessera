@@ -683,7 +683,7 @@ impl Render for TextField {
             .flex()
             .items_center()
             .gap(theme.spacing.small)
-            .rounded(theme.shape.full)
+            .rounded(theme.control_radius())
             .bg(theme.colors.surface_container_highest)
             .children(glyph)
             .child(text)

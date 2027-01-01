@@ -15,6 +15,10 @@
 # of the themes directory of the repository are meant for this.
 # theme_layers = ["dense", "round"]
 
+# The shape of switches, sliders, choices and buttons: "material", "macos"
+# or "fluent". Without it the theme says.
+# controls = "macos"
+
 # The values of the settings a theme declares with [[setting]] entries, by
 # the name of the theme; "builtin" is the built-in theme, which declares
 # accent, scheme, corners, density, font, bar_height and dock_size. The

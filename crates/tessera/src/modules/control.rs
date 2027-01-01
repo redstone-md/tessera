@@ -29,6 +29,9 @@ use grid::Span;
 const CELL: f32 = 64.;
 const GAP: f32 = 12.;
 
+/// How far a tile with a heading keeps from its round ends.
+const INSET: f32 = 20.;
+
 /// How many cells stand in a row.
 const COLUMNS: usize = 4;
 
@@ -129,7 +132,7 @@ fn cell(index: usize, cell: &Cell, at: Span, theme: &Theme, language: Language) 
     let inside = match cell.fills {
         true => inside.child(cell.view.clone()),
         false => inside
-            .px(theme.spacing.medium)
+            .px(px(if cell.title.is_some() { INSET } else { 14. }))
             .py(theme.spacing.small)
             .flex()
             .flex_col()
