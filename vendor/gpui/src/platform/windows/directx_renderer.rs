@@ -1008,9 +1008,21 @@ impl Drop for DirectXRenderer {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
         report_live_objects(&self.devices.device).ok();
+        // Changed for Tessera: Direct3D keeps what was released until the
+        // context, which all windows share, is flushed, and what is bound
+        // to it until something else is. A closed window kept its buffers
+        // until another one was opened.
+        let context = self.devices.device_context.clone();
         unsafe {
+            context.OMSetRenderTargets(None, None);
+            context.VSSetShaderResources(0, Some(&[None]));
+            context.PSSetShaderResources(0, Some(&[None]));
+            context.VSSetShaderResources(1, Some(&[None]));
+            context.PSSetShaderResources(1, Some(&[None]));
+            drop(self.direct_composition.take());
             ManuallyDrop::drop(&mut self.devices);
             ManuallyDrop::drop(&mut self.resources);
+            context.Flush();
         }
     }
 }
