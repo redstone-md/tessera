@@ -11,6 +11,7 @@ use gpui::{
 };
 
 use super::NotificationList;
+use super::stack::GAP;
 use crate::config::{PopupConfig, WidgetSpec};
 use crate::glass;
 use crate::module::{WidgetContext, WidgetRegistry};
@@ -91,8 +92,9 @@ impl Render for NotificationCenter {
             .w_full()
             .flex()
             .flex_col()
-            .gap(px(12.))
-            .child(self.list.clone())
+            .gap(px(GAP))
+            // The last card of the list keeps its gap to what follows.
+            .child(div().w_full().mb(px(-GAP)).child(self.list.clone()))
             .children(cards)
     }
 }

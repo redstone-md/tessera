@@ -61,7 +61,7 @@ use crate::preview::{PreviewOwner, Previews};
 use crate::rules::Rules;
 use crate::shell::Shell;
 use crate::surface::{EdgeSurface, edge_of, headroom_of};
-use crate::theme::Theme;
+use crate::theme::{Controls, Theme};
 use crate::ui::{Pick, icon, logo, one_line, outline_ring, state_layer};
 use crate::waiting::{Pace, either};
 use crate::workspaces::Workspaces;
@@ -1752,6 +1752,11 @@ impl WindowList {
         } else {
             waiting.to_string()
         };
+        // That of macOS is red whatever the accent is.
+        let (ground, text_color) = match theme.controls {
+            Controls::MacOs => (gpui::rgb(0xff3b30).into(), gpui::white()),
+            _ => (theme.colors.primary, theme.colors.on_primary),
+        };
         // The badge grows out of its middle.
         let inset = size * (1. - shown) / 2.;
         div()
@@ -1766,8 +1771,8 @@ impl WindowList {
             .justify_center()
             .overflow_hidden()
             .rounded(theme.shape.full)
-            .bg(theme.colors.primary)
-            .text_color(theme.colors.on_primary)
+            .bg(ground)
+            .text_color(text_color)
             .text_size(size * 0.62 * shown.min(1.))
             .font_weight(gpui::FontWeight::BOLD)
             .opacity(shown.min(1.))

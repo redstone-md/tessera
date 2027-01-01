@@ -22,7 +22,7 @@ use card::card;
 
 /// The height of a card, and the space under it.
 const CARD: f32 = 78.;
-const GAP: f32 = 8.;
+pub(super) const GAP: f32 = 8.;
 
 /// How far the card behind another shows under it, how much narrower it is
 /// on each side, and how many are shown.
@@ -194,6 +194,7 @@ fn empty(theme: &Theme, cx: &Context<NotificationList>) -> AnyElement {
         .relative()
         .w_full()
         .p(theme.spacing.medium)
+        .mb(px(GAP))
         .text_center()
         .child(plate(theme, theme.shape.large))
         .child(div().relative().child(said))
