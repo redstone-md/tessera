@@ -287,6 +287,8 @@ pub struct GlassMetrics {
     /// How much of the color of a panel lies over the wallpaper that
     /// shines through it, from 0 to 1; panels are not of glass at 1.
     pub opacity: f32,
+    /// The color of the panel the theme is drawn on, where that is glass.
+    pub under: Option<Hsla>,
 }
 
 /// How much of a button of a thin bar its icon takes.
@@ -445,7 +447,10 @@ impl Default for Theme {
                     damping_ratio: 1.,
                 },
             },
-            glass: GlassMetrics { opacity: 1. },
+            glass: GlassMetrics {
+                opacity: 1.,
+                under: None,
+            },
             menu: MenuMetrics {
                 row_height: px(36.),
                 gap: px(4.),
@@ -564,6 +569,7 @@ impl Theme {
         let veil = |light_strength: f32, dark_strength: f32| {
             gpui::white().opacity(if light { light_strength } else { dark_strength })
         };
+        theme.glass.under = Some(self.over_all());
         let colors = &mut theme.colors;
         // The content color at no strength, as in `on_bar`.
         colors.surface_container = colors.on_surface.opacity(0.);
@@ -574,6 +580,12 @@ impl Theme {
         };
         colors.outline_variant = colors.on_surface.opacity(0.14);
         theme
+    }
+
+    /// What a menu that opens over the content of a window lies on: the
+    /// color of a panel, which nothing shines through, on glass too.
+    pub fn over_all(&self) -> Hsla {
+        self.glass.under.unwrap_or(self.colors.surface_container)
     }
 
     /// The corners of a surface laid inside a card, at the card's padding

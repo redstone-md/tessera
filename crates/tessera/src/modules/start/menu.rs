@@ -516,7 +516,7 @@ impl Render for AppMenu {
             .rounded(theme.shape.medium)
             .border_1()
             .border_color(theme.colors.outline)
-            .bg(theme.colors.surface_container)
+            .bg(theme.over_all())
             .font_family(theme.typography.family)
             .text_size(theme.typography.label_size)
             .on_key_down(cx.listener(|this, event, window, cx| this.key_down(event, window, cx)))
