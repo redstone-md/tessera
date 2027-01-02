@@ -85,7 +85,11 @@ impl Render for LargeClock {
             .items_center()
             .justify_center()
             .font_weight(FontWeight::SEMIBOLD)
-            .child(self.text(language.moment(now, &look.time), look.digits, time))
+            .child(self.text(
+                capital(&language.moment(now, &look.time)),
+                look.digits,
+                time,
+            ))
             .child(self.text(capital(&language.moment(now, &look.date)), small, date))
     }
 }
