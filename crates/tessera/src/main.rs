@@ -67,6 +67,7 @@ mod time_zones;
 mod tip;
 mod tray_settings;
 mod ui;
+mod veil;
 mod waiting;
 mod wallpaper;
 mod window_actions;

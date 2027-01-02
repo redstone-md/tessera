@@ -8,9 +8,9 @@
 //! window menu asks the same of the window it is for.
 
 use gpui::{
-    App, AsyncApp, Bounds, Context, CursorStyle, FocusHandle, InteractiveElement, IntoElement,
+    App, AsyncApp, Context, CursorStyle, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, Point,
-    Render, StatefulInteractiveElement, Styled, Window, WindowHandle, div, point, px, size,
+    Render, StatefulInteractiveElement, Styled, Window, WindowHandle, div, px,
 };
 
 use crate::i18n::Language;
@@ -18,10 +18,10 @@ use crate::motion::Interaction;
 use crate::platform::{
     AppWindow, AppWindowId, Display, NativeSurface, RunningProcess, ScreenRect, pointer_at,
 };
-use crate::popup::{open_floating, retire_floating};
-use crate::snap::anchor_at;
+use crate::popup::retire_floating;
 use crate::theme::Theme;
 use crate::ui::{STRONG, choice_button, icon, one_line, pill, release_hover};
+use crate::veil::open_veil;
 
 const ICON_KILL: &str = "\u{e7ba}";
 
@@ -218,7 +218,7 @@ pub fn pick(cx: &mut App) {
     let mut veils = Vec::new();
     for display in Display::all() {
         let keyboard = under_pointer.is_none_or(|under| under.key == display.key);
-        match open_veil(display, keyboard, cx) {
+        match open_veil(display, keyboard, cx, move |cx| KillView::new(display, cx)) {
             Ok(veil) => veils.push(veil),
             Err(error) => report!("a display is not covered to choose a window: {error:#}"),
         }
@@ -270,65 +270,20 @@ pub fn ask_to_kill(id: AppWindowId, cx: &mut App) {
             report!("the program of the window is not found, so nothing is ended");
             return;
         }
-        cx.update(|cx| match open_veil(display, true, cx) {
-            Ok(veil) => {
-                let killing = cx.default_global::<Killing>();
-                killing.veils = vec![veil];
-                killing.asking = Some(candidate);
-                Killing::redraw(cx);
-            }
-            Err(error) => report!("the program of a window is not asked about: {error:#}"),
-        })
+        cx.update(
+            |cx| match open_veil(display, true, cx, move |cx| KillView::new(display, cx)) {
+                Ok(veil) => {
+                    let killing = cx.default_global::<Killing>();
+                    killing.veils = vec![veil];
+                    killing.asking = Some(candidate);
+                    Killing::redraw(cx);
+                }
+                Err(error) => report!("the program of a window is not asked about: {error:#}"),
+            },
+        )
         .ok();
     })
     .detach();
-}
-
-/// Opens a veil over all of `display`, which takes the keyboard where
-/// `keyboard`.
-fn open_veil(
-    display: Display,
-    keyboard: bool,
-    cx: &mut App,
-) -> anyhow::Result<WindowHandle<KillView>> {
-    let frame = display.frame;
-    let scale = display.scale.max(0.1);
-    let rough = Bounds {
-        origin: point(px(frame.left as f32 / scale), px(frame.top as f32 / scale)),
-        size: size(
-            px((frame.right - frame.left) as f32 / scale),
-            px((frame.bottom - frame.top) as f32 / scale),
-        ),
-    };
-    let display_id = anchor_at(&display, (frame.left, frame.top), cx).display_id;
-    open_floating(rough, display_id, keyboard, cx, move |window, cx| {
-        match NativeSurface::of(window) {
-            // The window takes its place only while nothing of the user
-            // interface is being worked on, as it is right after this.
-            Ok(native) => cx
-                .spawn(async move |_, _| {
-                    if let Err(error) = settle(native, frame, keyboard) {
-                        report!("a veil to choose a window is not where it belongs: {error:#}");
-                    }
-                })
-                .detach(),
-            Err(error) => report!("a veil to choose a window is not where it belongs: {error:#}"),
-        }
-        KillView::new(display, cx)
-    })
-}
-
-/// Gives the veil `native` its styles, places it over `frame` and shows
-/// it, taking the keyboard where `keyboard`. Every veil can take the
-/// keyboard, as the one a window is chosen on asks the question.
-fn settle(native: NativeSurface, frame: ScreenRect, keyboard: bool) -> anyhow::Result<()> {
-    native.adopt_as_popup()?;
-    native.place(frame)?;
-    native.reveal(false);
-    if keyboard {
-        native.take_keyboard();
-    }
-    Ok(())
 }
 
 /// The root view of a veil over one display.
