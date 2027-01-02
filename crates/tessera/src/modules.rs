@@ -21,6 +21,7 @@ pub mod devices;
 mod display_mode;
 mod display_settings;
 mod focused;
+mod folder;
 mod games;
 mod hdr;
 mod hotspot;
@@ -129,6 +130,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(record::RecordModule),
         Box::new(color_picker::ColorPickerModule),
         Box::new(games::GamesModule),
+        Box::new(folder::FolderModule),
         Box::new(looks::LooksModule),
         Box::new(plan::PlanModule),
         Box::new(power_dialog::PowerDialogModule),

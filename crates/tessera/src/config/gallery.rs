@@ -77,6 +77,7 @@ pub const DESK_WIDGETS: &[DeskWidget] = &[
     ),
     bare("Clock of glowing tubes", (400, 150), r#""nixie-clock""#),
     panel("Record that plays", (400, 168), r#""vinyl""#),
+    panel("Folder of apps and games", (420, 300), r#""folder""#),
     panel("Games of Steam", (420, 170), r#""games""#),
     panel("What to play tonight", (380, 250), r#""play-tonight""#),
     panel(

@@ -37,6 +37,7 @@ pub(super) const WIDGET_LABELS: &[(&str, &str)] = &[
     ("files", "File manager"),
     ("focus", "Focus"),
     ("focused", "Window title"),
+    ("folder", "Folder of apps and games"),
     ("games", "Games of Steam"),
     ("gpu", "Graphics"),
     ("greeting", "Greeting"),

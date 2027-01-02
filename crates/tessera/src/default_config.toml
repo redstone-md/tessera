@@ -611,6 +611,8 @@
 #               hour_height (34)
 #   "top-programs"  the programs that take the most; option by, "cpu" or
 #               "memory", count (6) and interval; the popups "cpu" and "memory"
+#   "folder"    applications, games and files together, for a card; options
+#               items, path, games, title, tabs, names, size and count
 #   "looks"     a strip of wallpapers with their colors, and a random one
 #   "notifications"  the notifications Tessera keeps: those of the Windows
 #               notification center and the history of those that left it,

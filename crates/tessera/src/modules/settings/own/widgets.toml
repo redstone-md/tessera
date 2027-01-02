@@ -230,3 +230,16 @@ setting = [
     { key = "size", kind = "slider", label = "Size", default = 128, min = 80, max = 320, step = 4, unit = "px" },
     { key = "turn", kind = "slider", label = "Time of a turn", default = 2, min = 1, max = 20, step = 0.5, unit = "s" },
 ]
+
+[[widget]]
+names = ["folder"]
+setting = [
+    { key = "title", kind = "text", label = "Title", placeholder = "Everything at hand" },
+    { key = "items", kind = "list", label = "What it holds", description = "Names of apps and games, paths and addresses; a name of your own goes before =", placeholder = "Steam" },
+    { key = "path", kind = "text", label = "Folder of the disk", description = "A path, or desktop, documents, downloads, pictures, music, videos", placeholder = "desktop" },
+    { key = "games", kind = "toggle", label = "Games of Steam" },
+    { key = "tabs", kind = "toggle", label = "Tabs by kind", default = true },
+    { key = "names", kind = "toggle", label = "Names under the icons", default = true },
+    { key = "size", kind = "slider", label = "Size of the icons", default = 44, min = 24, max = 96, step = 2, unit = "px" },
+    { key = "count", kind = "slider", label = "At most", default = 24, min = 1, max = 96 },
+]
