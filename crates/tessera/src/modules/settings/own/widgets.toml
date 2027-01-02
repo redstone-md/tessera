@@ -76,6 +76,7 @@ setting = [
 names = ["tasks"]
 setting = [
     { key = "write", kind = "toggle", label = "Line to write a task in", default = false },
+    { key = "rows", kind = "slider", label = "Room for tasks in a popup", default = 0, min = 0, max = 20 },
 ]
 
 [[widget]]

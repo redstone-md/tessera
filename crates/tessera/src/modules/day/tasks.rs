@@ -8,7 +8,8 @@
 use chrono::NaiveDate;
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    Render, StatefulInteractiveElement, Styled, Subscription, Window, div, px,
+    Render, StatefulInteractiveElement, Styled, Subscription, Window, div, prelude::FluentBuilder,
+    px,
 };
 
 use super::file::Task;
@@ -20,18 +21,25 @@ use crate::modules::clock::{capital, follow_minutes};
 use crate::theme::Theme;
 use crate::ui::{STRONG, one_line, round_button};
 
+/// How high the row of a task is at least.
+const ROW: f32 = 28.;
+
 pub(super) struct Tasks {
     field: Option<Entity<TextField>>,
+    /// How many tasks there is room for at least, where the height is that
+    /// of what is held, as in a popup.
+    rows: usize,
     focused: bool,
     _changes: Subscription,
 }
 
 impl Tasks {
-    pub(super) fn new(writes: bool, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(writes: bool, rows: usize, cx: &mut Context<Self>) -> Self {
         // For the day to change at midnight.
         follow_minutes(cx);
         Self {
             field: writes.then(|| field("Add a task for today", cx)),
+            rows,
             focused: false,
             _changes: Day::follow(cx),
         }
@@ -104,7 +112,7 @@ fn row(theme: &Theme, index: usize, task: &Task, removes: bool) -> AnyElement {
     let text = if task.done { text.line_through() } else { text };
     div()
         .flex_none()
-        .min_h(px(28.))
+        .min_h(px(ROW))
         .flex()
         .items_center()
         .gap(theme.spacing.small)
@@ -153,8 +161,10 @@ impl Render for Tasks {
         tasks.sort_by_key(|(_, task)| task.done);
         let none = tasks.is_empty();
         div()
-            .size_full()
-            .min_h_0()
+            .map(|whole| match self.rows {
+                0 => whole.size_full().min_h_0(),
+                _ => whole.w_full().flex_none(),
+            })
             .flex()
             .flex_col()
             .gap(theme.spacing.small)
@@ -169,8 +179,10 @@ impl Render for Tasks {
             .child(
                 div()
                     .id("tasks")
-                    .flex_1()
-                    .min_h_0()
+                    .map(|list| match self.rows {
+                        0 => list.flex_1().min_h_0(),
+                        rows => list.flex_none().h(px(ROW * rows.min(tasks.len()) as f32)),
+                    })
                     .overflow_y_scroll()
                     .flex()
                     .flex_col()
