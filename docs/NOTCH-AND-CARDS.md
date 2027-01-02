@@ -52,7 +52,7 @@ A gesture and the `run` of a button name an [action](CONFIGURATION.md) and what 
 
 A button of your own is written as its name, `=` and the action with what it is given. An icon of Segoe Fluent Icons and a space may stand before the name: `"\ue756 Terminal=open wt.exe"`. The table `{ icon = "\ue756", title = "Terminal", run = "open wt.exe" }` says the same.
 
-The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings`, `shape`, `assistant`, `record` (the recorder of Windows), `cat` (feeds the cat), `look` (the next [look](THEMES.md#looks)) and `color` (the [color picker](CONFIGURATION.md)). The tab `actions` shows those of `tiles`, written in the same way, as tiles with their names.
+The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings`, `shape`, `assistant`, `record` (the recorder of Windows), `cat` (feeds the cat), `look` (the next [look](THEMES.md#looks)), `color` (the [color picker](CONFIGURATION.md)), `turbo` (everything for speed until the next click, lit while it holds), `open-file` (chooses a file and opens it) and `today` (the [window of the day](#the-window-of-the-day)). The tab `actions` shows those of `tiles`, written in the same way, as tiles with their names.
 
 The action `notch` does by a key what the pointer does: `open`, `expand`, `shape` (from notch to island and back), `island`, `notch`, or the name of a tab:
 
@@ -127,6 +127,19 @@ still = false     # true keeps it where it is
 
 It walks on the dock of the primary display, sits, blinks and sleeps, and a click pleases it. The action `cat feed` gives it a bowl, and switches it on where it is off. Where no dock is shown at the bottom it walks at the lower edge of what the bars leave.
 
+## The window of the day
+
+The popup `today` has the greeting, what plays, the timer and the tasks in one column, the month and the notifications in the other. The button `today` of the island opens it, as do `popup today` in a `[[key]]` and `popup = "today"` of any widget of a bar:
+
+```toml
+[[key]]
+press = "ctrl+alt+d"
+action = "popup"
+arg = "today"
+```
+
+**Settings > Bars and dock > Popups** puts it into your layout, where its widgets can be changed.
+
 ## Cards
 
 **Settings > Desktop > Widgets one by one** lays a widget on the desktop where there is room, or takes it off. In `config.toml` each is a [`[[card]]`](CONFIGURATION.md#cards-and-ready-desktops):
@@ -139,6 +152,7 @@ It walks on the dock of the primary display, sits, blinks and sleeps, and a clic
 | `nixie-clock` | the time in glowing tubes | `height` of a tube, 40 to 260 (108), `seconds = true`, `twelve = true` for twelve hours, `color` of the glow |
 | `vinyl` | what plays as a record that turns beside its sleeve, with its buttons | `size` of the sleeve, 80 to 320; `turn`, the seconds of one turn, 1 to 20 |
 | `games` | the covers of the games of Steam played last; a click starts one | `count`, 1 to 12 (4) |
+| `folder` | applications, games and files together, with a tab for each kind there is; without options the desktop and the games of Steam | `items`, names of applications and games, paths and addresses, each with a name of your own and `=` before it if you like; `path`, a folder whose files follow, or `desktop`, `documents`, `downloads`, `pictures`, `music`, `videos`; `games = true` adds all games of Steam; `title`; `tabs = false`; `names = false`; `size` of the icons, 24 to 96 (44); `count`, 1 to 96 (24) |
 | `play-tonight` | draws one of the games of Steam by lot | `except`, the games it never draws |
 | `top-programs` | the programs that take the most | `by`, `"cpu"` or `"memory"`; `count`, 1 to 20 (6); `interval`, the seconds between two readings |
 | `day-line` | the hours of today with their events | `calendars`, as those of the widget `calendar`, which it takes them from without the key; `hours` shown, 2 to 24 (10); `hour_height`, 20 to 120 pixels (34) |
@@ -146,7 +160,7 @@ It walks on the dock of the primary display, sits, blinks and sleeps, and a clic
 | `line-of-the-day` | another line every day | `lines`, a list of your own |
 | `photos` | pictures as instant photographs; a click lays out the next ones | `folder` (Pictures), `count`, 1 to 6 (3) |
 | `mood-board` | pictures as a collage; a click lays out the next ones | `folder` (Pictures), `count`, 1 to 6 (3) |
-| `tasks` | the tasks of today | `write = true` adds a field for a new one |
+| `tasks` | the tasks of today | `write = true` adds a field for a new one; `rows`, how many tasks a popup keeps room for, 0 to 20 (0) |
 | `habits` | habits and the days of this week they were kept on | |
 | `water` | cups of water today | |
 | `countdown` | the days until a day you wait for | |
