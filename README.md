@@ -252,7 +252,7 @@ Tessera looks for a newer release once a day and installs it for the next start;
 
 ## Configure
 
-Tessera reads `%APPDATA%\tessera\config.toml` and applies every change within about two seconds, without a restart; only a running extension keeps the settings it was started with until Tessera starts again.
+The settings window has a control for the options of every widget, for bars, popups, rules and for the tokens of a theme; it writes `%APPDATA%\tessera\config.toml`. Tessera reads that file and applies every change within about two seconds, without a restart; only a running extension keeps the settings it was started with until Tessera starts again.
 
 ```toml
 theme = "aurora"

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What every widget has.
+
+[[widget]]
+names = ["every"]
+setting = [
+    { key = "popup", kind = "choice", label = "A click opens", choices = [{ value = "unset", label = "As it comes" }, { value = "", label = "Nothing" }, { value = "@popups" }] },
+]

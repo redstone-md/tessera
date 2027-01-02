@@ -1,0 +1,232 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# The options of the widgets that show something.
+
+[[widget]]
+names = ["clock"]
+setting = [
+    { key = "format", kind = "text", label = "Format", description = "%H hour, %I hour of 12, %M minute, %S second, %A day, %d date, %B month", placeholder = "%H:%M" },
+    { key = "zones", kind = "list", label = "Other time zones", placeholder = "Europe/Berlin, Tokyo" },
+]
+
+[[widget]]
+names = ["large-clock"]
+setting = [
+    { key = "time", kind = "text", label = "Format of the time", placeholder = "%H:%M" },
+    { key = "date", kind = "text", label = "Format of the date", placeholder = "%A, %d %B" },
+    { key = "size", kind = "slider", label = "Size", default = 72, min = 16, max = 400, unit = "px" },
+    { key = "on_wallpaper", kind = "toggle", label = "Stands on the wallpaper", default = false, description = "Its colors then follow the picture under it" },
+]
+
+[[widget]]
+names = ["dot-clock"]
+setting = [
+    { key = "format", kind = "text", label = "Format", description = "%H hour, %I hour of 12, %M minute, %S second, %A day, %d date, %B month", placeholder = "%H:%M" },
+    { key = "date", kind = "text", label = "Format of the date", placeholder = "%A, %d %B" },
+    { key = "height", kind = "slider", label = "Height", default = 64, min = 14, max = 240, unit = "px" },
+    { key = "on_wallpaper", kind = "toggle", label = "Stands on the wallpaper", default = false, description = "Its colors then follow the picture under it" },
+]
+
+[[widget]]
+names = ["nixie-clock"]
+setting = [
+    { key = "height", kind = "slider", label = "Height", default = 108, min = 40, max = 260, unit = "px" },
+    { key = "seconds", kind = "toggle", label = "Seconds", default = false },
+    { key = "twelve", kind = "toggle", label = "Hours to 12", default = false },
+    { key = "color", kind = "color", label = "Color of the light", default = "#ff8a3c" },
+]
+
+[[widget]]
+names = ["moon"]
+setting = [
+    { key = "south", kind = "toggle", label = "Seen from the southern half of the earth", default = false },
+]
+
+[[widget]]
+names = ["photos", "mood-board"]
+setting = [
+    { key = "folder", kind = "path", label = "Folder", pick = "folder" },
+    { key = "count", kind = "slider", label = "Pictures", default = 3, min = 1, max = 6 },
+]
+
+[[widget]]
+names = ["line-of-the-day"]
+setting = [
+    { key = "lines", kind = "list", label = "Lines" },
+]
+
+[[widget]]
+names = ["calendar"]
+setting = [
+    { key = "week_start", kind = "choice", label = "Week starts on", choices = [{ value = "unset", label = "As in Windows" }, { value = "monday", label = "Monday" }, { value = "sunday", label = "Sunday" }] },
+    { key = "week_numbers", kind = "toggle", label = "Numbers of the weeks", default = false },
+    { key = "calendars", kind = "list", label = "Calendars", description = "Files or addresses of iCalendar", placeholder = "https://…/calendar.ics" },
+]
+
+[[widget]]
+names = ["day-line"]
+setting = [
+    { key = "calendars", kind = "list", label = "Calendars", description = "Files or addresses of iCalendar", placeholder = "https://…/calendar.ics" },
+    { key = "hours", kind = "slider", label = "Hours shown", default = 10, min = 2, max = 24 },
+    { key = "hour_height", kind = "slider", label = "Height of an hour", default = 34, min = 20, max = 120, unit = "px" },
+]
+
+[[widget]]
+names = ["tasks"]
+setting = [
+    { key = "write", kind = "toggle", label = "Line to write a task in", default = false },
+]
+
+[[widget]]
+names = ["command"]
+setting = [
+    { key = "command", kind = "list", label = "Program and its arguments", placeholder = "powershell, -File, C:\\mine.ps1" },
+    { key = "interval", kind = "number", label = "Time between runs", default = 10, min = 1, max = 86400, unit = "s" },
+    { key = "icon", kind = "text", label = "Icon", description = "A character of the icon font" },
+]
+
+[[widget]]
+names = ["network"]
+setting = [
+    { key = "show", kind = "choice", label = "Shows", default = "name", choices = [{ value = "name", label = "Icon and name" }, { value = "icon", label = "Icon" }] },
+]
+
+[[widget]]
+names = ["volume"]
+setting = [
+    { key = "step", kind = "slider", label = "Step of the wheel", default = 2, min = 1, max = 25, unit = "%" },
+]
+
+[[widget]]
+names = ["volume-slider"]
+setting = [
+    { key = "opens", kind = "choice", label = "Popup it opens", choices = [{ value = "unset", label = "None" }, { value = "@popups" }] },
+]
+
+[[widget]]
+names = ["audio-outputs"]
+setting = [
+    { key = "volumes", kind = "toggle", label = "Loudness of each", default = false },
+]
+
+[[widget]]
+names = ["audio-inputs"]
+setting = [
+    { key = "volumes", kind = "toggle", label = "Loudness of each", default = true },
+]
+
+[[widget]]
+names = ["brightness"]
+setting = [
+    { key = "step", kind = "slider", label = "Step of the wheel", default = 5, min = 1, max = 25, unit = "%" },
+]
+
+[[widget]]
+names = ["media"]
+setting = [
+    { key = "width", kind = "number", label = "Width of the title", default = 260, min = 40, max = 800, step = 10, unit = "px" },
+    { key = "step", kind = "slider", label = "Step of the wheel", default = 2, min = 1, max = 25, unit = "%" },
+]
+
+[[widget]]
+names = ["now-playing"]
+setting = [
+    { key = "lyrics", kind = "toggle", label = "Words of the song, asked of lrclib.net", default = false },
+]
+
+[[widget]]
+names = ["label"]
+setting = [
+    { key = "icon", kind = "text", label = "Icon", description = "A character of the icon font, or tessera" },
+    { key = "text", kind = "text", label = "Text" },
+    { key = "look", kind = "choice", label = "Shape", default = "pill", choices = [{ value = "pill", label = "Pill" }, { value = "dock", label = "Icon of the dock" }] },
+    { key = "action", kind = "choice", label = "Action", choices = [{ value = "unset", label = "Nothing" }, { value = "@actions" }] },
+    { key = "arg", kind = "text", label = "What the action is given", placeholder = "up, calculator, 25" },
+]
+
+[[widget]]
+names = ["spacer"]
+setting = [
+    { key = "size", kind = "slider", label = "Size", default = 12, min = 0, max = 400, step = 2, unit = "px" },
+    { key = "flexible", kind = "toggle", label = "Takes the room there is", default = false },
+]
+
+[[widget]]
+names = ["plan"]
+setting = [
+    { key = "name", kind = "toggle", label = "Name of the plan", default = true },
+    { key = "cycle", kind = "toggle", label = "A click goes to the next one", default = false },
+]
+
+[[widget]]
+names = ["hotspot-details"]
+setting = [
+    { key = "qr", kind = "toggle", label = "Code to scan", default = true },
+]
+
+[[widget]]
+names = ["radio-switch"]
+setting = [
+    { key = "radio", kind = "choice", label = "Radio", default = "wifi", choices = [{ value = "wifi", label = "Wi-Fi" }, { value = "bluetooth", label = "Bluetooth" }] },
+]
+
+[[widget]]
+names = ["radio-tile"]
+setting = [
+    { key = "radio", kind = "choice", label = "Radio", default = "wifi", choices = [{ value = "wifi", label = "Wi-Fi" }, { value = "bluetooth", label = "Bluetooth" }] },
+    { key = "look", kind = "choice", label = "Shape", choices = [{ value = "unset", label = "As it comes" }, { value = "row", label = "Row" }, { value = "pill", label = "Pill" }, { value = "round", label = "Round button" }] },
+    { key = "quiet", kind = "toggle", label = "Without a second line", default = false },
+    { key = "opens", kind = "choice", label = "Popup it opens", choices = [{ value = "unset", label = "As it comes" }, { value = "@popups" }] },
+]
+
+[[widget]]
+names = ["hotspot", "airplane", "night-light", "dark-tile", "focus-tile", "power-mode"]
+setting = [
+    { key = "look", kind = "choice", label = "Shape", choices = [{ value = "unset", label = "As it comes" }, { value = "row", label = "Row" }, { value = "pill", label = "Pill" }, { value = "round", label = "Round button" }] },
+    { key = "quiet", kind = "toggle", label = "Without a second line", default = false },
+    { key = "opens", kind = "choice", label = "Popup it opens", choices = [{ value = "unset", label = "As it comes" }, { value = "@popups" }] },
+]
+
+[[widget]]
+names = ["action-tile"]
+setting = [
+    { key = "name", kind = "text", label = "Name" },
+    { key = "icon", kind = "text", label = "Icon", description = "A character of the icon font" },
+    { key = "action", kind = "choice", label = "Action", choices = [{ value = "unset", label = "Nothing" }, { value = "@actions" }] },
+    { key = "arg", kind = "text", label = "What the action is given", placeholder = "up, calculator, 25" },
+    { key = "look", kind = "choice", label = "Shape", choices = [{ value = "unset", label = "As it comes" }, { value = "row", label = "Row" }, { value = "pill", label = "Pill" }, { value = "round", label = "Round button" }] },
+]
+
+[[widget]]
+names = ["tiles"]
+shelf = "tiles"
+setting = [
+    { key = "columns", kind = "slider", label = "Columns", default = 2, min = 1, max = 6 },
+]
+
+[[widget]]
+names = ["control-center"]
+shelf = "tiles"
+setting = [
+]
+
+[[widget]]
+names = ["notification-center"]
+shelf = "widgets"
+setting = [
+]
+
+[[widget]]
+names = ["games", "play-tonight"]
+setting = [
+    { key = "count", kind = "slider", label = "Games", default = 4, min = 1, max = 12 },
+    { key = "except", kind = "list", label = "Not these games", placeholder = "Wallpaper Engine" },
+]
+
+[[widget]]
+names = ["vinyl"]
+setting = [
+    { key = "size", kind = "slider", label = "Size", default = 128, min = 80, max = 320, step = 4, unit = "px" },
+    { key = "turn", kind = "slider", label = "Time of a turn", default = 2, min = 1, max = 20, step = 0.5, unit = "s" },
+]

@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What a rule says of windows and of notifications, and a corner of the display.
+
+[[card]]
+group = "rules"
+title = "Rules for windows"
+remark = "What a window does by itself: where it opens, how large, on which workspace."
+entries = "rule"
+named_by = ["exe", "app", "title", "class", "path"]
+new = { exe = "notepad.exe", float = true }
+setting = [
+    { key = "exe", kind = "text", label = "File of the program", section = "Windows it is for", placeholder = "notepad.exe" },
+    { key = "app", kind = "text", label = "Name of the program", section = "Windows it is for", placeholder = "Notepad" },
+    { key = "title", kind = "text", label = "Title", section = "Windows it is for", placeholder = "*Untitled*" },
+    { key = "class", kind = "text", label = "Class of the window", section = "Windows it is for" },
+    { key = "path", kind = "text", label = "Path of the program", section = "Windows it is for", placeholder = "C:\\Games\\*" },
+    { key = "match", kind = "choice", label = "How names are compared", default = "glob", section = "Windows it is for", choices = [{ value = "glob", label = "* stands for any letters" }, { value = "equals", label = "The same" }, { value = "starts", label = "Begins with" }, { value = "ends", label = "Ends with" }, { value = "contains", label = "Has in it" }, { value = "regex", label = "Regular expression" }] },
+    { key = "apply", kind = "choice", label = "When", default = "initially", section = "Windows it is for", choices = [{ value = "initially", label = "As the window opens" }, { value = "always", label = "Whenever it changes" }, { value = "remember", label = "As it opens, where the last one was" }] },
+    { key = "tile", kind = "choice", label = "Tiled", section = "Where it goes", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "float", kind = "choice", label = "Left out of the tiles", section = "Where it goes", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "workspace", kind = "number", label = "Workspace", section = "Where it goes", optional = true, unset_label = "As it comes", min = 1, max = 32 },
+    { key = "display", kind = "number", label = "Display, counted from the left", section = "Where it goes", optional = true, unset_label = "As it comes", min = 1, max = 16 },
+    { key = "position", kind = "text", label = "Place", description = "Its top left corner in shares of the work area", section = "Where it goes", placeholder = "center, or 0.25 0.1", numbers = true },
+    { key = "size", kind = "text", label = "Size", description = "Width and height in shares of the work area", section = "Where it goes", placeholder = "0.5 0.8", numbers = true },
+    { key = "min_size", kind = "text", label = "Smallest size", section = "Where it goes", placeholder = "400 300", numbers = true },
+    { key = "max_size", kind = "text", label = "Largest size", section = "Where it goes", placeholder = "1600 1200", numbers = true },
+    { key = "maximize", kind = "choice", label = "Maximized", section = "State", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "minimized", kind = "choice", label = "Minimized", section = "State", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "fullscreen", kind = "choice", label = "Over the whole display", section = "State", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "above", kind = "choice", label = "Above the others", section = "State", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "below", kind = "choice", label = "Below the others", section = "State", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "sticky", kind = "choice", label = "On every workspace", section = "State", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "opacity", kind = "slider", label = "Opacity", section = "Look", optional = true, unset_label = "As it is", min = 0.1, max = 1, step = 0.05 },
+    { key = "inactive_opacity", kind = "slider", label = "Opacity while another is in front", section = "Look", optional = true, unset_label = "As it is", min = 0.1, max = 1, step = 0.05 },
+    { key = "border", kind = "choice", label = "Border of Windows", section = "Look", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "no_titlebar", kind = "choice", label = "Without a title bar", section = "Look", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "skip_dock", kind = "choice", label = "Not in the dock", section = "Lists", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "skip_switcher", kind = "choice", label = "Not in the window switcher", section = "Lists", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "category", kind = "text", label = "Kind of window", section = "Lists", placeholder = "browser" },
+]
+
+[[card]]
+group = "rules"
+title = "Ready-made rules"
+setting = [
+    { key = "rule_templates", kind = "list", label = "Sets in use", choices = [{ value = "browsers", label = "Browsers" }, { value = "games", label = "Games" }, { value = "password-managers", label = "Password managers" }, { value = "system-dialogs", label = "Dialogs of Windows" }, { value = "development", label = "Development" }, { value = "adobe", label = "Adobe" }, { value = "picture-in-picture", label = "Picture in picture" }] },
+]
+
+[[card]]
+group = "notification-rules"
+title = "Rules for programs"
+entries = "notification_rule"
+named_by = ["app"]
+new = { app = "Teams*", banners = false }
+setting = [
+    { key = "app", kind = "text", label = "Program", description = "* stands for any letters", placeholder = "Teams*" },
+    { key = "show", kind = "toggle", label = "Its notifications are shown", default = true },
+    { key = "banners", kind = "toggle", label = "Banners", default = true },
+    { key = "priority", kind = "toggle", label = "Even while do not disturb is on", default = false },
+    { key = "badge", kind = "toggle", label = "Counted in the dock", default = true },
+]
+
+[[card]]
+group = "corners"
+title = "Corners and edges"
+entries = "corner"
+named_by = ["at", "action", "popup"]
+new = { at = "top", action = "taskview" }
+setting = [
+    { key = "at", kind = "choice", label = "Where", choices = [{ value = "top-left", label = "Top left" }, { value = "top-right", label = "Top right" }, { value = "bottom-left", label = "Bottom left" }, { value = "bottom-right", label = "Bottom right" }, { value = "top", label = "Top edge" }, { value = "bottom", label = "Bottom edge" }, { value = "left", label = "Left edge" }, { value = "right", label = "Right edge" }] },
+    { key = "display", kind = "number", label = "Display, counted from the left", optional = true, unset_label = "Every display", min = 1, max = 16 },
+    { key = "delay", kind = "number", label = "Rest there first", optional = true, unset_label = "As it comes", min = 0, max = 5000, step = 50, unit = "ms" },
+    { key = "action", kind = "choice", label = "Action", choices = [{ value = "unset", label = "Nothing" }, { value = "@actions" }] },
+    { key = "arg", kind = "text", label = "What the action is given", placeholder = "up, calculator, 25" },
+    { key = "popup", kind = "choice", label = "Or a popup it opens", choices = [{ value = "unset", label = "None" }, { value = "@popups" }] },
+    { key = "run", kind = "list", label = "Or a program and its arguments", placeholder = "notepad.exe" },
+]

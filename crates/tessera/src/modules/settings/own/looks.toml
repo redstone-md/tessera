@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of what a look changes, and of the picker of colors.
+
+[[card]]
+group = "looks"
+title = "What a look changes"
+table = "looks"
+setting = [
+    { key = "colors", kind = "toggle", label = "Colors, beside the wallpaper", default = true },
+    { key = "round", kind = "list", label = "Looks that go round", default = [], description = "All of them while the list is empty", choices = [{ value = "aurora", label = "Aurora" }, { value = "forest", label = "Forest" }, { value = "ocean", label = "Ocean" }, { value = "sunset", label = "Sunset" }, { value = "glacier", label = "Glacier" }, { value = "rosewood", label = "Rosewood" }, { value = "lilac", label = "Lilac" }, { value = "ember", label = "Ember" }, { value = "graphite", label = "Graphite" }, { value = "matcha", label = "Matcha" }, { value = "midnight", label = "Midnight" }, { value = "mocha", label = "Mocha" }, { value = "nebula", label = "Nebula" }, { value = "sakura", label = "Sakura" }, { value = "synthwave", label = "Synthwave" }, { value = "dusk", label = "Dusk" }, { value = "fjord", label = "Fjord" }, { value = "coral", label = "Coral" }] },
+    { key = "random", kind = "toggle", label = "In a random order", default = false },
+    { key = "every", kind = "number", label = "A new look by itself", optional = true, unset_label = "Never", min = 5, max = 1440, step = 5, unit = "min" },
+]
+
+[[card]]
+group = "picker"
+title = "Picker of colors"
+table = "picker"
+setting = [
+    { key = "format", kind = "choice", label = "Copies a color as", default = "hex", choices = [{ value = "hex", label = "#3d7bd9" }, { value = "rgb", label = "rgb(61, 123, 217)" }, { value = "hsl", label = "hsl(216, 67%, 55%)" }] },
+    { key = "zoom", kind = "slider", label = "Enlargement", default = 12, min = 6, max = 24, step = 2, unit = "px" },
+]

@@ -11,7 +11,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div}
 use super::choose::Offer;
 use super::{Control, Face, Holder, Menu, Settings, card, ground, held, line, note, wrap};
 use crate::bar_options::{BarOption, BarSetting, add_bar, bar_options, edge_label, free_edges};
-use crate::config::edit::Slot;
+use crate::config::edit::{Base, Slot};
 use crate::config::{Config, Displays, SurfaceConfig};
 use crate::i18n::Language;
 use crate::platform::ScreenEdge;
@@ -30,7 +30,7 @@ impl Settings {
         let mut cards = vec![self.arranging(window, cx)];
         let removable = config.surfaces.len() > 1;
         for (index, surface) in config.surfaces.iter().enumerate() {
-            cards.push(self.surface(index, surface, removable, window, cx));
+            cards.push(self.surface(index, surface, removable, config, window, cx));
         }
         cards.extend(self.new_bar(config, window, cx));
         cards
@@ -63,6 +63,8 @@ impl Settings {
         if matches!(self.adding, Some(Holder::Slot(..))) {
             self.adding = None;
         }
+        self.tuned = None;
+        self.opened_entry = None;
         self.change(cx, |file| file.remove_surface(surface));
     }
 
@@ -90,6 +92,7 @@ impl Settings {
         index: usize,
         surface: &SurfaceConfig,
         removable: bool,
+        config: &Config,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -100,18 +103,22 @@ impl Settings {
             self.lifted = None;
         }
         let mut zones = Vec::new();
+        let mut tuning = Vec::new();
         let mut offers = None;
         for slot in Slot::ALL {
             zones.push(self.zone(index, slot, held(surface, slot), window, cx));
             let list = self.offers(Holder::Slot(index, slot), window, cx);
             offers = offers.or(list);
+            tuning.extend(self.tuning(Base::Slot(index, slot), config, window, cx));
         }
         let mut section = card(&theme, surface_title(surface, language))
             .child(div().flex().gap(theme.spacing.small).children(zones))
-            .children(offers);
+            .children(offers)
+            .children(tuning);
         for option in bar_options(surface, KnownDisplays::all(cx), language) {
             section = section.child(self.bar_option(index, option, window, cx));
         }
+        section = section.children(self.more_of("surface", index, window, cx));
         if removable {
             section = section.child(self.bar_removal(index, window, cx));
         }

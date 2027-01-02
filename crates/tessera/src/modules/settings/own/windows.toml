@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of the dock, of the tray, and of what the mouse does with windows.
+
+[[widget]]
+names = ["windows"]
+setting = [
+    { key = "group", kind = "choice", label = "Windows of one program", default = "always", choices = [{ value = "always", label = "One button" }, { value = "never", label = "A button each" }] },
+    { key = "show", kind = "choice", label = "Windows shown", default = "display", choices = [{ value = "display", label = "Of this display" }, { value = "all", label = "Of every display" }, { value = "workspace", label = "Of the workspace shown" }, { value = "minimized", label = "Only minimized ones" }] },
+    { key = "sort", kind = "choice", label = "Order", default = "pinned", choices = [{ value = "pinned", label = "Pinned first" }, { value = "opened", label = "As they opened" }, { value = "name", label = "By name" }] },
+    { key = "labels", kind = "toggle", label = "Names beside the icons", default = false },
+    { key = "counter", kind = "toggle", label = "Count of the windows", default = false },
+    { key = "badges", kind = "toggle", label = "Count of the notifications", default = true },
+    { key = "compact", kind = "toggle", label = "Smaller buttons", default = false },
+    { key = "middle", kind = "choice", label = "Middle button", default = "new", choices = [{ value = "new", label = "Opens another window" }, { value = "close", label = "Closes the window" }] },
+    { key = "wheel", kind = "toggle", label = "Wheel goes through the windows", default = false },
+    { key = "reveal_on_attention", kind = "choice", label = "A hidden bar comes when a window calls", default = "never", choices = [{ value = "never", label = "No" }, { value = "while_flashing", label = "While it flashes" }, { value = "until_activated", label = "Until it is opened" }] },
+    { key = "magnify", kind = "slider", label = "Icons grow under the pointer", default = 1, min = 1, max = 2, step = 0.05 },
+    { key = "bounce", kind = "toggle", label = "Icons jump while a program starts", default = false },
+    { key = "pinned", kind = "list", label = "Pinned programs", placeholder = "notepad.exe" },
+    { key = "folders", kind = "list", label = "Folders at the end", placeholder = "Downloads, trash" },
+    { key = "start", kind = "choice", label = "Start button opens", choices = [{ value = "unset", label = "No Start button" }, { value = "@popups" }] },
+    { key = "start-icon", kind = "text", label = "Icon of the Start button", description = "A character of the icon font, or tessera" },
+]
+
+[[widget]]
+names = ["workspaces"]
+setting = [
+    { key = "look", kind = "choice", label = "Look", default = "pills", choices = [{ value = "pills", label = "Pills" }, { value = "dots", label = "Dots" }, { value = "blocks", label = "Blocks" }] },
+]
+
+[[widget]]
+names = ["focused"]
+setting = [
+    { key = "show", kind = "choice", label = "Shows", default = "program", choices = [{ value = "program", label = "Name of the program" }, { value = "title", label = "Title of the window" }] },
+    { key = "width", kind = "number", label = "Largest width", default = 260, min = 40, max = 1200, step = 10, unit = "px" },
+]
+
+[[widget]]
+names = ["menu-bar"]
+setting = [
+    { key = "program-menus", kind = "toggle", label = "Menus of the program in front", default = true },
+]
+
+[[widget]]
+names = ["tray"]
+setting = [
+    { key = "tips", kind = "toggle", label = "Descriptions under the pointer", default = true },
+    { key = "limit", kind = "number", label = "Icons shown", optional = true, unset_label = "All", min = 0, max = 40 },
+    { key = "bluetooth", kind = "toggle", label = "Battery of Bluetooth devices", default = false },
+]
+
+[[card]]
+group = "tray"
+title = "Icons of the tray"
+table = "tray"
+setting = [
+    { key = "new", kind = "choice", label = "A new icon goes", default = "shown", choices = [{ value = "shown", label = "Into the bar" }, { value = "hidden", label = "Behind the arrow" }] },
+    { key = "shown", kind = "list", label = "In the bar" },
+    { key = "hidden", kind = "list", label = "Behind the arrow" },
+    { key = "order", kind = "list", label = "Order" },
+]
+
+[[card]]
+group = "snap"
+title = "Snapping"
+table = "snap"
+setting = [
+    { key = "enabled", kind = "choice", label = "Windows snap at the edges", choices = [{ value = "unset", label = "Only in place of Explorer" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "edge", kind = "number", label = "Distance from an edge", default = 8, min = 1, max = 64, unit = "px" },
+    { key = "corner", kind = "number", label = "Distance from a corner", default = 96, min = 1, max = 600, step = 8, unit = "px" },
+    { key = "gap", kind = "number", label = "Room around snapped windows", default = 0, min = 0, max = 100, unit = "px" },
+    { key = "assist", kind = "toggle", label = "Offer windows for the rest of the display", default = true },
+    { key = "hover", kind = "choice", label = "Layouts at the maximize button", choices = [{ value = "unset", label = "While windows snap" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "hover_delay", kind = "number", label = "Rest on the button first", default = 450, min = 0, max = 3000, step = 50, unit = "ms" },
+]
+
+[[card]]
+group = "snap"
+title = "Zones of your own"
+entries = "snap.zone"
+named_by = ["rect"]
+new = { rect = [0.0, 0.0, 0.5, 1.0] }
+setting = [
+    { key = "rect", kind = "text", label = "Left, top, width, height", description = "In shares of the work area; a window dragged with Shift snaps there", placeholder = "0 0 0.5 1", numbers = true },
+    { key = "display", kind = "number", label = "Display, counted from the left", optional = true, unset_label = "Every display", min = 1, max = 16 },
+]
+
+[[card]]
+group = "snap"
+title = "Layouts of your own"
+entries = "snap.layout"
+named_by = ["zones"]
+new = { zones = [[0.0, 0.0, 0.5, 1.0], [0.5, 0.0, 0.5, 1.0]] }
+setting = [
+    { key = "zones", kind = "list", label = "Zones, each left, top, width, height", placeholder = "0 0 0.5 1", numbers = true },
+]
+
+[[card]]
+group = "mouse"
+title = "Mouse and windows"
+table = "window_actions"
+setting = [
+    { key = "modifier", kind = "choice", label = "Key that moves a window by any place", choices = [{ value = "unset", label = "None" }, { value = "alt", label = "Alt" }, { value = "win", label = "Windows" }] },
+    { key = "snap_distance", kind = "number", label = "Edges draw a moved window within", default = 10, min = 0, max = 100, unit = "px" },
+    { key = "titlebar_middle", kind = "choice", label = "Middle button on a title bar", default = "none", choices = [{ value = "none", label = "Nothing" }, { value = "lower", label = "Puts it below the others" }, { value = "minimize", label = "Minimizes it" }, { value = "close", label = "Closes it" }] },
+    { key = "focus_follows_mouse", kind = "toggle", label = "The window under the pointer comes in front", default = false },
+    { key = "focus_delay", kind = "number", label = "Rest on it first", default = 300, min = 0, max = 3000, step = 50, visible_if = { key = "focus_follows_mouse", equals = true }, unit = "ms" },
+    { key = "focus_raises", kind = "toggle", label = "And over the others", default = false, visible_if = { key = "focus_follows_mouse", equals = true } },
+]

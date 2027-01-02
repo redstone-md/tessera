@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of the windows of files and of what is copied.
+
+[[card]]
+group = "files"
+title = "Window of files"
+table = "file_view"
+setting = [
+    { key = "sidebar", kind = "toggle", label = "Places and drives at the side", default = true },
+    { key = "preview", kind = "toggle", label = "Preview pane", default = false, description = "Alt+P shows and hides it" },
+    { key = "details", kind = "toggle", label = "Details pane", default = false, description = "Alt+Shift+P shows and hides it" },
+]
+
+[[card]]
+group = "files"
+title = "Pictures of files"
+table = "file_view"
+setting = [
+    { key = "thumbnails", kind = "toggle", label = "Files show what they hold", default = true },
+    { key = "folder_thumbnails", kind = "toggle", label = "Folders show what they hold", default = true },
+    { key = "thumbnail_size", kind = "slider", label = "Largest picture", default = 256, min = 32, max = 256, step = 8, unit = "px" },
+    { key = "overlays", kind = "toggle", label = "Marks of OneDrive, Git and others", default = true },
+    { key = "preview_handlers", kind = "toggle", label = "Other programs draw previews", default = true, description = "For kinds of files Tessera does not show itself, such as PDF" },
+    { key = "preview_timeout", kind = "slider", label = "Longest wait for a preview", default = 5, min = 1, max = 30, unit = "s" },
+]
+
+[[card]]
+group = "files"
+title = "Files and Explorer"
+table = "files"
+setting = [
+    { key = "explorer", kind = "toggle", label = "Follow the folder options of Explorer", default = true },
+    { key = "autoplay", kind = "choice", label = "AutoPlay for drives", default = "shell", choices = [{ value = "shell", label = "Only in place of Explorer" }, { value = "always", label = "Always" }, { value = "off", label = "Never" }] },
+]
+
+[[card]]
+group = "clipboard"
+title = "Clipboard"
+table = "clipboard"
+setting = [
+    { key = "enabled", kind = "toggle", label = "Keep what is copied", default = true },
+    { key = "size", kind = "slider", label = "Items kept", default = 25, min = 1, max = 200 },
+    { key = "images", kind = "toggle", label = "Keep pictures", default = true },
+]

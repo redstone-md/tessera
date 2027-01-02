@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of tiling and of the workspaces.
+
+[[card]]
+group = "tiling"
+title = "Room and dragging"
+table = "tiling"
+setting = [
+    { key = "padding", kind = "number", label = "Room around the tiles", optional = true, unset_label = "As wide as the gap", min = 0, max = 400, unit = "px" },
+    { key = "margin", kind = "number", label = "Room at the edges of the display", optional = true, unset_label = "None", min = 0, max = 400, unit = "px" },
+    { key = "drag", kind = "choice", label = "A tile dropped on another", default = "swap", choices = [{ value = "swap", label = "Changes places with it" }, { value = "sort", label = "Takes its place in the row" }] },
+    { key = "resize_step", kind = "slider", label = "Step of the keys that resize", default = 0.05, min = 0.01, max = 0.2, step = 0.01 },
+]
+
+[[card]]
+group = "tiling"
+title = "Border of the window in front"
+table = "tiling.border"
+setting = [
+    { key = "enabled", kind = "toggle", label = "Shown", default = false },
+    { key = "width", kind = "slider", label = "Width", default = 3, min = 1, max = 20, unit = "px" },
+    { key = "offset", kind = "number", label = "Distance from the window", default = 0, min = -20, max = 40, unit = "px" },
+    { key = "color", kind = "color", label = "Color", optional = true, unset_label = "As the theme says" },
+]
+
+[[card]]
+group = "tiling"
+title = "Windows let float"
+table = "tiling.float"
+setting = [
+    { key = "width", kind = "slider", label = "Width", description = "In shares of the display", optional = true, unset_label = "As it was", min = 0.1, max = 1, step = 0.05 },
+    { key = "height", kind = "slider", label = "Height", description = "In shares of the display", optional = true, unset_label = "As it was", min = 0.1, max = 1, step = 0.05 },
+]
+
+[[card]]
+group = "tiling"
+title = "Which windows are tiled"
+table = "tiling"
+setting = [
+    { key = "only", kind = "list", label = "Only these programs", placeholder = "code.exe" },
+    { key = "except", kind = "list", label = "Never these programs", placeholder = "calc.exe" },
+    { key = "except_titles", kind = "list", label = "Never with these titles", placeholder = "*Settings*" },
+    { key = "except_classes", kind = "list", label = "Never of these classes" },
+]
+
+[[card]]
+group = "tiling"
+title = "One display"
+entries = "tiling.display"
+named_by = ["match"]
+new = { match = 1 }
+setting = [
+    { key = "match", kind = "text", label = "Display", description = "Its number from the left, or its name", placeholder = "2", numbers = true },
+    { key = "layout", kind = "choice", label = "Layout", choices = [{ value = "unset", label = "As on the others" }, { value = "master", label = "Master" }, { value = "columns", label = "Columns" }, { value = "rows", label = "Rows" }, { value = "grid", label = "Grid" }, { value = "monocle", label = "Monocle" }] },
+    { key = "gap", kind = "number", label = "Gap", optional = true, unset_label = "As on the others", min = 0, max = 200, unit = "px" },
+    { key = "padding", kind = "number", label = "Room around the tiles", optional = true, unset_label = "As on the others", min = 0, max = 400, unit = "px" },
+    { key = "margin", kind = "number", label = "Room at the edges of the display", optional = true, unset_label = "As on the others", min = 0, max = 400, unit = "px" },
+]
+
+[[card]]
+group = "tiling"
+title = "One workspace"
+entries = "tiling.workspace"
+named_by = ["number"]
+new = { number = 1 }
+setting = [
+    { key = "number", kind = "number", label = "Workspace", min = 1, max = 32 },
+    { key = "layout", kind = "choice", label = "Layout", choices = [{ value = "unset", label = "As on the others" }, { value = "master", label = "Master" }, { value = "columns", label = "Columns" }, { value = "rows", label = "Rows" }, { value = "grid", label = "Grid" }, { value = "monocle", label = "Monocle" }] },
+    { key = "gap", kind = "number", label = "Gap", optional = true, unset_label = "As on the others", min = 0, max = 200, unit = "px" },
+    { key = "padding", kind = "number", label = "Room around the tiles", optional = true, unset_label = "As on the others", min = 0, max = 400, unit = "px" },
+    { key = "margin", kind = "number", label = "Room at the edges of the display", optional = true, unset_label = "As on the others", min = 0, max = 400, unit = "px" },
+]
+
+[[card]]
+group = "workspaces"
+title = "How workspaces behave"
+table = "workspaces"
+setting = [
+    { key = "per_display", kind = "toggle", label = "Every display has its own", default = false },
+    { key = "rows", kind = "number", label = "Rows", default = 1, min = 1, max = 8 },
+    { key = "wrap", kind = "toggle", label = "The last one leads to the first", default = false },
+    { key = "min", kind = "number", label = "Fewest", default = 1, min = 1, max = 16 },
+    { key = "max", kind = "number", label = "Most", default = 16, min = 1, max = 16 },
+    { key = "add_button", kind = "toggle", label = "Button that adds one", default = false },
+]
+
+[[card]]
+group = "workspaces"
+title = "Names and icons"
+table = "workspaces"
+setting = [
+    { key = "names", kind = "list", label = "Names, in order", placeholder = "Web" },
+    { key = "icons", kind = "list", label = "Icons, in order", description = "A character of the icon font for each" },
+]
+
+[[card]]
+group = "workspaces"
+title = "Which windows belong to one"
+table = "workspaces"
+setting = [
+    { key = "only", kind = "list", label = "Only these programs", placeholder = "code.exe" },
+    { key = "except", kind = "list", label = "Seen on every one", placeholder = "spotify.exe" },
+]

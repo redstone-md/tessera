@@ -143,6 +143,14 @@ impl Route {
         })
     }
 
+    /// The page the cards of the group `name` stand on.
+    pub(super) fn of_group(name: &str) -> Option<Self> {
+        Self::all().find(|page| {
+            { page.pieces().into_iter() }
+                .any(|piece| matches!(piece, Piece::Own(group) if group == name))
+        })
+    }
+
     /// The page whose marketplace offers `kind`.
     pub(super) fn of_offers(kind: OfferKind) -> Option<Self> {
         Self::all().find(|page| page.offers().is_some_and(|kinds| kinds.contains(&kind)))
@@ -160,7 +168,7 @@ impl Route {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::settings::extras;
+    use crate::modules::settings::{extras, own};
 
     #[test]
     fn every_card_stands_on_one_page() {
@@ -174,6 +182,26 @@ mod tests {
                 if let Piece::Card(name) = piece {
                     let known = extras::every().any(|setting| setting.card == name);
                     assert!(known, "no setting stands on `{name}`");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_group_of_declared_cards_stands_on_one_page() {
+        // What opens under a bar, a popup and a card of the desktop.
+        const WITHIN: [&str; 3] = ["surface", "popup", "card"];
+        let holds = |page: &Route, group| page.pieces().contains(&Piece::Own(group));
+        for card in own::cards() {
+            let pages = Route::all().filter(|page| holds(page, card.group)).count();
+            let wanted = usize::from(!WITHIN.contains(&card.group));
+            assert_eq!(pages, wanted, "the group `{}`", card.group);
+        }
+        for page in Route::all() {
+            for piece in page.pieces() {
+                if let Piece::Own(group) = piece {
+                    let known = own::cards().iter().any(|card| card.group == group);
+                    assert!(known, "no card is of `{group}`");
                 }
             }
         }

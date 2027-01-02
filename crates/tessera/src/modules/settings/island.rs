@@ -6,7 +6,6 @@
 use super::extras::{OFF_UNLESS, ON_UNLESS, setting};
 use super::{Answer, Kind, Setting, Shown, Target};
 use crate::assistant::Provider;
-use crate::notch::{NotchTab, Preset};
 
 const NOTCH: Shown = Shown::While(|config| config.notch.enabled);
 
@@ -19,26 +18,6 @@ const fn of_notch(card: &'static str, title: &'static str, key: &'static str) ->
     setting(card, title, target, NOTCH, ON_UNLESS)
 }
 
-/// Whether the panel of the notch has `tab`.
-const fn tab(tab: NotchTab) -> Setting {
-    let target = Target::Tab(tab);
-    let kind = Kind::Switch {
-        on: Answer::Flag(true),
-        off: Answer::Flag(false),
-    };
-    setting("Tabs of the notch", tab.title(), target, NOTCH, kind)
-}
-
-/// Whether the card of the notch has `preset` among its buttons.
-const fn button(preset: Preset) -> Setting {
-    let kind = Kind::Switch {
-        on: Answer::Flag(true),
-        off: Answer::Flag(false),
-    };
-    let (card, target) = ("Buttons of the notch", Target::Button(preset));
-    setting(card, preset.title(), target, NOTCH, kind)
-}
-
 const fn choice_of_notch(
     card: &'static str,
     title: &'static str,
@@ -48,18 +27,6 @@ const fn choice_of_notch(
     let (target, kind) = (Target::Table("notch", key), Kind::Choice(answers));
     setting(card, title, target, NOTCH, kind)
 }
-
-/// What the pill shows at one of its sides.
-const READINGS: &[(&str, Answer)] = &[
-    ("Nothing", Answer::Unset),
-    ("Time", Answer::List(&["clock"])),
-    ("Date", Answer::List(&["date"])),
-    ("Battery", Answer::List(&["battery"])),
-    ("Processor", Answer::List(&["cpu"])),
-    ("Memory", Answer::List(&["memory"])),
-    ("Processor and memory", Answer::List(&["cpu", "memory"])),
-    ("Network", Answer::List(&["network"])),
-];
 
 /// What a gesture on the pill can do.
 const DONE: &[(&str, Answer)] = &[
@@ -109,8 +76,6 @@ pub(super) const ISLAND: &[Setting] = &[
         "shape",
         &[("Notch", Answer::Unset), ("Island", Answer::Text("island"))],
     ),
-    choice_of_notch(SHOWN, "At its left", "left", READINGS),
-    choice_of_notch(SHOWN, "At its right", "right", READINGS),
     choice_of_notch(
         SHOWN,
         "Player and buttons",
@@ -133,34 +98,6 @@ pub(super) const ISLAND: &[Setting] = &[
     of_notch("Player", "Bars that move with the sound", "equalizer"),
     of_notch("Player", "Color of the cover", "tint"),
     of_notch("Player", "Lyrics (asked of lrclib.net)", "lyrics"),
-    tab(NotchTab::Home),
-    tab(NotchTab::Music),
-    tab(NotchTab::Sound),
-    tab(NotchTab::Timer),
-    tab(NotchTab::Day),
-    tab(NotchTab::Tasks),
-    tab(NotchTab::Clipboard),
-    tab(NotchTab::Files),
-    tab(NotchTab::Apps),
-    tab(NotchTab::Call),
-    tab(NotchTab::Assistant),
-    tab(NotchTab::Actions),
-    button(Preset::Timer),
-    button(Preset::Quiet),
-    button(Preset::NightLight),
-    button(Preset::Microphone),
-    button(Preset::Screenshot),
-    button(Preset::Search),
-    button(Preset::Sound),
-    button(Preset::Tasks),
-    button(Preset::Clipboard),
-    button(Preset::Settings),
-    button(Preset::Shape),
-    button(Preset::Assistant),
-    button(Preset::Record),
-    button(Preset::Cat),
-    button(Preset::Look),
-    button(Preset::Color),
     gesture("Click", "click"),
     gesture("Double click", "double-click"),
     gesture("Middle button", "middle-click"),

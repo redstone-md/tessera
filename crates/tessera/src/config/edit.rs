@@ -5,7 +5,9 @@
 //! comments included, as the user wrote it.
 
 mod corners;
+mod entries;
 mod looks;
+mod shelves;
 
 use std::fs;
 use std::io::ErrorKind;
@@ -15,6 +17,8 @@ use std::sync::{Mutex, PoisonError};
 use toml_edit::{
     Array, ArrayOfTables, DocumentMut, InlineTable, Item, Table, TableLike, Value, value,
 };
+
+pub use shelves::{Base, Shelf, Stand};
 
 use super::arrangements::START;
 use super::{CONFIG_FILE, Config, DEFAULT, config_dir};
@@ -175,7 +179,7 @@ impl ConfigFile {
         Ok(directory.join(CONFIG_FILE))
     }
 
-    pub(super) fn parse(text: &str) -> Result<Self, String> {
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
         let document = text
             .parse()
             .map_err(|error| format!("the configuration cannot be changed: {error}"))?;
@@ -512,49 +516,6 @@ impl ConfigFile {
         true
     }
 
-    /// Appends the widget `widget` to a card.
-    pub fn add_to_card(&mut self, card: usize, widget: &str) -> bool {
-        let Some(widgets) = self.card_content(card) else {
-            return false;
-        };
-        widgets.push(widget);
-        widgets.fmt();
-        true
-    }
-
-    /// Takes the widget at `index` out of a card.
-    pub fn remove_from_card(&mut self, card: usize, index: usize) -> bool {
-        let Some(widgets) = self.card_content(card) else {
-            return false;
-        };
-        if index >= widgets.len() {
-            return false;
-        }
-        widgets.remove(index);
-        widgets.fmt();
-        true
-    }
-
-    /// Moves the widget at `index` of a card past the one below it, or
-    /// past the one above.
-    pub fn shift_in_card(&mut self, card: usize, index: usize, forward: bool) -> bool {
-        let Some(widgets) = self.card_content(card) else {
-            return false;
-        };
-        let to = if forward {
-            index + 1
-        } else {
-            index.wrapping_sub(1)
-        };
-        if index >= widgets.len() || to >= widgets.len() {
-            return false;
-        }
-        let widget = widgets.remove(index);
-        widgets.insert(to, widget);
-        widgets.fmt();
-        true
-    }
-
     /// Makes `pinned` the applications that keep a button in every dock:
     /// the `pinned` option of each `windows` widget. Whether the layout
     /// has such a widget is returned.
@@ -726,9 +687,19 @@ impl ConfigFile {
     /// Sets the option `key` of every widget `name`, wherever it is placed;
     /// `None` takes it away. Whether there is such a widget is returned.
     pub fn set_option(&mut self, name: &str, key: &str, value: Option<Value>) -> bool {
-        let placed = self.on_surfaces(name, key, value.as_ref());
-        let shown = self.in_popups(name, key, value.as_ref());
-        placed || shown
+        let mut found = false;
+        for widgets in self.widget_lists() {
+            let mut held = false;
+            for widget in widgets.iter_mut() {
+                held |= Self::option(widget, name, key, value.as_ref());
+            }
+            // A list without it keeps the lines it is written on.
+            if held {
+                widgets.fmt();
+            }
+            found |= held;
+        }
+        found
     }
 
     /// Sets `key` at the top of the file; `None` takes it away.
@@ -747,6 +718,29 @@ impl ConfigFile {
     /// can be set in is returned.
     pub fn set_in(&mut self, table: &str, key: &str, value: Option<Value>) -> bool {
         set_within(self.document.as_table_mut(), table, key, value)
+    }
+
+    /// Has the table `path` be one where the file says only whether what it
+    /// sets is on, as `border = true` does. Whether keys can be set in it
+    /// is returned.
+    pub fn open_table(&mut self, path: &str) -> bool {
+        let mut names = path.split('.');
+        let first = names.next().and_then(|name| self.document.get_mut(name));
+        let item = names.try_fold(first, |outer, name| match outer {
+            Some(outer) => Some(outer.as_table_like_mut()?.get_mut(name)),
+            None => Some(None),
+        });
+        match item {
+            Some(Some(item)) => {
+                if let Some(on) = item.as_bool() {
+                    let table = InlineTable::from_iter([("enabled", Value::from(on))]);
+                    *item = Item::Value(Value::InlineTable(table));
+                }
+                item.is_table_like()
+            }
+            Some(None) => true,
+            None => false,
+        }
     }
 
     /// Replaces the surfaces and popups by those `layout` holds. The
@@ -976,6 +970,18 @@ center = ["windows"]
     }
 
     #[test]
+    fn a_switch_becomes_the_table_its_other_keys_need() {
+        let mut file = ConfigFile::parse("[tiling]\nborder = true\n").unwrap();
+        assert!(file.open_table("tiling.border"));
+        assert!(file.set_in("tiling.border", "width", Some(3.into())));
+        assert!(file.open_table("tiling.float") && !file.open_table("tiling.border.width"));
+        let table = file.table().unwrap();
+        let border = &table["tiling"]["border"];
+        assert_eq!(border["enabled"].as_bool(), Some(true));
+        assert_eq!(border["width"].as_integer(), Some(3));
+    }
+
+    #[test]
     fn cards_are_added_changed_and_taken_away() {
         use crate::desk::Corner;
 
@@ -988,13 +994,15 @@ center = ["windows"]
         assert!(file.set_card(1, "displays", Some("primary".into())));
         assert!(file.step_card(1, CardLength::Width, true));
         assert!(file.step_card(1, CardLength::Y, false));
-        assert!(file.add_to_card(1, "cpu"));
-        assert!(file.add_to_card(1, "memory"));
-        assert!(file.shift_in_card(1, 0, true));
-        assert!(!file.shift_in_card(1, 2, true));
-        assert!(!file.shift_in_card(1, 0, false));
-        assert!(file.remove_from_card(1, 2));
-        assert!(!file.remove_from_card(1, 2));
+        let shelf = Shelf::from(Base::Card(1));
+        let at = |index| Stand { shelf, index };
+        assert!(file.add_standing(shelf, "cpu"));
+        assert!(file.add_standing(shelf, "memory"));
+        assert!(file.shift_standing(at(0), true));
+        assert!(!file.shift_standing(at(2), true));
+        assert!(!file.shift_standing(at(0), false));
+        assert!(file.take_standing(at(2)));
+        assert!(!file.take_standing(at(2)));
         let config = file.config().expect("the cards are usable");
         assert_eq!(config.surfaces.len(), 2);
         assert_eq!(config.cards.len(), 2);

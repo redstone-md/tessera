@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# The options of the Start menu, of the search and of what stands in them.
+
+[[widget]]
+names = ["launcher"]
+setting = [
+    { key = "view", kind = "choice", label = "Shows before anything is typed", default = "all", choices = [{ value = "all", label = "Every program as tiles" }, { value = "list", label = "Every program as a list" }, { value = "home", label = "Pinned and recent" }, { value = "favorites", label = "Pinned as tiles" }, { value = "categories", label = "Categories" }] },
+    { key = "tabs", kind = "choice", label = "Way between pinned and all", choices = [{ value = "unset", label = "As it comes" }, { value = true, label = "Tabs" }, { value = "corner", label = "A button in the corner" }, { value = false, label = "None" }] },
+    { key = "tiles", kind = "choice", label = "Size of the tiles", default = "medium", choices = [{ value = "medium", label = "Medium" }, { value = "large", label = "Large" }] },
+    { key = "pinned", kind = "list", label = "Pinned programs", placeholder = "notepad.exe" },
+    { key = "recent", kind = "toggle", label = "Recent files before anything is typed", default = false },
+    { key = "filters", kind = "toggle", label = "Filters by kind", default = false },
+    { key = "preview", kind = "toggle", label = "Preview of what is chosen", default = false },
+    { key = "placeholder", kind = "text", label = "Text of the empty field", placeholder = "Search" },
+    { key = "runners", kind = "list", label = "Who answers", description = "All but a few while the list is empty", choices = [{ value = "calculator", label = "Calculator" }, { value = "units", label = "Units and currencies" }, { value = "command", label = "Actions of Tessera" }, { value = "web", label = "Web" }, { value = "search", label = "Files" }, { value = "windows", label = "Windows" }, { value = "processes", label = "Processes" }, { value = "power", label = "Power" }, { value = "settings", label = "Settings of Windows" }, { value = "emoji", label = "Emoji" }, { value = "recent", label = "Recent files" }, { value = "extensions", label = "Extensions" }, { value = "bookmarks", label = "Bookmarks" }, { value = "spell", label = "Spelling" }, { value = "time", label = "Time and dates" }, { value = "terminal", label = "Terminal" }, { value = "sessions", label = "Sessions" }, { value = "unicode", label = "Characters" }, { value = "help", label = "Help" }] },
+    { key = "folders", kind = "list", label = "Folders searched", placeholder = "C:\\Work" },
+    { key = "engine", kind = "text", label = "Where the web is searched", description = "The word of a web shortcut: g, ddg, bing, ya, wiki, gh, yt", placeholder = "ddg" },
+    { key = "currency", kind = "toggle", label = "Rates of currencies, asked of the European Central Bank", default = true },
+]
+
+[[widget]]
+names = ["runner"]
+setting = [
+    { key = "recent", kind = "toggle", label = "Recent files before anything is typed", default = true },
+    { key = "filters", kind = "toggle", label = "Filters by kind", default = false },
+    { key = "preview", kind = "toggle", label = "Preview of what is chosen", default = false },
+    { key = "placeholder", kind = "text", label = "Text of the empty field", placeholder = "Search" },
+    { key = "runners", kind = "list", label = "Who answers", description = "All but a few while the list is empty", choices = [{ value = "calculator", label = "Calculator" }, { value = "units", label = "Units and currencies" }, { value = "command", label = "Actions of Tessera" }, { value = "web", label = "Web" }, { value = "search", label = "Files" }, { value = "windows", label = "Windows" }, { value = "processes", label = "Processes" }, { value = "power", label = "Power" }, { value = "settings", label = "Settings of Windows" }, { value = "emoji", label = "Emoji" }, { value = "recent", label = "Recent files" }, { value = "extensions", label = "Extensions" }, { value = "bookmarks", label = "Bookmarks" }, { value = "spell", label = "Spelling" }, { value = "time", label = "Time and dates" }, { value = "terminal", label = "Terminal" }, { value = "sessions", label = "Sessions" }, { value = "unicode", label = "Characters" }, { value = "help", label = "Help" }] },
+    { key = "folders", kind = "list", label = "Folders searched", placeholder = "C:\\Work" },
+    { key = "engine", kind = "text", label = "Where the web is searched", description = "The word of a web shortcut: g, ddg, bing, ya, wiki, gh, yt", placeholder = "ddg" },
+    { key = "currency", kind = "toggle", label = "Rates of currencies, asked of the European Central Bank", default = true },
+]
+
+[[widget]]
+names = ["apps"]
+setting = [
+    { key = "pinned", kind = "list", label = "Pinned programs", placeholder = "notepad.exe" },
+    { key = "columns", kind = "slider", label = "Columns", default = 5, min = 1, max = 12 },
+]
+
+[[widget]]
+names = ["recommended"]
+setting = [
+    { key = "files", kind = "toggle", label = "Recent files", default = true },
+    { key = "apps", kind = "toggle", label = "New programs", default = true },
+]
+
+[[widget]]
+names = ["power"]
+setting = [
+    { key = "actions", kind = "list", label = "Actions", default = ["lock", "sleep", "sign-out", "restart", "shut-down"], choices = [{ value = "lock", label = "Lock" }, { value = "switch-user", label = "Switch user" }, { value = "sleep", label = "Sleep" }, { value = "hibernate", label = "Hibernate" }, { value = "sign-out", label = "Sign out" }, { value = "update-restart", label = "Update and restart" }, { value = "restart", label = "Restart" }, { value = "update-shut-down", label = "Update and shut down" }, { value = "shut-down", label = "Shut down" }] },
+    { key = "updates", kind = "toggle", label = "Offers to update while updates wait", default = true },
+    { key = "account", kind = "toggle", label = "The user beside it", default = false },
+    { key = "folded", kind = "toggle", label = "One button that opens them", default = false },
+]
+
+[[widget]]
+names = ["user"]
+setting = [
+    { key = "name", kind = "toggle", label = "Name beside the picture", default = true },
+]
+
+[[widget]]
+names = ["places"]
+setting = [
+    { key = "show", kind = "list", label = "Folders", choices = [{ value = "home", label = "Home" }, { value = "desktop", label = "Desktop" }, { value = "documents", label = "Documents" }, { value = "downloads", label = "Downloads" }, { value = "pictures", label = "Pictures" }, { value = "music", label = "Music" }, { value = "videos", label = "Videos" }] },
+]
