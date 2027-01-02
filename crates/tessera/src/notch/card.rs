@@ -19,10 +19,11 @@ use gpui::{
 
 use timeline::share_at;
 
-use super::buttons::{self, Button};
+use super::buttons::Button;
 use super::face::picture;
 use super::gestures::Order;
 use super::loudness::Loudness;
+use super::tiles;
 use crate::i18n::Language;
 use crate::modules::media::{
     ICON_NEXT, ICON_PAUSE, ICON_PLAY, ICON_PREVIOUS, ICON_SHUFFLE, Player,
@@ -82,7 +83,7 @@ impl Card {
         };
         let foot = match self.buttons.is_empty() {
             true => 0.,
-            false => GAP + buttons::ROW,
+            false => GAP + tiles::ROW,
         };
         (WIDTH, content + foot + PADDING * 2.)
     }
@@ -252,7 +253,7 @@ impl Render for Card {
             }
             None => vec![Self::time(&theme, cx)],
         };
-        let foot = (!self.buttons.is_empty()).then(|| buttons::row(&self.buttons, &theme, cx));
+        let foot = (!self.buttons.is_empty()).then(|| tiles::row(&self.buttons, &theme, cx));
         div()
             .id("notch-card")
             .size_full()

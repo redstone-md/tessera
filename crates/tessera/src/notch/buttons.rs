@@ -4,16 +4,13 @@
 //! The buttons at the foot of the card of the pill: some Tessera knows,
 //! and those the configuration makes of an icon, a name and an action.
 
-use gpui::{
-    App, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
-    px,
-};
+use gpui::{App, Hsla};
 use serde::Deserialize;
 
 use super::gestures::Order;
 use crate::i18n::Language;
+use crate::modules::turbo::{self, Turbo};
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, tooltip};
 
 /// A button Tessera knows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -35,11 +32,14 @@ pub enum Preset {
     Cat,
     Look,
     Color,
+    Turbo,
+    OpenFile,
+    Today,
 }
 
 impl Preset {
     #[cfg(test)]
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 19] = [
         Self::Timer,
         Self::Quiet,
         Self::NightLight,
@@ -56,6 +56,9 @@ impl Preset {
         Self::Cat,
         Self::Look,
         Self::Color,
+        Self::Turbo,
+        Self::OpenFile,
+        Self::Today,
     ];
 
     /// The ones there are unless `buttons` says otherwise.
@@ -69,7 +72,7 @@ impl Preset {
     ];
 
     /// The tiles of the tab `actions` unless `tiles` says otherwise.
-    pub(super) const TILES: [Self; 8] = [
+    pub(super) const TILES: [Self; 12] = [
         Self::Record,
         Self::Cat,
         Self::Look,
@@ -78,6 +81,10 @@ impl Preset {
         Self::Quiet,
         Self::NightLight,
         Self::Color,
+        Self::Turbo,
+        Self::OpenFile,
+        Self::Today,
+        Self::Assistant,
     ];
 
     /// What the configuration calls it.
@@ -123,6 +130,9 @@ impl Preset {
             Self::Record => ("record", "Record the screen", "\u{e7c8}", "record"),
             Self::Cat => ("cat", "Feed the cat", "\u{eb51}", "cat feed"),
             Self::Color => ("color", "Pick a color", "\u{ef3c}", "pick-color"),
+            Self::Turbo => ("turbo", "Turbo", turbo::ICON, "turbo toggle"),
+            Self::OpenFile => ("open-file", "Open a file", "\u{e8e5}", "open-file"),
+            Self::Today => ("today", "Today", "\u{e8bf}", "popup today"),
             Self::Look => ("look", "New look", "\u{e790}", "look next"),
         }
     }
@@ -206,6 +216,16 @@ impl Button {
         }
     }
 
+    /// The ground and what stands on it; lit while what it switched on
+    /// holds.
+    pub(super) fn colors(&self, theme: &Theme, cx: &App) -> (Hsla, Hsla) {
+        let colors = theme.colors;
+        match self.order().is_one_of(&["turbo"]) && Turbo::is_on(cx) {
+            true => (colors.primary, colors.on_primary),
+            false => (colors.surface_container_high, colors.on_surface),
+        }
+    }
+
     /// Whether what it does is about the screen, which the panel is then
     /// not to lie over.
     pub(super) fn clears(&self) -> bool {
@@ -226,44 +246,6 @@ impl Button {
             Self::Own(own) => own.title.clone(),
         }
     }
-}
-
-/// How high the row of buttons is.
-pub(super) const ROW: f32 = 36.;
-
-/// The row of `buttons`, spread over the width there is.
-pub(super) fn row(buttons: &[Button], theme: &Theme, cx: &App) -> impl IntoElement + use<> {
-    let (colors, language) = (theme.colors, Language::of(cx));
-    let buttons: Vec<_> = { buttons.iter().enumerate() }
-        .map(|(index, button)| {
-            let order = button.order();
-            let (ground, color) = (colors.surface_container_high, colors.on_surface);
-            div()
-                .id(("notch-button", index))
-                .size(px(ROW))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded_full()
-                .bg(ground)
-                .text_color(color)
-                .instant_states(ground, color)
-                .tooltip(tooltip(button.said(language).into()))
-                .on_click(move |_, _, cx| {
-                    cx.stop_propagation();
-                    order.run(cx);
-                })
-                .child(icon(theme, button.glyph()))
-        })
-        .collect();
-    div()
-        .flex_none()
-        .h(px(ROW))
-        .flex()
-        .justify_center()
-        .gap(theme.spacing.small)
-        .children(buttons)
 }
 
 #[cfg(test)]

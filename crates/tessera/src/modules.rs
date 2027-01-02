@@ -37,6 +37,7 @@ mod menu_bar;
 mod network;
 pub mod night;
 mod notifications;
+mod open_file;
 mod overview;
 mod plan;
 mod power_dialog;
@@ -61,6 +62,7 @@ mod tiling;
 pub mod timer;
 mod trash;
 mod tray;
+pub mod turbo;
 mod update;
 mod user;
 mod wallpaper;
@@ -131,6 +133,8 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(color_picker::ColorPickerModule),
         Box::new(games::GamesModule),
         Box::new(folder::FolderModule),
+        Box::new(open_file::OpenFileModule),
+        Box::new(turbo::TurboModule),
         Box::new(looks::LooksModule),
         Box::new(plan::PlanModule),
         Box::new(power_dialog::PowerDialogModule),
