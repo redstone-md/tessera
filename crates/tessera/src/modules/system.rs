@@ -22,6 +22,7 @@ use gpui::{
 };
 use serde::Deserialize;
 
+use crate::config::{PopupConfig, PopupPlace, WidgetSpec};
 use crate::files::size_text;
 use crate::i18n::Language;
 use crate::module::{Module, WidgetContext, WidgetRegistry};
@@ -31,8 +32,10 @@ use crate::platform::{
 };
 use crate::theme::Theme;
 use crate::ui::{icon, pill, wave_meter};
+use top::{By, TopPrograms};
 
 mod rings;
+mod top;
 mod watched;
 
 pub use watched::{Watchable, Watched};
@@ -303,6 +306,27 @@ impl Module for SystemModule {
             };
             cx.new(|cx| Meter::new(Box::new(gauge), context, cx)).into()
         })?;
+        widgets.register_panel("top-programs", |context, cx| {
+            let by = match one_of(context, "by", &["cpu", "memory"]) {
+                0 => By::Processor,
+                _ => By::Memory,
+            };
+            cx.new(|cx| TopPrograms::new(context, by, cx)).into()
+        })?;
+        for by in ["cpu", "memory"] {
+            widgets.register_popup(PopupConfig {
+                name: by.to_owned(),
+                place: PopupPlace::Surface,
+                width: 320.,
+                height: 360.,
+                side: Vec::new(),
+                content: vec![WidgetSpec {
+                    widget: "top-programs".to_owned(),
+                    popup: None,
+                    options: toml::Table::from_iter([("by".to_owned(), by.into())]),
+                }],
+            })?;
+        }
         widgets.register_panel("rings", |context, cx| {
             cx.new(|cx| rings::Rings::new(context, cx)).into()
         })

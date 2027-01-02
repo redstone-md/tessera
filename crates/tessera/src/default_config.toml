@@ -606,6 +606,11 @@
 #               (paths, https:// or webcal:// addresses) read every half
 #               hour, whose events put a dot under their days and are listed
 #               for the day clicked; holidays come from any such feed
+#   "day-line"  the hours of today with their events; option calendars, or
+#               those of the widget "calendar" of the layout
+#   "top-programs"  the programs that take the most; option by, "cpu" or
+#               "memory", and count (6); the popups "cpu" and "memory"
+#   "looks"     a strip of wallpapers with their colors, and a random one
 #   "notifications"  the notifications Tessera keeps: those of the Windows
 #               notification center and the history of those that left it,
 #               grouped by application, each with a button that dismisses
@@ -1006,7 +1011,7 @@
 [[surface]]
 edge = "top"
 thickness = 48
-start = ["workspaces", "cpu", "memory", "battery"]
+start = ["workspaces", { widget = "cpu", popup = "cpu" }, { widget = "memory", popup = "memory" }, "battery"]
 center = [{ widget = "clock", popup = "calendar" }]
 end = ["update", "problems", { widget = "media", popup = "media" }, "privacy", "devices", "tray", { widget = "bluetooth-button", popup = "bluetooth" }, { widget = "network", popup = "network" }, { widget = "volume", popup = "sound" }, { widget = "label", icon = "", popup = "settings" }]
 
