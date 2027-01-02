@@ -11,6 +11,7 @@ mod calendar;
 pub mod call;
 mod clipboard;
 pub mod clock;
+mod color_picker;
 mod command;
 mod connections;
 mod control;
@@ -122,6 +123,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(crate::assistant::AssistantModule),
         Box::new(look::LookModule),
         Box::new(hdr::HdrModule),
+        Box::new(color_picker::ColorPickerModule),
         Box::new(plan::PlanModule),
         Box::new(power_dialog::PowerDialogModule),
         Box::new(privacy::PrivacyModule),
