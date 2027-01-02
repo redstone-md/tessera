@@ -25,7 +25,7 @@ use crate::i18n::Language;
 use crate::looks::small_pictures;
 use crate::motion::{InteractionState, mix};
 use crate::theme::{BUILTIN_THEME, Theme, look_of_text};
-use crate::ui::{layer_share, one_line};
+use crate::ui::layer_share;
 
 /// How many tiles stand side by side.
 const THEME_COLUMNS: u16 = 5;
@@ -264,11 +264,11 @@ pub(super) fn tile(
         .child(
             div()
                 .w_full()
-                .flex()
-                .justify_center()
+                .text_center()
+                .line_clamp(2)
                 .text_size(theme.typography.label_medium())
                 .text_color(label)
-                .child(one_line(text)),
+                .child(text),
         )
 }
 
