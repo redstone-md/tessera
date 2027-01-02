@@ -4,6 +4,8 @@
 //! Scenes: whole desktops to choose at once, each an arrangement with its
 //! Start menu, the cards that lie on the desktop and a theme.
 
+mod list;
+
 use std::fs;
 
 use sha2::{Digest, Sha256};
@@ -12,13 +14,11 @@ use super::arrangements::{DESKS, LAYOUTS, same_bars};
 use super::edit::ConfigFile;
 use super::{Config, config_dir};
 
+pub use list::SCENES;
+
 /// A theme of a scene, by the name of its file, with what the file holds:
 /// it is written where the user does not have it.
 type SceneTheme = (&'static str, &'static str);
-
-/// What a desktop has that looks as one without an island: it would cover
-/// the clock or the windows named in the middle of its bar.
-const NO_ISLAND: &[(&str, &str, &str)] = &[("notch", "enabled", "false")];
 
 /// A whole desktop, put together from what can be chosen by itself.
 pub struct Scene {
@@ -46,142 +46,6 @@ const EARLIER: [&str; 8] = [
     "e47b596bc341918d010952500f555aefa01d49a196f0dd3ad3ae1bcc74e28e10",
     "53b935831721ac8eb354dd2023ce9084f8757eae7404123a9f3026d5238c3e53",
     "1174221e3a22b022271056c0f9ce883adb35c95ca2c8e29eb7a77ef6f57f4166",
-];
-
-macro_rules! theme {
-    ($name:literal) => {
-        Some((
-            $name,
-            include_str!(concat!("../../../../themes/", $name, ".toml")),
-        ))
-    };
-}
-
-pub const SCENES: [Scene; 17] = [
-    Scene {
-        name: "Tessera",
-        layout: "Tessera",
-        desk: "My day",
-        theme: None,
-        extras: &[],
-    },
-    Scene {
-        name: "macOS",
-        layout: "macOS",
-        desk: "Tiles",
-        theme: theme!("macos"),
-        extras: &[],
-    },
-    Scene {
-        name: "macOS Dark",
-        layout: "macOS",
-        desk: "Tiles",
-        theme: theme!("macos-dark"),
-        extras: &[],
-    },
-    Scene {
-        name: "Windows 11",
-        layout: "Windows",
-        desk: "Clock",
-        theme: theme!("fluent"),
-        extras: NO_ISLAND,
-    },
-    Scene {
-        name: "Windows 11 Light",
-        layout: "Windows",
-        desk: "Clock",
-        theme: theme!("fluent-light"),
-        extras: NO_ISLAND,
-    },
-    Scene {
-        name: "GNOME",
-        layout: "GNOME",
-        desk: "Clock",
-        theme: theme!("adwaita"),
-        extras: NO_ISLAND,
-    },
-    Scene {
-        name: "Plasma",
-        layout: "Plasma",
-        desk: "Clock",
-        theme: theme!("breeze"),
-        extras: NO_ISLAND,
-    },
-    Scene {
-        name: "Xfce",
-        layout: "Xfce",
-        desk: "System",
-        theme: theme!("greybird"),
-        extras: NO_ISLAND,
-    },
-    Scene {
-        name: "Void",
-        layout: "Void",
-        desk: "Clock",
-        theme: theme!("void"),
-        extras: NO_ISLAND,
-    },
-    Scene {
-        name: "Neon",
-        layout: "Island",
-        desk: "Overview",
-        theme: theme!("synthwave"),
-        extras: &[],
-    },
-    Scene {
-        name: "Control room",
-        layout: "Side dock",
-        desk: "System",
-        theme: theme!("graphite"),
-        extras: &[],
-    },
-    Scene {
-        name: "Quiet",
-        layout: "Focus",
-        desk: "Clock",
-        theme: theme!("forest"),
-        extras: &[],
-    },
-    Scene {
-        name: "Studio",
-        layout: "Bento",
-        desk: "Studio",
-        theme: theme!("rosewood"),
-        extras: &[("notch", "enabled", "true"), ("cat", "enabled", "true")],
-    },
-    Scene {
-        name: "Board",
-        layout: "Bento",
-        desk: "Mood board",
-        theme: theme!("sandstone"),
-        extras: &[("notch", "enabled", "true")],
-    },
-    Scene {
-        name: "Dusk",
-        layout: "Dusk",
-        desk: "Both sides",
-        theme: theme!("dusk"),
-        extras: &[
-            ("notch", "enabled", "true"),
-            ("notch", "shape", "\"island\""),
-            ("notch", "left", "[\"clock\", \"date\"]"),
-            ("notch", "right", "[\"battery\"]"),
-        ],
-    },
-    Scene {
-        name: "Morning",
-        layout: "Tessera",
-        desk: "Both sides",
-        theme: theme!("matcha"),
-        extras: &[],
-    },
-    Scene {
-        name: "Terminal",
-        layout: "Void",
-        desk: "System",
-        theme: theme!("terminal"),
-        extras: &[],
-    },
 ];
 
 /// The text of the entry `name` of `table`.

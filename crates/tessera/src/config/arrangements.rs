@@ -56,7 +56,7 @@ pub const STARTS: [(&str, &str); 7] = [
 ];
 
 /// The sets of cards to lay on the desktop, by name; the first is none.
-pub const DESKS: [(&str, &str); 9] = [
+pub const DESKS: [(&str, &str); 11] = [
     ("Empty", ""),
     ("Clock", include_str!("../layouts/desk/clock.toml")),
     ("Tiles", include_str!("../layouts/desk/tiles.toml")),
@@ -66,6 +66,11 @@ pub const DESKS: [(&str, &str); 9] = [
     ("Studio", include_str!("../layouts/desk/studio.toml")),
     ("Mood board", include_str!("../layouts/desk/board.toml")),
     ("Both sides", include_str!("../layouts/desk/sides.toml")),
+    ("Games", include_str!("../layouts/desk/games.toml")),
+    (
+        "Day of the week",
+        include_str!("../layouts/desk/minimal.toml"),
+    ),
 ];
 
 /// The popup every Start button opens.
