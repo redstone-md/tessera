@@ -31,11 +31,15 @@ pub enum Preset {
     Settings,
     Shape,
     Assistant,
+    Record,
+    Cat,
+    Look,
+    Color,
 }
 
 impl Preset {
     #[cfg(test)]
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 16] = [
         Self::Timer,
         Self::Quiet,
         Self::NightLight,
@@ -48,6 +52,10 @@ impl Preset {
         Self::Settings,
         Self::Shape,
         Self::Assistant,
+        Self::Record,
+        Self::Cat,
+        Self::Look,
+        Self::Color,
     ];
 
     /// The ones there are unless `buttons` says otherwise.
@@ -58,6 +66,18 @@ impl Preset {
         Self::Microphone,
         Self::Screenshot,
         Self::Settings,
+    ];
+
+    /// The tiles of the tab `actions` unless `tiles` says otherwise.
+    pub(super) const TILES: [Self; 8] = [
+        Self::Record,
+        Self::Cat,
+        Self::Look,
+        Self::Screenshot,
+        Self::Timer,
+        Self::Quiet,
+        Self::NightLight,
+        Self::Color,
     ];
 
     /// What the configuration calls it.
@@ -100,6 +120,10 @@ impl Preset {
                 "\u{e99a}",
                 "assistant listen",
             ),
+            Self::Record => ("record", "Record the screen", "\u{e7c8}", "record"),
+            Self::Cat => ("cat", "Feed the cat", "\u{eb51}", "cat feed"),
+            Self::Color => ("color", "Pick a color", "\u{ef3c}", "pick-color"),
+            Self::Look => ("look", "New look", "\u{e790}", "look next"),
         }
     }
 }
@@ -144,14 +168,21 @@ impl Button {
         }
     }
 
-    fn glyph(&self) -> String {
+    /// Whether what it does is about the screen, which the panel is then
+    /// not to lie over.
+    pub(super) fn clears(&self) -> bool {
+        self.order()
+            .is_one_of(&["record", "screenshot", "pick-color"])
+    }
+
+    pub(super) fn glyph(&self) -> String {
         match self {
             Self::Preset(preset) => preset.parts().2.to_owned(),
             Self::Own(own) => own.icon.clone(),
         }
     }
 
-    fn said(&self, language: Language) -> String {
+    pub(super) fn said(&self, language: Language) -> String {
         match self {
             Self::Preset(preset) => language.say(preset.title()).to_owned(),
             Self::Own(own) => own.title.clone(),

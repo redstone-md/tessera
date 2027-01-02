@@ -79,8 +79,15 @@ pub struct NotchConfig {
     pub(super) gestures: Gestures,
     /// The buttons at the foot of its card.
     pub buttons: Vec<Button>,
+    /// The tiles of the tab `actions`.
+    pub(super) tiles: Vec<Button>,
     /// The tabs of its panel, in this order.
     pub tabs: Vec<NotchTab>,
+    /// Whether a pill with nothing to show looks at the pointer.
+    pub(super) eyes: bool,
+    /// Whether what plays goes into a circle of its own beside the pill
+    /// while a timer runs.
+    pub(super) bubble: bool,
     /// Whether bars beside the title move with the loudness.
     pub(super) equalizer: bool,
     /// Whether the panel takes a tint from the picture of what plays.
@@ -104,7 +111,10 @@ impl Default for NotchConfig {
             announce: true,
             gestures: Gestures::default(),
             buttons: Preset::DEFAULT.map(Button::Preset).to_vec(),
+            tiles: Preset::TILES.map(Button::Preset).to_vec(),
             tabs: NotchTab::ALL.to_vec(),
+            eyes: false,
+            bubble: true,
             equalizer: true,
             tint: true,
             lyrics: true,

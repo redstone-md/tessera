@@ -15,6 +15,9 @@ use serde::Deserialize;
 
 use view::CatView;
 
+use crate::config::edit::ConfigFile;
+use crate::shell::Shell;
+
 /// How large a dot of the cat is, in logical pixels, and what it may be.
 const SIZE: u32 = 3;
 const SIZES: std::ops::RangeInclusive<u32> = 2..=6;
@@ -53,6 +56,8 @@ impl CatConfig {
 pub struct Cat {
     config: CatConfig,
     open: Option<WindowHandle<CatView>>,
+    /// Whether it was called to eat and is not there yet.
+    hungry: bool,
 }
 
 impl Global for Cat {}
@@ -68,13 +73,39 @@ impl Cat {
         }
     }
 
+    /// Gives the cat something to eat; one that is switched off is switched
+    /// on, and comes for it.
+    pub fn feed(cx: &mut App) {
+        let this = cx.default_global::<Self>();
+        if let Some(open) = this.open {
+            open.update(cx, |cat, _, cx| cat.feed(cx)).ok();
+            return;
+        }
+        this.hungry = true;
+        let change = |file: &mut ConfigFile| match file.set_in("cat", "enabled", Some(true.into()))
+        {
+            true => Ok(()),
+            false => Err("the configuration has no place for it".to_owned()),
+        };
+        match ConfigFile::change(change) {
+            Ok(()) => cx.defer(Shell::config_changed),
+            Err(error) => report!("the cat was not called: {error}"),
+        }
+    }
+
     /// Has the cat come anew where there is to be one.
     pub fn arrange(cx: &mut App) {
         let this = cx.default_global::<Self>();
         let (config, old) = (this.config, this.open.take());
         if config.enabled {
             match CatView::open(config, cx) {
-                Ok(open) => cx.global_mut::<Self>().open = Some(open),
+                Ok(open) => {
+                    let this = cx.global_mut::<Self>();
+                    this.open = Some(open);
+                    if std::mem::take(&mut this.hungry) {
+                        Self::feed(cx);
+                    }
+                }
                 Err(error) => report!("the cat did not come: {error:#}"),
             }
         }

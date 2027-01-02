@@ -56,6 +56,8 @@ fn color_of(sign: u8, fur: Fur) -> Option<Hsla> {
         b'-' => stripe,
         b'w' => white,
         b'p' => rgb(0xf49696),
+        b'b' => rgb(0x4f8fd8),
+        b'f' => rgb(0xb5713c),
         b'e' if fur == Fur::Black => rgb(0xf2c94c),
         b'e' => rgb(0x281e1e),
         _ => return None,
@@ -160,6 +162,11 @@ impl CatView {
             life: Life::new(config.still, seed),
             placed: None,
         }
+    }
+
+    pub(super) fn feed(&mut self, cx: &mut Context<Self>) {
+        self.life.feed();
+        cx.notify();
     }
 
     /// The side of a dot in whole physical pixels, so that the dots meet.

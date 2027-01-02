@@ -18,15 +18,18 @@ mod actions;
 mod buttons;
 mod card;
 mod config;
+mod eyes;
 mod face;
 mod form;
 mod gestures;
+mod home;
 mod loudness;
 mod news;
 mod panel;
 mod pill;
 mod readings;
 mod tabs;
+mod tiles;
 mod tint;
 
 use gpui::{App, Context, DisplayId, Global, Window, WindowHandle};

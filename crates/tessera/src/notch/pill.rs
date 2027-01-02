@@ -3,6 +3,7 @@
 
 //! The pill at the top edge, in a window of its own.
 
+mod bubble;
 mod pointer;
 mod talk;
 mod view;
@@ -16,6 +17,7 @@ use gpui::{
 };
 
 use super::config::NotchConfig;
+use super::eyes::Eyes;
 use super::form::{Form, Morph};
 use super::gestures::Turning;
 use super::loudness::Loudness;
@@ -27,6 +29,7 @@ use crate::modules::call::Calls;
 use crate::modules::clock::follow_minutes;
 use crate::modules::media::Player;
 use crate::modules::timer::Timer;
+use crate::motion::Spring;
 use crate::platform::{NativeSurface, ScreenRect};
 use crate::popup::{PopupAnchor, Popups, floating_window};
 use crate::surface::give_way;
@@ -64,6 +67,11 @@ pub(super) struct Pill {
     /// Whether the press was held, so that its end is no click.
     was_held: bool,
     wheel: Turning,
+    /// How far the circle beside the pill is out, and the room the window
+    /// has for it.
+    bubble: Spring,
+    bubble_placed: f32,
+    eyes: Option<Entity<Eyes>>,
     _changes: [Subscription; 4],
 }
 
@@ -143,6 +151,9 @@ impl Pill {
             pressing: None,
             was_held: false,
             wheel: Turning::default(),
+            bubble: Spring::new(motion.spatial, 0.),
+            bubble_placed: 0.,
+            eyes: None,
         };
         this.configure(config, cx);
         this
@@ -158,6 +169,7 @@ impl Pill {
             (true, loudness) => loudness,
             (false, _) => None,
         };
+        self.eyes = { config.eyes }.then(|| cx.new(|cx| Eyes::new(self.native, cx)));
         self.config = config;
         if matches!(self.form, Form::Card(_)) {
             self.turn(Form::Small, cx);
@@ -260,9 +272,13 @@ impl Pill {
     /// Gives the window the room the pill needs on its way, and its own
     /// once it has settled.
     fn fit(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let (Some(native), Some(room)) = (self.native, self.morph.fit()) else {
+        let beside = self.bubble_room();
+        let same = std::mem::replace(&mut self.bubble_placed, beside) == beside;
+        let (Some(native), false) = (self.native, self.morph.fit().is_none() && same) else {
             return;
         };
+        let (width, height) = self.morph.placed();
+        let room = (width + beside, height);
         let scale = window.scale_factor();
         // The window must not change while it is drawn.
         cx.defer(move |_| {

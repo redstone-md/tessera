@@ -10,6 +10,7 @@ use gpui::{
 };
 
 use super::IDLE_WIDTH;
+use super::eyes::{self, Eyes};
 use super::loudness::Loudness;
 use super::readings::Shown;
 use crate::icons::Icon;
@@ -53,6 +54,8 @@ pub(super) struct Face {
     pub timer: Option<SharedString>,
     /// Whether a program uses the microphone.
     pub call: bool,
+    /// The eyes, for a pill with nothing else; they stand before the time.
+    pub eyes: Option<Entity<Eyes>>,
     /// The time, for a pill with nothing else.
     pub time: SharedString,
 }
@@ -78,6 +81,7 @@ impl Face {
             parts.extend(self.bars.as_ref().map(|_| BARS));
         } else if self.is_bare() {
             parts.push(wide(&self.time));
+            parts.extend(self.eyes.as_ref().map(|_| eyes::WIDTH));
         } else {
             parts.push(BLACK / 2.);
         }
@@ -137,6 +141,7 @@ impl Face {
             .children(call)
             .children(side(self.left))
             .children(music.into_iter().flatten())
+            .children(self.eyes.filter(|_| bare))
             .children(middle)
             .children(timer)
             .children(self.bars.filter(|_| plays))

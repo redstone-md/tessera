@@ -5,10 +5,11 @@
 //! that is chosen.
 
 use gpui::{
-    AnyView, Context, ElementId, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    Render, StatefulInteractiveElement, Styled, Window, div, px,
+    AnyView, Context, ElementId, Entity, InteractiveElement, IntoElement, KeyDownEvent,
+    ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, div, px,
 };
 
+use super::home::tiles;
 use super::{Notch, NotchTab};
 use crate::clipboard::ClipHistory;
 use crate::i18n::Language;
@@ -32,6 +33,7 @@ pub(super) struct NotchPanel {
     /// How far beside its place what is on the tab starts: on the side
     /// the tab is further along to.
     side: f32,
+    _changes: [Subscription; 3],
 }
 
 const NAME_SLIDE: f32 = 8.;
@@ -45,6 +47,7 @@ impl NotchPanel {
         // window to paste into.
         ClipHistory::aim(cx);
         let config = Notch::config(cx);
+        let (player, timer) = (Player::shared(cx), Timer::shared(cx));
         let mut this = Self {
             display,
             tabs: config.tabs,
@@ -53,11 +56,30 @@ impl NotchPanel {
             widgets: Vec::new(),
             opened: 0,
             side: 0.,
+            // The tiles of `home` say what plays and what is left.
+            _changes: [
+                cx.observe(&player, Self::go_on),
+                cx.observe(&timer, Self::go_on),
+                cx.observe_global::<Notch>(|this, cx| {
+                    if cx.global::<Notch>().asked.is_some()
+                        && let Some(tab) = cx.default_global::<Notch>().asked.take()
+                        && this.tabs.contains(&tab)
+                    {
+                        this.show(tab, cx);
+                    }
+                }),
+            ],
         };
         if let Some(first) = this.first(cx) {
             this.show(first, cx);
         }
         this
+    }
+
+    fn go_on<T>(&mut self, _: Entity<T>, cx: &mut Context<Self>) {
+        if self.shown == Some(NotchTab::Home) {
+            cx.notify();
+        }
     }
 
     /// The tab shown as the panel opens: the one asked for, that of what
@@ -83,7 +105,7 @@ impl NotchPanel {
         .find(|tab| self.tabs.contains(tab))
     }
 
-    fn show(&mut self, tab: NotchTab, cx: &mut Context<Self>) {
+    pub(super) fn show(&mut self, tab: NotchTab, cx: &mut Context<Self>) {
         if self.shown == Some(tab) {
             return;
         }
@@ -133,6 +155,7 @@ impl Render for NotchPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let (colors, language) = (theme.colors, Language::of(cx));
+        let home = (self.shown == Some(NotchTab::Home)).then(|| tiles(&self.tabs, &theme, cx));
         let tabs = self.tabs.iter().enumerate().map(|(index, &tab)| {
             let lit = self.shown == Some(tab);
             let (ground, color) = match lit {
@@ -194,6 +217,7 @@ impl Render for NotchPanel {
                     .flex()
                     .flex_col()
                     .gap(theme.spacing.medium)
+                    .children(home)
                     .children(widgets),
             )
     }

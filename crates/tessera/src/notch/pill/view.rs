@@ -27,7 +27,7 @@ impl Pill {
         let language = Language::of(cx);
         let player = self.player.read(cx);
         let music = { player.now.as_ref() }
-            .filter(|now| now.playing)
+            .filter(|now| now.playing && !self.is_split(cx))
             .map(|now| {
                 let title = match now.title.is_empty() {
                     true => language.say("Unnamed").to_owned(),
@@ -44,6 +44,7 @@ impl Pill {
             bars: self.loudness.clone(),
             timer: left.map(|(left, _)| written(left).into()),
             call: !self.calls.read(cx).apps.is_empty(),
+            eyes: self.eyes.clone(),
             time: { language.moment(Local::now().naive_local(), "%H:%M") }.into(),
         }
     }
@@ -104,8 +105,9 @@ impl Render for Pill {
         let small = (face.width(&theme, window), HEIGHT);
         let size = self.form.size(small, cx);
         let drawn = self.morph.draw(size, self.config.gap(), window);
-        self.fit(window, cx);
         let width = drawn.width.min(self.morph.placed().0);
+        let bubble = self.bubble((width, drawn.gap), &theme, window, cx);
+        self.fit(window, cx);
         // What is in the pill keeps its size while the pill goes over it.
         let content = div()
             .absolute()
@@ -162,6 +164,7 @@ impl Render for Pill {
             .flex()
             .flex_col()
             .items_center()
+            .children(bubble)
             .child(pill);
         ThemeScope {
             theme,
