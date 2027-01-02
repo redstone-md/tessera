@@ -3382,6 +3382,30 @@ const RUSSIAN: &[(&str, &str)] = &[
         "What a window does by itself: where it opens, how large, on which workspace.",
         "Что окно делает само: где открывается, какого размера, на каком рабочем столе.",
     ),
+    ("Turbo is on", "Турбо включено"),
+    ("Turbo is off", "Турбо выключено"),
+    ("Turbo", "Турбо"),
+    ("Open a file", "Открыть файл"),
+    ("Everything at hand", "Всё под рукой"),
+    ("There is nothing in it yet", "Здесь пока пусто"),
+    ("Folder of apps and games", "Папка приложений и игр"),
+    ("What it holds", "Что в ней лежит"),
+    (
+        "Names of apps and games, paths and addresses; a name of your own goes before =",
+        "Названия приложений и игр, пути и адреса; своё имя пишется перед =",
+    ),
+    ("Folder of the disk", "Папка на диске"),
+    (
+        "A path, or desktop, documents, downloads, pictures, music, videos",
+        "Путь или desktop, documents, downloads, pictures, music, videos",
+    ),
+    ("Tabs by kind", "Вкладки по видам"),
+    ("Names under the icons", "Названия под значками"),
+    ("At most", "Не больше"),
+    (
+        "Room for tasks in a popup",
+        "Место для задач во всплывающем окне",
+    ),
 ];
 
 #[cfg(test)]
