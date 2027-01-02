@@ -819,6 +819,9 @@ pub struct Config {
     /// plugged in, batteries that run low.
     #[serde(default)]
     pub notices: crate::notices::NoticesConfig,
+    /// Where and how files are searched.
+    #[serde(default)]
+    pub search: crate::file_index::SearchConfig,
     /// How the window switcher looks.
     #[serde(default)]
     pub switcher: SwitcherConfig,

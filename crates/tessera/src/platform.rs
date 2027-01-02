@@ -137,6 +137,7 @@ pub use win32::{Removal, app_settings, put_on_desktop};
 pub use win32::{Repeat, SessionInfo};
 pub use win32::{SessionStartup, StartupApp, StartupEntry, StartupSource, SwitchRefusal};
 pub use win32::{SystemWallpaper, WallpaperPosition, user_locale};
+pub use win32::{TreeChange, TreeWatch, fixed_drives, in_background};
 pub use win32::{WallpaperAnswers, WallpaperRequest, WallpaperServer};
 pub use win32::{expand_variables, find_program, program_name, recent_folder};
 #[allow(

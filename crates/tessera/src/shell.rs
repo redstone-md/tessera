@@ -210,6 +210,7 @@ impl Shell {
         Switcher::configure(&config.switcher, cx);
         crate::taskview::TaskView::start(cx);
         Files::configure(&config.files, cx);
+        crate::file_index::FileIndex::configure(&config.search);
         config.file_view.configure(cx);
         Startup::start(&config.startup, cx);
         Snapper::start(&config.snap, config.windows_keys, &config.keys, cx);
@@ -511,6 +512,7 @@ impl Shell {
         crate::looks::LooksRound::configure(&config.looks, cx);
         Switcher::configure(&config.switcher, cx);
         Files::configure(&config.files, cx);
+        crate::file_index::FileIndex::configure(&config.search);
         config.file_view.configure(cx);
         Startup::configure(&config.startup, cx);
         Snapper::configure(&config.snap, config.windows_keys, &config.keys, cx);

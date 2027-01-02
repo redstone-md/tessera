@@ -25,6 +25,7 @@ mod desktop;
 mod explorer_args;
 mod extension;
 mod field;
+mod file_index;
 mod files;
 mod flyout;
 mod games;
