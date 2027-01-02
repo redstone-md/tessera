@@ -6,6 +6,7 @@
 //! one of as many minutes as its `arg` says, or does `pause` or `stop`.
 //! When the time is up a notice tells, also while banners are held back.
 
+mod ruler;
 mod view;
 
 use std::time::{Duration, Instant};
