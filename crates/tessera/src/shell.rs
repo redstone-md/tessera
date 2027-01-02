@@ -210,6 +210,9 @@ impl Shell {
         Switcher::configure(&config.switcher, cx);
         crate::taskview::TaskView::start(cx);
         Files::configure(&config.files, cx);
+        crate::modules::start::Listing::configure(&config.start, cx);
+        // The first list of applications is then there at once.
+        crate::platform::ShellThread::call(crate::platform::Shortcut::start_menu);
         crate::file_index::FileIndex::configure(&config.search);
         config.file_view.configure(cx);
         Startup::start(&config.startup, cx);
@@ -512,6 +515,7 @@ impl Shell {
         crate::looks::LooksRound::configure(&config.looks, cx);
         Switcher::configure(&config.switcher, cx);
         Files::configure(&config.files, cx);
+        crate::modules::start::Listing::configure(&config.start, cx);
         crate::file_index::FileIndex::configure(&config.search);
         config.file_view.configure(cx);
         Startup::configure(&config.startup, cx);

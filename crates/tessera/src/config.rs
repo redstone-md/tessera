@@ -819,6 +819,9 @@ pub struct Config {
     /// plugged in, batteries that run low.
     #[serde(default)]
     pub notices: crate::notices::NoticesConfig,
+    /// Which applications the lists of the Start menu show.
+    #[serde(default)]
+    pub start: crate::modules::start::StartConfig,
     /// Where and how files are searched.
     #[serde(default)]
     pub search: crate::file_index::SearchConfig,

@@ -54,7 +54,7 @@ mod settings;
 mod settings_parts;
 pub mod sound;
 mod spacer;
-mod start;
+pub mod start;
 mod startup;
 mod status;
 pub mod system;

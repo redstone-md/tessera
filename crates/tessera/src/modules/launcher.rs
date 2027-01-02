@@ -48,7 +48,7 @@ use crate::i18n::Language;
 use crate::icons::plate::program_icon;
 use crate::icons::{AppIcons, IconBudget};
 use crate::module::{Module, WidgetContext, WidgetRegistry};
-use crate::modules::start::{self, AppMenu, ItemKind, MenuSlot, Pins};
+use crate::modules::start::{self, AppMenu, ItemKind, Listing, MenuSlot, Pins};
 use crate::motion::Spring;
 use crate::platform::{FileSearch, Launch, SearchIndex, Shortcut};
 use crate::popup;
@@ -330,8 +330,9 @@ fn files_under(folders: &[PathBuf]) -> Vec<Shortcut> {
     found
 }
 
-/// The files Windows Search gives for `text`: those its filters ask for,
-/// or those whose names have its words, or else those that hold them.
+/// The files for `text`: those its filters ask for, or those whose names
+/// have its words, or else those that hold them. The index of Tessera
+/// tells the names, where it is there, and Windows Search the rest.
 fn files_for(text: &str) -> anyhow::Result<Vec<PathBuf>> {
     let search = FileSearch::parse(text);
     if let Some(found) = FileIndex::find(&search, FILES_SHOWN) {
@@ -352,6 +353,15 @@ fn files_for(text: &str) -> anyhow::Result<Vec<PathBuf>> {
     // The index was just asked, so a loose question it turns down, as one
     // of only words it ignores, finds nothing rather than turning it off.
     Ok(SearchIndex::files_matching(&search.loosely(), FILES_SHOWN).unwrap_or(named))
+}
+
+/// The places of the applications of `apps` that the lists show.
+fn listed(apps: &[Shortcut], cx: &App) -> Vec<usize> {
+    let listing = Listing::of(cx);
+    { apps.iter().enumerate() }
+        .filter(|(_, app)| listing.lists(app))
+        .map(|(place, _)| place)
+        .collect()
 }
 
 /// What the row of a file says beside its name: the folder it lies in.
@@ -416,6 +426,8 @@ struct Launcher {
     shortcuts: Vec<Shortcut>,
     /// How many of `shortcuts` are applications.
     apps: usize,
+    /// The places of those the lists show before anything is typed.
+    listed: Vec<usize>,
     /// What the runners answered for what is written, the best first.
     answers: Vec<Answer>,
     /// What each runner answered last for what is written, by its place
@@ -498,9 +510,10 @@ struct Launcher {
 
 impl Launcher {
     fn new(setup: Setup, cx: &mut Context<Self>) -> Self {
-        let shortcuts = Shortcut::start_menu();
+        let (shortcuts, newer) = Shortcut::start_menu_at_once();
         let apps = shortcuts.len();
-        let groups = Groups::of(&shortcuts);
+        let listed = listed(&shortcuts, cx);
+        let groups = Groups::of(&shortcuts, &listed);
         let field = TextField::new(setup.placeholder, cx).with_glyph(ICON_SEARCH);
         let field = cx.new(|_| match setup.form {
             Form::Full => field,
@@ -514,6 +527,19 @@ impl Launcher {
             cx.notify();
         })
         .detach();
+        cx.observe_global::<Listing>(|this, cx| {
+            this.list_anew(cx);
+            cx.notify();
+        })
+        .detach();
+        if let Some(newer) = newer {
+            cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+                if let Ok(apps) = newer.recv().await {
+                    this.update(cx, |this, cx| this.take_apps(apps, cx)).ok();
+                }
+            })
+            .detach();
+        }
         History::read(cx);
         let indexed = setup.folders.is_none();
         Self::read(setup.folders.unwrap_or_default(), cx);
@@ -523,6 +549,7 @@ impl Launcher {
             found: Vec::new(),
             moved: false,
             apps,
+            listed,
             shortcuts,
             answers: Vec::new(),
             told: Vec::new(),
@@ -579,6 +606,29 @@ impl Launcher {
             this.update(cx, |this, cx| this.take(files, cx)).ok();
         })
         .detach();
+    }
+
+    /// Has `apps` be the applications, where others came or went.
+    fn take_apps(&mut self, mut apps: Vec<Shortcut>, cx: &mut Context<Self>) {
+        if apps == self.shortcuts[..self.apps] {
+            return;
+        }
+        let files = self.shortcuts.split_off(self.apps);
+        self.apps = apps.len();
+        apps.extend(files);
+        self.shortcuts = apps;
+        self.list_anew(cx);
+        cx.notify();
+    }
+
+    /// Has the lists show the applications that are to be listed now.
+    fn list_anew(&mut self, cx: &mut Context<Self>) {
+        let chosen = self.groups.names.get(self.group).cloned();
+        self.listed = listed(&self.shortcuts[..self.apps], cx);
+        self.groups = Groups::of(&self.shortcuts[..self.apps], &self.listed);
+        let group = { self.groups.names.iter() }.position(|name| Some(name) == chosen.as_ref());
+        self.group = group.unwrap_or(0);
+        self.find(cx);
     }
 
     /// Has `files` be the files that are searched.
@@ -814,7 +864,7 @@ impl Launcher {
         match self.view {
             // Its widgets show themselves.
             View::Home => Vec::new(),
-            View::All => (0..self.apps).collect(),
+            View::All => self.listed.clone(),
             View::Favorites => {
                 views::favorites(&self.shortcuts[..self.apps], self.pins.read(cx).names())
             }
@@ -859,7 +909,7 @@ impl Launcher {
         }
         let mut matches: Vec<Row> = Vec::new();
         if !typed && self.filter == Filter::Apps {
-            return (0..self.apps).map(Row::Shortcut).collect();
+            return self.listed.iter().copied().map(Row::Shortcut).collect();
         }
         if !typed && self.form == Form::Full && !self.filter.is_of_files() {
             return self.browsed(cx).into_iter().map(Row::Shortcut).collect();

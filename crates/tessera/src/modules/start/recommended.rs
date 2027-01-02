@@ -24,7 +24,7 @@ use gpui::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::{AppMenu, ItemKind, MenuSlot, Remover};
+use super::{AppMenu, ItemKind, Listing, MenuSlot, Remover};
 use crate::config::{config_dir, read_user_file};
 use crate::files::Files;
 use crate::i18n::Language;
@@ -183,6 +183,7 @@ impl Recommended {
     /// lately, aside.
     fn load(&mut self, cx: &mut Context<Self>) {
         let options = self.options;
+        let listing = Listing::of(cx);
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let remembered = cx
                 .background_executor()
@@ -204,8 +205,11 @@ impl Recommended {
                     let since = SystemTime::now() - Duration::from_secs(options.days * 86_400);
                     // The Start menu lists packaged applications through the
                     // Shell, which wants a thread of its own.
-                    let listed =
-                        ShellThread::call(move || new_apps(Shortcut::start_menu(), since, &hidden));
+                    let listed = ShellThread::call(move || {
+                        let mut apps = Shortcut::start_menu();
+                        apps.retain(|app| listing.lists(app));
+                        new_apps(apps, since, &hidden)
+                    });
                     listed.recv().await.unwrap_or_default()
                 }
                 false => Vec::new(),
