@@ -169,7 +169,8 @@ impl Pill {
             (true, loudness) => loudness,
             (false, _) => None,
         };
-        self.eyes = { config.eyes }.then(|| cx.new(|cx| Eyes::new(self.native, cx)));
+        let color = config.eyes_color();
+        self.eyes = { config.eyes }.then(|| cx.new(|cx| Eyes::new(color, self.native, cx)));
         self.config = config;
         if matches!(self.form, Form::Card(_)) {
             self.turn(Form::Small, cx);

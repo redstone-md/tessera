@@ -31,9 +31,9 @@ fn covers_of(this: &mut Shelf) -> &mut Pictures {
 }
 
 impl Shelf {
-    pub(super) fn new(count: usize, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(count: usize, except: Vec<String>, cx: &mut Context<Self>) -> Self {
         Self {
-            library: Library::read(library_of, cx),
+            library: Library::read(except, library_of, cx),
             count,
         }
     }

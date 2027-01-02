@@ -5,6 +5,7 @@
 //! under it in large dots; a click copies the color in the middle as
 //! `#rrggbb`. The colors are those the displays showed as it was asked for.
 
+mod config;
 mod picture;
 
 use std::sync::Arc;
@@ -23,17 +24,18 @@ use crate::module::{Module, WidgetRegistry};
 use crate::notch::{News, Notch};
 use crate::platform::{Display, pointer_at};
 use crate::popup::retire_floating;
+use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::{STRONG, release_hover};
 use crate::veil::open_veil;
+pub use config::PickerConfig;
 use picture::Picture;
 
 pub const ICON_PICKER: &str = "\u{ef3c}";
 
-/// How many pixels the glass shows on a side, how large each is, and how
-/// far from the pointer the glass stands.
+/// How many pixels the glass shows on a side, and how far from the pointer
+/// it stands.
 const ACROSS: i32 = 11;
-const DOT: f32 = 12.;
 const AWAY: f32 = 22.;
 /// What is left around the dots, so that none is over the round corners.
 const RIM: f32 = 8.;
@@ -108,7 +110,7 @@ fn pick(cx: &mut App) {
 
 /// Copies `color` and tells of it.
 fn copy(color: u32, cx: &mut App) {
-    let written = format!("#{color:06x}");
+    let written = Shell::config(cx).picker.format.write(color);
     cx.write_to_clipboard(ClipboardItem::new_string(written.clone()));
     let language = Language::of(cx);
     let news = News::Words {
@@ -128,6 +130,7 @@ fn copy(color: u32, cx: &mut App) {
 }
 
 struct PickView {
+    config: PickerConfig,
     display: Display,
     picture: Arc<Picture>,
     /// Where the pointer is, while it is on this display.
@@ -139,6 +142,7 @@ struct PickView {
 impl PickView {
     fn new(display: Display, picture: Picture, cx: &mut Context<Self>) -> Self {
         Self {
+            config: Shell::config(cx).picker.clone(),
             display,
             picture: Arc::new(picture),
             pointer: None,
@@ -166,7 +170,8 @@ impl PickView {
 
     /// The glass beside the pointer, on the side that has room for it.
     fn glass(&self, at: Point<Pixels>, theme: &Theme, window: &Window) -> AnyElement {
-        let side = ACROSS as f32 * DOT;
+        let dot_side = self.config.zoom();
+        let side = ACROSS as f32 * dot_side;
         let room = window.viewport_size();
         let place = |at: Pixels, room: Pixels, long: f32| match at + px(AWAY + long) <= room {
             true => at + px(AWAY),
@@ -183,16 +188,17 @@ impl PickView {
                     let Some(color) = picture.color(from) else {
                         continue;
                     };
-                    let corner = point(px(column as f32 * DOT), px(row as f32 * DOT));
-                    let dot = gpui::Bounds::new(bounds.origin + corner, size(px(DOT), px(DOT)));
+                    let corner = point(px(column as f32 * dot_side), px(row as f32 * dot_side));
+                    let dot =
+                        gpui::Bounds::new(bounds.origin + corner, size(px(dot_side), px(dot_side)));
                     window.paint_quad(fill(dot, rgb(color)));
                 }
             },
         );
-        let middle = px((ACROSS / 2) as f32 * DOT);
+        let middle = px((ACROSS / 2) as f32 * dot_side);
         let bright = rgb(color);
         let light = bright.r * 0.3 + bright.g * 0.6 + bright.b * 0.1 > 0.55;
-        let mark = div().absolute().top(middle).left(middle).size(px(DOT));
+        let mark = div().absolute().top(middle).left(middle).size(px(dot_side));
         let mark = mark.border_2().border_color(match light {
             true => black(),
             false => gpui::white(),
@@ -238,7 +244,7 @@ impl PickView {
                             .border_color(colors.outline)
                             .bg(rgb(color)),
                     )
-                    .child(format!("#{color:06x}")),
+                    .child(self.config.format.write(color)),
             )
             .into_any_element()
     }

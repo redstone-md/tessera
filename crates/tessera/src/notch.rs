@@ -40,7 +40,7 @@ use crate::shell::{KnownDisplays, Shell};
 use crate::theme::Theme;
 
 pub use actions::NotchModule;
-pub use buttons::{Button, Preset};
+pub use buttons::Button;
 pub use config::{NotchConfig, Shape};
 pub use news::News;
 use pill::Pill;
@@ -185,11 +185,12 @@ impl Notch {
         }
     }
 
-    /// The theme of the notch: the one in use on black, with the colors of
+    /// The theme of the notch: the one in use on its color, with those of
     /// the picture of what plays where the notch takes its tint.
     pub fn theme(cx: &mut App) -> Theme {
         let tint = Self::tint(cx);
-        cx.global::<Theme>().on_black(tint)
+        let ground = Self::config(cx).color();
+        cx.global::<Theme>().on_ground(ground, tint)
     }
 
     /// The color of the picture of what plays.

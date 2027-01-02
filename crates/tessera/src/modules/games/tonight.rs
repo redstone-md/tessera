@@ -52,9 +52,9 @@ fn covers_of(this: &mut PlayTonight) -> &mut Pictures {
 }
 
 impl PlayTonight {
-    pub(super) fn new(cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(except: Vec<String>, cx: &mut Context<Self>) -> Self {
         Self {
-            library: Library::read(library_of, cx),
+            library: Library::read(except, library_of, cx),
             at: 0,
             drawing: false,
         }

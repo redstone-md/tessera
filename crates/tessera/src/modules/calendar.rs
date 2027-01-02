@@ -80,7 +80,8 @@ impl Module for CalendarModule {
         widgets.register_panel("day-line", |context, cx| {
             let own = context.texts("calendars");
             let sources = own.unwrap_or_else(|| feeds::named(Shell::config(cx)));
-            cx.new(|cx| day_line::DayLine::new(sources, cx)).into()
+            cx.new(|cx| day_line::DayLine::new(context, sources, cx))
+                .into()
         })
     }
 }

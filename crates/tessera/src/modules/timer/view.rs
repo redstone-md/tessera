@@ -16,11 +16,9 @@ use gpui::{
 use super::ruler::ruler;
 use super::{Timer, written};
 use crate::i18n::Language;
+use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::{chip, dot_text};
-
-/// The minutes there is a button for.
-const LENGTHS: [u64; 5] = [1, 5, 10, 25, 45];
 
 pub(super) struct TimerView {
     timer: Entity<Timer>,
@@ -49,6 +47,7 @@ impl Render for TimerView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let (colors, language) = (theme.colors, Language::of(cx));
+        let config = Shell::config(cx).timer.clone();
         let timer = self.timer.read(cx);
         let (left, running) = (timer.left(), timer.is_running());
         let shown = left.map_or(Duration::ZERO, |(left, _)| left);
@@ -75,7 +74,7 @@ impl Render for TimerView {
             .justify_center()
             .gap(theme.spacing.small);
         let buttons = match left {
-            None => buttons.children(LENGTHS.map(|minutes| {
+            None => buttons.children(config.lengths().map(|minutes| {
                 let text = format!("{minutes} {}", language.say("min"));
                 chip(("timer", minutes as usize), &theme, text, false)
                     .on_click(cx.listener(move |this, _, _, cx| this.start(minutes, cx)))
@@ -105,7 +104,7 @@ impl Render for TimerView {
             .gap(theme.spacing.medium)
             .child(dot_text(&time, px(56.), color))
             .children(ends)
-            .child(ruler(shown, self.ruler.clone(), &theme, cx))
+            .child(ruler(shown, config.ruler(), self.ruler.clone(), &theme, cx))
             .child(buttons)
     }
 }

@@ -7,8 +7,8 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AsyncApp, Context, IntoElement, ParentElement, Render, Styled, WeakEntity, Window, black, div,
-    px, white,
+    AsyncApp, Context, Hsla, IntoElement, ParentElement, Render, Styled, WeakEntity, Window, black,
+    div, px,
 };
 
 use crate::platform::{NativeSurface, pointer_at};
@@ -46,12 +46,13 @@ fn gaze(across: f32, down: f32) -> Gaze {
 }
 
 pub(super) struct Eyes {
+    color: Hsla,
     gaze: Gaze,
     closed: bool,
 }
 
 impl Eyes {
-    pub(super) fn new(native: Option<NativeSurface>, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(color: Hsla, native: Option<NativeSurface>, cx: &mut Context<Self>) -> Self {
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let born = Instant::now();
             loop {
@@ -76,6 +77,7 @@ impl Eyes {
         })
         .detach();
         Self {
+            color,
             gaze: (0, 0),
             closed: false,
         }
@@ -101,7 +103,7 @@ impl Render for Eyes {
                 .w(px(WIDE))
                 .h(px(high))
                 .rounded_full()
-                .bg(white())
+                .bg(self.color)
                 .children(pupil)
         };
         div()

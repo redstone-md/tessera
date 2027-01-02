@@ -14,6 +14,7 @@ use gpui::{
 };
 
 use crate::i18n::Language;
+use crate::module::WidgetContext;
 use crate::modules::media::{ICON_NOTE, Player};
 use crate::motion::{Spring, mix};
 use crate::platform::MediaCommand;
@@ -22,12 +23,15 @@ use crate::ui::{STRONG, Transport, icon, one_line, round_button, transport};
 
 /// The sides of the sleeve, and how far the record is out of it while
 /// nothing plays and while something does, in parts of them.
-const SLEEVE: f32 = 128.;
+const SLEEVE: f64 = 128.;
+const SLEEVE_RANGE: (f64, f64) = (80., 320.);
 const IN: f32 = 0.16;
 const OUT: f32 = 0.56;
 
-/// A record goes round in two seconds, a little slower than a real one.
-const TURN: f32 = 2.;
+/// A record goes round in two seconds unless the layout says, a little
+/// slower than a real one.
+const TURN: f64 = 2.;
+const TURN_RANGE: (f64, f64) = (1., 20.);
 /// How often it is drawn while it turns.
 const FRAME: Duration = Duration::from_millis(50);
 
@@ -38,6 +42,9 @@ const LIGHT: f32 = 0.05;
 
 pub(super) struct Vinyl {
     player: Entity<Player>,
+    /// The side of the sleeve, and the seconds of a turn.
+    side: f32,
+    turn: f32,
     /// How far the record is out of its sleeve.
     out: Spring,
     /// Since when it turns, and how far it had got before, in turns.
@@ -48,11 +55,16 @@ pub(super) struct Vinyl {
 }
 
 impl Vinyl {
-    pub(super) fn new(cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(context: &WidgetContext, cx: &mut Context<Self>) -> Self {
+        let number = |key: &str, built_in: f64, (least, most): (f64, f64)| {
+            context.number(key).unwrap_or(built_in).clamp(least, most) as f32
+        };
         let player = Player::shared(cx);
         let mut this = Self {
             _changes: cx.observe(&player, |this: &mut Self, _, cx| this.follow(cx)),
             player,
+            side: number("size", SLEEVE, SLEEVE_RANGE),
+            turn: number("turn", TURN, TURN_RANGE),
             out: Spring::new(cx.global::<Theme>().motion.spatial, IN),
             since: None,
             turned: 0.,
@@ -84,7 +96,7 @@ impl Vinyl {
 
     /// How far it has turned, from 0 to 1.
     fn angle(&self) -> f32 {
-        let since = { self.since }.map_or(0., |since| since.elapsed().as_secs_f32() / TURN);
+        let since = { self.since }.map_or(0., |since| since.elapsed().as_secs_f32() / self.turn);
         (self.turned + since).fract()
     }
 
@@ -93,7 +105,7 @@ impl Vinyl {
             .absolute()
             .top_0()
             .left_0()
-            .size(px(SLEEVE))
+            .size(px(self.side))
             .rounded(theme.shape.small)
             .overflow_hidden()
             .shadow_md()
@@ -176,12 +188,12 @@ impl Render for Vinyl {
             |_, _, _| {},
             move |bounds, (), window, _| paint(bounds, angle, label, window),
         );
-        let inset = SLEEVE * 0.03;
+        let inset = self.side * 0.03;
         let record = div()
             .absolute()
             .top(px(inset))
-            .left(px(SLEEVE * out))
-            .size(px(SLEEVE - inset * 2.))
+            .left(px(self.side * out))
+            .size(px(self.side - inset * 2.))
             .child(record.size_full());
         let now = self.player.read(cx).now.clone();
         let (title, artist, plays) = match &now {
@@ -226,8 +238,8 @@ impl Render for Vinyl {
                 div()
                     .relative()
                     .flex_none()
-                    .w(px(SLEEVE * (OUT + 0.96)))
-                    .h(px(SLEEVE))
+                    .w(px(self.side * (OUT + 0.96)))
+                    .h(px(self.side))
                     .child(record)
                     .child(self.sleeve(&theme, cx)),
             )

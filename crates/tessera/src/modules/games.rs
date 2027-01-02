@@ -35,10 +35,12 @@ impl Module for GamesModule {
     fn register(&self, widgets: &mut WidgetRegistry) -> anyhow::Result<()> {
         widgets.register_panel("games", |context, cx| {
             let count = context.number("count").unwrap_or(4.).clamp(1., 12.) as usize;
-            cx.new(|cx| shelf::Shelf::new(count, cx)).into()
+            let except = context.texts("except").unwrap_or_default();
+            cx.new(|cx| shelf::Shelf::new(count, except, cx)).into()
         })?;
-        widgets.register_panel("play-tonight", |_, cx| {
-            cx.new(tonight::PlayTonight::new).into()
+        widgets.register_panel("play-tonight", |context, cx| {
+            let except = context.texts("except").unwrap_or_default();
+            cx.new(|cx| tonight::PlayTonight::new(except, cx)).into()
         })
     }
 }
@@ -51,9 +53,22 @@ struct Library {
 }
 
 impl Library {
-    /// Reads the games aside; `of` finds the library in the view.
-    fn read<V: 'static>(of: fn(&mut V) -> &mut Self, cx: &mut Context<V>) -> Self {
-        let reading = cx.background_executor().spawn(async { Game::all() });
+    /// Reads the games aside but those called as in `except`; `of` finds
+    /// the library in the view.
+    fn read<V: 'static>(
+        except: Vec<String>,
+        of: fn(&mut V) -> &mut Self,
+        cx: &mut Context<V>,
+    ) -> Self {
+        let reading = cx.background_executor().spawn(async move {
+            let named = |game: &Game| {
+                let name = game.name.to_lowercase();
+                except.iter().any(|one| one.to_lowercase() == name)
+            };
+            { Game::all().into_iter() }
+                .filter(|game| !named(game))
+                .collect()
+        });
         cx.spawn(async move |view: WeakEntity<V>, cx: &mut AsyncApp| {
             let games = reading.await;
             view.update(cx, |view, cx| {

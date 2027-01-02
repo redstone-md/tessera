@@ -4,6 +4,7 @@
 //! What `[notch]` says: the shape of the pill, what it shows at rest, when
 //! it grows, and what is done by a click, the wheel and its buttons.
 
+use gpui::{Hsla, black, white};
 use serde::Deserialize;
 
 use super::NotchTab;
@@ -11,11 +12,17 @@ use super::buttons::{Button, Preset};
 use super::gestures::Gestures;
 use super::readings::ReadingKind;
 use crate::config::Displays;
+use crate::theme::parse_color;
 
 /// How far the island floats under the edge unless `gap` says otherwise,
 /// and the most it may.
 const GAP: f32 = 8.;
 const MOST_GAP: f32 = 60.;
+
+/// How many tiles of the panel stand side by side unless the keys say
+/// otherwise, and the fewest and most that may.
+const COLUMNS: u16 = 4;
+const COLUMNS_RANGE: (u16, u16) = (2, 6);
 
 /// How the pill stands at the edge.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -45,6 +52,15 @@ impl Shape {
     }
 }
 
+/// The side of the pill something stands at.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Beside {
+    Left,
+    #[default]
+    Right,
+}
+
 /// When the pill grows into its card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -65,6 +81,8 @@ pub struct NotchConfig {
     pub shape: Shape,
     /// How far the island is under the edge, in logical pixels.
     gap: Option<f32>,
+    /// What it is drawn in, as `#rrggbb`; black without the key.
+    color: Option<String>,
     /// What stands at the left and at the right of the pill; with neither
     /// it shows the time.
     pub(super) left: Vec<ReadingKind>,
@@ -81,13 +99,20 @@ pub struct NotchConfig {
     pub buttons: Vec<Button>,
     /// The tiles of the tab `actions`.
     pub(super) tiles: Vec<Button>,
+    /// How many tiles stand side by side on that tab, and on the first one.
+    tile_columns: Option<u16>,
+    home_columns: Option<u16>,
     /// The tabs of its panel, in this order.
     pub tabs: Vec<NotchTab>,
     /// Whether a pill with nothing to show looks at the pointer.
     pub(super) eyes: bool,
+    /// What they are drawn in, as `#rrggbb`; white without the key.
+    eyes_color: Option<String>,
     /// Whether what plays goes into a circle of its own beside the pill
     /// while a timer runs.
     pub(super) bubble: bool,
+    /// Where that circle stands.
+    pub(super) bubble_side: Beside,
     /// Whether bars beside the title move with the loudness.
     pub(super) equalizer: bool,
     /// Whether the panel takes a tint from the picture of what plays.
@@ -104,6 +129,7 @@ impl Default for NotchConfig {
             displays: Displays::Primary,
             shape: Shape::default(),
             gap: None,
+            color: None,
             left: Vec::new(),
             right: Vec::new(),
             title: true,
@@ -112,9 +138,13 @@ impl Default for NotchConfig {
             gestures: Gestures::default(),
             buttons: Preset::DEFAULT.map(Button::Preset).to_vec(),
             tiles: Preset::TILES.map(Button::Preset).to_vec(),
+            tile_columns: None,
+            home_columns: None,
             tabs: NotchTab::ALL.to_vec(),
             eyes: false,
+            eyes_color: None,
             bubble: true,
+            bubble_side: Beside::default(),
             equalizer: true,
             tint: true,
             lyrics: true,
@@ -130,6 +160,33 @@ impl NotchConfig {
             Shape::Island => self.gap.unwrap_or(GAP).clamp(0., MOST_GAP),
         }
     }
+
+    pub(super) fn color(&self) -> Hsla {
+        color_of(self.color.as_deref(), black())
+    }
+
+    pub(super) fn eyes_color(&self) -> Hsla {
+        color_of(self.eyes_color.as_deref(), white())
+    }
+
+    pub(super) fn tile_columns(&self) -> u16 {
+        columns_of(self.tile_columns)
+    }
+
+    pub(super) fn home_columns(&self) -> u16 {
+        columns_of(self.home_columns)
+    }
+}
+
+/// The color `text` names, or `built_in` where it names none.
+fn color_of(text: Option<&str>, built_in: Hsla) -> Hsla {
+    { text.and_then(|text| parse_color(text).ok()) }.unwrap_or(built_in)
+}
+
+fn columns_of(asked: Option<u16>) -> u16 {
+    asked
+        .unwrap_or(COLUMNS)
+        .clamp(COLUMNS_RANGE.0, COLUMNS_RANGE.1)
 }
 
 #[cfg(test)]

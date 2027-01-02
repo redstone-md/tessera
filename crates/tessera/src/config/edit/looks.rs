@@ -48,9 +48,9 @@ impl ConfigFile {
 
     /// Shows `picture` alone as the wallpaper, and the colors of the look
     /// over the theme.
-    pub fn show_look(&mut self, picture: &Path) -> bool {
+    pub fn show_look(&mut self, picture: &Path, colors: bool) -> bool {
         self.clear_wallpaper();
-        self.layer_look(true);
+        self.layer_look(colors);
         self.apply_wallpaper(picture)
     }
 
@@ -117,14 +117,14 @@ mod tests {
                     [[wallpaper.display]]\nnumber = 2\nimages = [\"C:/second.jpg\"]\n";
         let mut file = ConfigFile::parse(text).unwrap();
         let (own, before) = (file.wallpaper(), file.config().unwrap());
-        assert!(file.show_look(Path::new("C:/looks/aurora.jpg")));
+        assert!(file.show_look(Path::new("C:/looks/aurora.jpg"), true));
         let shown = file.config().unwrap();
         assert_eq!(shown.theme_layers, ["round", LOOK_LAYER]);
         assert_eq!(
             shown.wallpaper.only_picture(),
             Some(Path::new("C:/looks/aurora.jpg"))
         );
-        assert!(file.show_look(Path::new("C:/looks/forest.jpg")));
+        assert!(file.show_look(Path::new("C:/looks/forest.jpg"), true));
         assert_eq!(file.config().unwrap().theme_layers.len(), 2);
         assert!(file.show_own(&own));
         assert!(file.config().unwrap() == before);
@@ -134,7 +134,7 @@ mod tests {
     fn a_wallpaper_of_windows_comes_back_as_well() {
         let mut file = ConfigFile::parse("theme = \"macos\"\n").unwrap();
         let own = file.wallpaper();
-        assert!(file.show_look(Path::new("C:/looks/aurora.jpg")));
+        assert!(file.show_look(Path::new("C:/looks/aurora.jpg"), true));
         // Another theme is shown in its own colors.
         file.set_theme(Some("ocean"));
         assert!(file.config().unwrap().theme_layers.is_empty());

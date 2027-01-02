@@ -139,25 +139,63 @@ pub struct Own {
     run: Order,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+/// The glyph of a button whose text names none.
+const ICON_OWN: &str = "\u{e945}";
+
+impl Own {
+    /// Reads `Terminal=open wt.exe`, where a character of the icon font and
+    /// a space may come first.
+    fn of(text: &str) -> Option<Self> {
+        let (said, run) = text.split_once('=')?;
+        let of_font = |letter: &char| ('\u{e000}'..='\u{f8ff}').contains(letter);
+        let icon = said.chars().next().filter(of_font);
+        let title = said
+            .trim_start_matches(|letter| Some(letter) == icon)
+            .trim();
+        let run = Order::of(run);
+        (!title.is_empty() && !run.is_empty()).then(|| Self {
+            icon: icon.map_or(ICON_OWN.to_owned(), String::from),
+            title: title.to_owned(),
+            run,
+        })
+    }
+}
+
+/// A button as the configuration writes it.
+#[derive(Deserialize)]
 #[serde(untagged)]
+enum ButtonText {
+    Preset(Preset),
+    Own(Own),
+    Text(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "ButtonText")]
 pub enum Button {
     Preset(Preset),
     Own(Own),
 }
 
+impl TryFrom<ButtonText> for Button {
+    type Error = String;
+
+    fn try_from(text: ButtonText) -> Result<Self, String> {
+        match text {
+            ButtonText::Preset(preset) => Ok(Self::Preset(preset)),
+            ButtonText::Own(own) => Ok(Self::Own(own)),
+            ButtonText::Text(text) => { Own::of(&text).map(Self::Own) }
+                .ok_or_else(|| format!("`{text}` is no button, nor written as name=action")),
+        }
+    }
+}
+
 impl Button {
-    /// As the configuration writes it.
-    pub fn value(&self) -> toml_edit::Value {
+    /// As the configuration may write it in one text.
+    pub fn written(&self) -> String {
         match self {
-            Self::Preset(preset) => preset.name().into(),
-            Self::Own(own) => {
-                let mut table = toml_edit::InlineTable::new();
-                table.insert("icon", own.icon.as_str().into());
-                table.insert("title", own.title.as_str().into());
-                table.insert("run", own.run.written().into());
-                table.into()
-            }
+            Self::Preset(preset) => preset.name().to_owned(),
+            Self::Own(own) => format!("{} {}={}", own.icon, own.title, own.run.written()),
         }
     }
 
@@ -226,4 +264,21 @@ pub(super) fn row(buttons: &[Button], theme: &Theme, cx: &App) -> impl IntoEleme
         .justify_center()
         .gap(theme.spacing.small)
         .children(buttons)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_button_of_ones_own_may_be_written_as_a_text() {
+        let own = Own::of("\u{e756} Terminal=open wt.exe").unwrap();
+        assert_eq!(
+            (own.icon.as_str(), own.title.as_str()),
+            ("\u{e756}", "Terminal")
+        );
+        assert_eq!(own.run.written(), "open wt.exe");
+        assert_eq!(Own::of("Terminal=quiet toggle").unwrap().icon, ICON_OWN);
+        assert_eq!(Own::of("Terminal"), None);
+    }
 }

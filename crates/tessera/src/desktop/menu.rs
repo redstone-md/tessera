@@ -24,6 +24,7 @@ use super::grid::{Arrangement, Spot};
 use super::items::SortBy;
 use super::{DesktopModel, IconSize};
 use crate::actions::Actions;
+use crate::config::edit::{Base, Shelf, Stand};
 use crate::i18n::Language;
 use crate::menu::{MenuEntry, Menus, grouped};
 use crate::module::WidgetRegistry;
@@ -617,12 +618,13 @@ fn widget_entries(cx: &App, language: Language) -> Vec<MenuEntry> {
                     let Ok(config) = file.config() else {
                         return false;
                     };
-                    let card = config.cards.len();
+                    let shelf = Shelf::from(Base::Card(config.cards.len()));
+                    let first = Stand { shelf, index: 0 };
                     // A new card holds the clock; another widget takes
                     // its place.
                     file.add_card()
                         && (widget == "clock"
-                            || (file.remove_from_card(card, 0) && file.add_to_card(card, widget)))
+                            || (file.take_standing(first) && file.add_standing(shelf, widget)))
                 });
             })
         })

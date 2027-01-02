@@ -1,5 +1,7 @@
 # Configuration
 
+Every option of a widget Tessera declares, the tables of this file and the tokens of a theme have a control in the settings; what it writes is this file. The search field of the settings finds one by its name.
+
 Everything a surface shows is a widget provided by a module. The compiled-in modules provide the widgets `clock`, `calendar`, `label`, `launcher`, `apps`, `power`, `notifications`, `settings`, `media`, `media-controls`, `network`, `connections`, `radio-switch`, `wifi`, `bluetooth`, `bluetooth-button`, `volume`, `volume-slider`, `microphone-slider`, `volume-mixer`, `audio-outputs`, `brightness`, `brightness-slider`, `cpu`, `memory`, `battery`, `disk`, `network-speed`, `files`, `command`, `tray`, `problems`, `problem-list`, `tiling`, `quit`, `user`, `profile`, `places`, `notification-center`, `workspaces`, `overview`, `focused`, `keyboard`, `appearance`, `desktop`, `plan`, `hdr`, `trash`, `update`, `large-clock`, `analog-clock`, `greeting`, `rings`, `marketplace` and `windows`; extensions add more.
 
 The layout is read from `%APPDATA%\tessera\config.toml`. It lists the surfaces — screen edge, thickness, all displays or only the primary one, and whether the surface slides away while the pointer is elsewhere (`hide = true`, or `hide = "overlap"` to do so only while a window lies in its place; it then reserves no screen space and comes back when the pointer reaches that edge of the display) — and the widgets in the start, center and end of each. A widget is written as its name, or as a table that adds options the widget understands (the clock takes a `format`, the calendar a `week_start`, a label an `icon` and a `text`, the tray a `limit` and whether it shows `tips`) and a `popup` to open when the widget is clicked. Popups are declared in the same file as a name, a size and a list of widgets, so any widget, including one from an extension, can open a popup or be placed in one. One popup is open at a time, and popups cannot be resized. Without that file the [built-in layout](../crates/tessera/src/default_config.toml) is used; it documents the format. A file that fails to parse is ignored as a whole, and an unknown widget name is skipped; both are reported on standard error, which only a debug build started from a terminal shows.
@@ -203,7 +205,7 @@ From a console, `tessera do <action> [arg]` does an action in the running shell,
 | `start`, `search`, `quick-settings`, `notification-center` | the name of a popup, or none | opens that popup, or closes it; without `arg`, for `start` (Ctrl+Esc) the popup of `windows_key`, the same one the Windows key opens, or the launcher where `windows_key` names none, `launcher` for `search` (Win+S, Win+Q), `quick-settings` (Win+A; the built-in layout has this popup with the tiles of the [quick settings](#quick-settings), and for a layout without it the module brings one with the connections, the switches of Wi-Fi and Bluetooth, the volume and the brightness) and `calendar` (Win+N) |
 | `screenshot` | none | saves a picture of all displays as `Screenshot (N).png` in the Screenshots folder of Pictures, N counted on from where Windows counts. Brings Win+PrtScn |
 | `record` | none | opens the screen recorder of Windows, as Win+Shift+R does; where Explorer does not run, by its address `ms-screenclip:`. Brings no key |
-| `pick-color` | none | a glass follows the pointer and shows the pixels under it in large dots; a click copies the color as `#rrggbb`, Esc or the right button leaves it. It reads the displays as they were when it was asked for. Brings no key |
+| `pick-color` | none | a glass follows the pointer and shows the pixels under it in large dots; a click copies the color as [`[picker]`](#the-timer-the-color-picker-and-the-looks) says, `#rrggbb` without it, Esc or the right button leaves it. It reads the displays as they were when it was asked for. Brings no key |
 | `look` | `next`, `previous`, `random`, `own`, or the name of a look | shows a [look](THEMES.md#looks), a picture on the desktop with its colors on the shell; `own` gives back what was there before. Brings no key |
 | `cat` | `feed` | feeds [the cat](NOTCH-AND-CARDS.md#the-cat) |
 | `dock` | 1 to 9 | does what `dock = n` does: what a click on the button of that number in the dock does. Brings no key |
@@ -1035,3 +1037,21 @@ start = ["cpu", { widget = "gpu", show = "memory", interval = 5 }, "memory"]
 ```
 
 The tiles `inhibit` and `performance` are for the `tiles` of the quick settings, as `{ widget = "tiles", tiles = ["inhibit", "performance", "power-mode"] }`.
+
+## The timer, the color picker and the looks
+
+```toml
+[timer]
+lengths = [1, 5, 10, 25, 45]  # the minutes there is a button for
+ruler = 60                    # the minutes of the whole ruler, 30 to 180
+
+[picker]
+format = "hex"                # what is copied: "hex", "rgb" or "hsl"
+zoom = 12                     # how large a pixel is under the glass, 6 to 24
+
+[looks]
+colors = true                 # false: a look changes the wallpaper alone
+round = ["forest", "ocean"]   # the looks that go round; all without the key
+random = false                # the next one is drawn by lot
+every = 60                    # minutes until the next comes by itself; never without the key
+```

@@ -11,6 +11,7 @@ use gpui::{
 
 use super::Pill;
 use crate::notch::HEIGHT;
+use crate::notch::config::Beside;
 use crate::notch::face::picture;
 use crate::notch::form::Form;
 use crate::notch::gestures::Order;
@@ -53,8 +54,11 @@ impl Pill {
             return None;
         }
         let middle = f32::from(window.viewport_size().width) / 2.;
-        let hidden = middle + width / 2. - HEIGHT;
-        let left = hidden + (HEIGHT + GAP) * out;
+        let way = (HEIGHT + GAP) * out;
+        let left = match self.config.bubble_side {
+            Beside::Right => middle + width / 2. - HEIGHT + way,
+            Beside::Left => middle - width / 2. - way,
+        };
         let cover = self.player.read(cx).cover.clone();
         let circle = div()
             .id("notch-bubble")

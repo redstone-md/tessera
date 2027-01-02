@@ -11,7 +11,7 @@ mod calendar;
 pub mod call;
 mod clipboard;
 pub mod clock;
-mod color_picker;
+pub mod color_picker;
 mod command;
 mod connections;
 mod control;

@@ -19,7 +19,6 @@ use crate::ui::{InstantStates, icon};
 
 pub(super) const WIDGET: &str = "notch-tiles";
 
-const COLUMNS: u16 = 4;
 const HEIGHT: f32 = 92.;
 const ICON: f32 = 24.;
 
@@ -32,8 +31,9 @@ impl Render for Tiles {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
         let (colors, language) = (theme.colors, Language::of(cx));
-        let tiles = Notch::config(cx).tiles.clone();
-        let tiles = tiles.into_iter().enumerate().map(|(index, tile)| {
+        let config = Notch::config(cx);
+        let columns = config.tile_columns();
+        let tiles = config.tiles.into_iter().enumerate().map(|(index, tile)| {
             let (ground, color) = (colors.surface_container_high, colors.on_surface);
             let (order, clears) = (tile.order(), tile.clears());
             div()
@@ -68,7 +68,7 @@ impl Render for Tiles {
         });
         div()
             .grid()
-            .grid_cols(COLUMNS)
+            .grid_cols(columns)
             .gap(theme.spacing.small)
             .children(tiles)
     }

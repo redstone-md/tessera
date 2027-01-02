@@ -206,6 +206,7 @@ impl Shell {
         Assistant::configure(&config.assistant, cx);
         Notch::configure(&config.notch, cx);
         Cat::configure(&config.cat, cx);
+        crate::looks::LooksRound::configure(&config.looks, cx);
         Switcher::configure(&config.switcher, cx);
         crate::taskview::TaskView::start(cx);
         Files::configure(&config.files, cx);
@@ -507,6 +508,7 @@ impl Shell {
         Assistant::configure(&config.assistant, cx);
         Notch::configure(&config.notch, cx);
         Cat::configure(&config.cat, cx);
+        crate::looks::LooksRound::configure(&config.looks, cx);
         Switcher::configure(&config.switcher, cx);
         Files::configure(&config.files, cx);
         config.file_view.configure(cx);

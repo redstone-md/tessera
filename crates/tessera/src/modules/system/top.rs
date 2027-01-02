@@ -20,8 +20,8 @@ use crate::platform::{ProcessUse, program_name};
 use crate::theme::Theme;
 use crate::ui::{one_line, panel_title};
 
-/// The time between two looks at the processes.
-const INTERVAL: Duration = Duration::from_secs(2);
+/// The seconds between two looks at the processes unless the layout says.
+const INTERVAL: f64 = 2.;
 
 /// How many programs there are unless the layout says.
 const COUNT: f64 = 6.;
@@ -88,6 +88,8 @@ pub(super) struct TopPrograms {
 impl TopPrograms {
     pub(super) fn new(context: &WidgetContext, by: By, cx: &mut Context<Self>) -> Self {
         let count = context.number("count").unwrap_or(COUNT).clamp(1., 20.) as usize;
+        let interval = context.number("interval").unwrap_or(INTERVAL);
+        let interval = Duration::from_secs_f64(interval.clamp(1., 60.));
         let processors = std::thread::available_parallelism().map_or(1, usize::from);
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let mut before: Option<Look> = None;
@@ -97,7 +99,7 @@ impl TopPrograms {
                     let worked = { processes.iter() }
                         .map(|process| (process.id, process.worked))
                         .collect();
-                    let spent = before.as_ref().map_or(INTERVAL, |look| at - look.at);
+                    let spent = before.as_ref().map_or(interval, |look| at - look.at);
                     let spent = spent * processors as u32;
                     let mut rows = first(rows(processes, before.as_ref(), spent), by, count);
                     for row in &mut rows {
@@ -118,7 +120,7 @@ impl TopPrograms {
                 if shown.is_err() {
                     break;
                 }
-                let wait = if measured { INTERVAL } else { INTERVAL / 4 };
+                let wait = if measured { interval } else { interval / 4 };
                 cx.background_executor().timer(wait).await;
             }
         })

@@ -6,8 +6,11 @@
 //! one of as many minutes as its `arg` says, or does `pause` or `stop`.
 //! When the time is up a notice tells, also while banners are held back.
 
+mod config;
 mod ruler;
 mod view;
+
+pub use config::TimerConfig;
 
 use std::time::{Duration, Instant};
 
@@ -22,7 +25,7 @@ use crate::notch::{News, Notch};
 const ICON_TIMER: &str = "\u{e916}";
 
 /// The most minutes a timer runs.
-const MOST_MINUTES: u64 = 24 * 60;
+pub(super) const MOST_MINUTES: u64 = 24 * 60;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum State {

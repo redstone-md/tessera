@@ -120,7 +120,8 @@ pub struct WallpaperConfig {
     images_dark: Vec<PathBuf>,
     /// When it is dark, as two times of day: from the first to the
     /// second. Without it, it is dark while Windows is.
-    dark_hours: Option<[String; 2]>,
+    #[serde(default)]
+    dark_hours: Vec<String>,
     /// How many seconds a picture stays before the next one.
     interval: Option<u64>,
     /// The pictures and the videos in a random order.
@@ -145,7 +146,8 @@ pub struct WallpaperConfig {
     color: Option<String>,
     /// Two colors to go from at the top to at the bottom, in place of
     /// `color`.
-    gradient: Option<[String; 2]>,
+    #[serde(default)]
+    gradient: Vec<String>,
     /// Where a picture of the day comes from.
     daily: Option<Daily>,
     /// Whether the picture shown is made the wallpaper of Windows too.
@@ -619,7 +621,7 @@ impl WallpaperConfig {
                 adjust,
             },
             Source::Files => {
-                let unfilled = if self.color.is_some() || self.gradient.is_some() {
+                let unfilled = if self.color.is_some() || self.gradient.len() == 2 {
                     Look::Fill(ground)
                 } else {
                     Look::Windows(adjust)
@@ -781,7 +783,7 @@ impl WallpaperConfig {
             Source::Files
         } else if self.daily.is_some() {
             Source::Daily
-        } else if self.color.is_some() || self.gradient.is_some() {
+        } else if self.color.is_some() || self.gradient.len() == 2 {
             Source::Color
         } else {
             Source::Windows
@@ -828,16 +830,19 @@ impl WallpaperConfig {
                 .inspect_err(|error| report!("`wallpaper`: {error:#}, black is used"))
                 .unwrap_or([0; 3])
         };
-        match (&self.gradient, &self.color) {
-            (Some([top, bottom]), _) => Ground::Gradient(color(top), color(bottom)),
-            (None, Some(solid)) => Ground::Solid(color(solid)),
-            (None, None) => Ground::default(),
+        match (self.gradient.as_slice(), &self.color) {
+            ([top, bottom], _) => Ground::Gradient(color(top), color(bottom)),
+            (_, Some(solid)) => Ground::Solid(color(solid)),
+            (_, None) => Ground::default(),
         }
     }
 
     fn dark_hours(&self) -> Option<(u32, u32)> {
-        let [from, until] = self.dark_hours.as_ref()?;
-        match (minutes(from), minutes(until)) {
+        if self.dark_hours.is_empty() {
+            return None;
+        }
+        let time = |index: usize| self.dark_hours.get(index).and_then(|time| minutes(time));
+        match (time(0), time(1)) {
             (Some(from), Some(until)) => Some((from, until)),
             _ => {
                 report!(

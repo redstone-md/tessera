@@ -607,9 +607,10 @@
 #               hour, whose events put a dot under their days and are listed
 #               for the day clicked; holidays come from any such feed
 #   "day-line"  the hours of today with their events; option calendars, or
-#               those of the widget "calendar" of the layout
+#               those of the widget "calendar" of the layout; hours (10) and
+#               hour_height (34)
 #   "top-programs"  the programs that take the most; option by, "cpu" or
-#               "memory", and count (6); the popups "cpu" and "memory"
+#               "memory", count (6) and interval; the popups "cpu" and "memory"
 #   "looks"     a strip of wallpapers with their colors, and a random one
 #   "notifications"  the notifications Tessera keeps: those of the Windows
 #               notification center and the history of those that left it,
@@ -1754,3 +1755,8 @@ content = [{ widget = "tiles", columns = 2, tiles = [{ widget = "radio-tile", ra
 #
 # [extension.ai-limits]
 # codex = false
+
+# [timer] lengths = [1, 5, 10, 25, 45] and ruler = 60, in minutes; [picker]
+# format = "hex", "rgb" or "hsl" and zoom = 12; [looks] colors, round, random
+# and every (minutes) say how the looks go round: docs/CONFIGURATION.md.
+# [theme_options.own] sets single tokens over every theme: docs/THEMES.md.

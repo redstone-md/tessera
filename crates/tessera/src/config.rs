@@ -805,6 +805,15 @@ pub struct Config {
     pub notch: NotchConfig,
     /// Who answers the questions of the user.
     #[serde(default)]
+    pub timer: crate::modules::timer::TimerConfig,
+    /// What a look changes, and which go round.
+    #[serde(default)]
+    pub looks: crate::looks::LooksConfig,
+    /// How a color is picked from the screen.
+    #[serde(default)]
+    pub picker: crate::modules::color_picker::PickerConfig,
+    /// Who answers what is asked, and how.
+    #[serde(default)]
     pub assistant: AssistantConfig,
     /// The notices Tessera gives in place of Explorer: drives that are
     /// plugged in, batteries that run low.
@@ -969,11 +978,12 @@ impl Config {
         self.widget(name)?.options.get(key)
     }
 
-    /// The first widget `name`, on a surface or in a popup.
+    /// The first widget `name`, on a surface, in a popup or on a card.
     pub fn widget(&self, name: &str) -> Option<&WidgetSpec> {
         let placed = self.surfaces.iter().flat_map(SurfaceConfig::widgets);
         let shown = self.popups.iter().flat_map(PopupConfig::widgets);
-        placed.chain(shown).find(|spec| spec.widget == name)
+        let lying = self.cards.iter().flat_map(|card| &card.content);
+        { placed.chain(shown).chain(lying) }.find(|spec| spec.widget == name)
     }
 
     fn builtin() -> Self {

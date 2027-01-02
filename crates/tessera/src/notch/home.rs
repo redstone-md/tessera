@@ -16,10 +16,10 @@ use crate::i18n::Language;
 use crate::modules::call::Calls;
 use crate::modules::media::Player;
 use crate::modules::timer::{Timer, written};
+use crate::notch::Notch;
 use crate::theme::Theme;
 use crate::ui::{InstantStates, STRONG, arriving, icon, one_line};
 
-const COLUMNS: u16 = 4;
 const HEIGHT: f32 = 96.;
 const ICON: f32 = 22.;
 
@@ -91,7 +91,7 @@ pub(super) fn tiles(tabs: &[NotchTab], theme: &Theme, cx: &mut Context<NotchPane
     div()
         .flex_none()
         .grid()
-        .grid_cols(COLUMNS)
+        .grid_cols(Notch::config(cx).home_columns())
         .gap(theme.spacing.small)
         .children(tiles)
         .into_any_element()

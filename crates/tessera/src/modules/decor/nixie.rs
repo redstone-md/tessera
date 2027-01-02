@@ -10,44 +10,53 @@ use gpui::{
     hsla, linear_color_stop, linear_gradient, point, px, relative, white,
 };
 
+use crate::module::WidgetContext;
 use crate::modules::clock::follow_formats;
-use crate::theme::Theme;
+use crate::theme::{Theme, parse_color};
 
 /// The smallest and the highest a tube gets.
 const LEAST: f32 = 40.;
 const MOST: f32 = 260.;
+const HEIGHT: f64 = 108.;
 
 /// The sizes of the parts of a tube, in parts of its height.
 const WIDE: f32 = 0.56;
 const DIGIT: f32 = 0.66;
 const FOOT: f32 = 0.1;
 
-/// The glow of neon, and how strongly the digits behind show.
-fn neon(opacity: f32) -> Hsla {
-    hsla(0.066, 1., 0.6, opacity)
-}
+/// How strongly the digits behind show.
 const BEHIND: f32 = 0.05;
+
+/// The glow of neon.
+fn neon() -> Hsla {
+    hsla(0.066, 1., 0.6, 1.)
+}
 
 pub(super) struct NixieClock {
     height: f32,
-    seconds: bool,
+    format: &'static str,
+    glow: Hsla,
 }
 
 impl NixieClock {
-    pub(super) fn new(height: f32, seconds: bool, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(context: &WidgetContext, cx: &mut Context<Self>) -> Self {
+        let asked = |key: &str| context.flag(key).unwrap_or(false);
+        let height = context.number("height").unwrap_or(HEIGHT) as f32;
+        let color = context
+            .text("color")
+            .and_then(|text| parse_color(text).ok());
         let this = Self {
             height: height.clamp(LEAST, MOST),
-            seconds,
+            format: match (asked("twelve"), asked("seconds")) {
+                (false, false) => "%H:%M",
+                (false, true) => "%H:%M:%S",
+                (true, false) => "%I:%M",
+                (true, true) => "%I:%M:%S",
+            },
+            glow: color.unwrap_or_else(neon),
         };
-        follow_formats(&[this.format()], cx);
+        follow_formats(&[this.format], cx);
         this
-    }
-
-    fn format(&self) -> &'static str {
-        match self.seconds {
-            true => "%H:%M:%S",
-            false => "%H:%M",
-        }
     }
 
     /// A digit in the glass, before the one that is not lit.
@@ -66,7 +75,7 @@ impl NixieClock {
                 .text_color(color)
         };
         let glow = BoxShadow {
-            color: neon(0.35),
+            color: self.glow.opacity(0.35),
             offset: point(px(0.), px(0.)),
             blur_radius: px(high * 0.28),
             spread_radius: px(-high * 0.06),
@@ -109,7 +118,7 @@ impl NixieClock {
                     )
                     .child(light)
                     .child(line(white().opacity(BEHIND)).child("8"))
-                    .child(line(neon(0.95)).child(digit.to_string())),
+                    .child(line(self.glow.opacity(0.95)).child(digit.to_string())),
             )
             .child(
                 div()
@@ -126,9 +135,9 @@ impl NixieClock {
             div()
                 .size(px(side))
                 .rounded_full()
-                .bg(neon(1.))
+                .bg(self.glow)
                 .shadow(vec![BoxShadow {
-                    color: neon(0.7),
+                    color: self.glow.opacity(0.7),
                     offset: point(px(0.), px(0.)),
                     blur_radius: px(side * 1.5),
                     spread_radius: px(0.),
@@ -142,7 +151,7 @@ impl NixieClock {
 impl Render for NixieClock {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.global::<Theme>();
-        let time = Local::now().format(self.format()).to_string();
+        let time = Local::now().format(self.format).to_string();
         let signs = time.chars().map(|sign| match sign.is_ascii_digit() {
             true => self.tube(sign, &theme),
             false => self.dots(),

@@ -18,29 +18,30 @@ use crate::theme::Theme;
 
 pub(super) const WIDTH: f32 = 300.;
 const HEIGHT: f32 = 26.;
-/// The minutes of the whole ruler.
-const HOUR: u64 = 60;
+/// How many lines there are at most.
+const LINES: u64 = 60;
 
-/// Where `minutes` stand, in parts of the ruler.
-fn share(minutes: f32) -> f32 {
-    (minutes / HOUR as f32).clamp(0., 1.)
+/// Where `minutes` stand, in parts of a ruler of `whole` minutes.
+fn share(minutes: f32, whole: u64) -> f32 {
+    (minutes / whole as f32).clamp(0., 1.)
 }
 
 /// The minutes a click at `share` asks for; at least one.
-fn minutes_at(share: f32) -> u64 {
-    ((share * HOUR as f32).round() as u64).clamp(1, HOUR)
+fn minutes_at(share: f32, whole: u64) -> u64 {
+    ((share * whole as f32).round() as u64).clamp(1, whole)
 }
 
-/// The ruler with `left` marked on it, which `place` remembers the place
+/// The ruler of `whole` minutes with `left` marked on it, which `place` remembers the place
 /// of.
 pub(super) fn ruler(
     left: Duration,
+    whole: u64,
     place: Rc<Cell<Bounds<Pixels>>>,
     theme: &Theme,
     cx: &mut Context<TimerView>,
 ) -> impl IntoElement + use<> {
     let colors = theme.colors;
-    let mark = share(left.as_secs_f32() / 60.);
+    let mark = share(left.as_secs_f32() / 60., whole);
     let set = place.clone();
     let lines = canvas(
         move |bounds, _, _| set.set(bounds),
@@ -51,9 +52,10 @@ pub(super) fn ruler(
                 let line = Bounds::new(point(at, bounds.bottom() - high), size(px(width), high));
                 window.paint_quad(fill(line, color).corner_radii(px(width / 2.)));
             };
-            for minute in 0..=HOUR {
+            let apart = whole.div_ceil(LINES) as usize;
+            for minute in (0..=whole).step_by(apart) {
                 let high = if minute % 10 == 0 { 0.6 } else { 0.34 };
-                let at = share(minute as f32);
+                let at = share(minute as f32, whole);
                 let color = match at <= mark && mark > 0. {
                     true => colors.primary,
                     false => colors.outline,
@@ -63,14 +65,16 @@ pub(super) fn ruler(
             line(mark, 4., 1., colors.on_surface);
         },
     );
-    let numbers = (0..=HOUR).step_by(10).map(|minute| {
-        div()
-            .absolute()
-            .left(px(WIDTH * share(minute as f32) - 12.))
-            .w(px(24.))
-            .text_center()
-            .child(minute.to_string())
-    });
+    let numbers = (0..=whole)
+        .step_by(if whole > LINES { 30 } else { 10 })
+        .map(|minute| {
+            div()
+                .absolute()
+                .left(px(WIDTH * share(minute as f32, whole) - 12.))
+                .w(px(24.))
+                .text_center()
+                .child(minute.to_string())
+        });
     div()
         .id("timer-ruler")
         .w(px(WIDTH))
@@ -80,7 +84,7 @@ pub(super) fn ruler(
             cx.listener(move |this, event: &MouseDownEvent, _, cx| {
                 let ruler = place.get();
                 let share = (event.position.x - ruler.left()) / ruler.size.width.max(px(1.));
-                this.start(minutes_at(share), cx);
+                this.start(minutes_at(share, whole), cx);
             }),
         )
         .child(lines.w_full().h(px(HEIGHT)))
@@ -100,8 +104,8 @@ mod tests {
 
     #[test]
     fn a_click_on_the_ruler_asks_for_whole_minutes() {
-        assert_eq!(minutes_at(-0.2), 1);
-        assert_eq!(minutes_at(share(25.) + 0.004), 25);
-        assert_eq!(minutes_at(1.4), 60);
+        assert_eq!(minutes_at(-0.2, 60), 1);
+        assert_eq!(minutes_at(share(25., 60) + 0.004, 60), 25);
+        assert_eq!(minutes_at(1.4, 90), 90);
     }
 }

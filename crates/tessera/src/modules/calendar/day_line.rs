@@ -15,13 +15,14 @@ use gpui::{
 use super::feeds::Feeds;
 use crate::calendar_events::{Occurrence, local_times, occurrences};
 use crate::i18n::Language;
+use crate::module::WidgetContext;
 use crate::modules::clock::{capital, follow_minutes};
 use crate::theme::Theme;
 use crate::ui::{STRONG, one_line, panel_title};
 
-/// The hours shown, and how high one is.
-const HOURS: u32 = 10;
-const HOUR: f32 = 34.;
+/// How many hours are shown and how high one is, unless the layout says.
+const HOURS: f64 = 10.;
+const HOUR: f64 = 34.;
 /// The room of the numbers of the hours.
 const SIDE: f32 = 46.;
 /// The least height of an event, for one that takes no time.
@@ -44,13 +45,14 @@ fn hour_of(moment: NaiveDateTime, day: NaiveDate) -> f32 {
     (since.num_minutes() as f32 / 60.).clamp(0., 24.)
 }
 
-/// The events of `day` that have a time, side by side where they overlap.
-fn placed(events: &[Occurrence], day: NaiveDate) -> Vec<Placed> {
+/// The events of `day` that have a time, side by side where they overlap;
+/// an hour is `high`.
+fn placed(events: &[Occurrence], day: NaiveDate, high: f32) -> Vec<Placed> {
     let mut events: Vec<_> = { events.iter() }
         .filter(|event| !event.all_day && event.on(day))
         .map(|event| {
             let from = hour_of(event.start, day);
-            let to = hour_of(event.end, day).max(from + LEAST / HOUR);
+            let to = hour_of(event.end, day).max(from + LEAST / high);
             (event.summary.clone(), from, to)
         })
         .collect();
@@ -84,6 +86,8 @@ fn placed(events: &[Occurrence], day: NaiveDate) -> Vec<Placed> {
 }
 
 pub(super) struct DayLine {
+    /// How many hours are shown, and how high one is.
+    shown: (u32, f32),
     feeds: Option<Entity<Feeds>>,
     /// The day and the reading of the feeds the events are of.
     key: Option<(NaiveDate, u64)>,
@@ -92,11 +96,18 @@ pub(super) struct DayLine {
 }
 
 impl DayLine {
-    pub(super) fn new(sources: Vec<String>, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(
+        context: &WidgetContext,
+        sources: Vec<String>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let hours = context.number("hours").unwrap_or(HOURS).clamp(2., 24.);
+        let high = context.number("hour_height").unwrap_or(HOUR);
         follow_minutes(cx);
         let feeds = (!sources.is_empty()).then(|| Feeds::shared(sources, cx));
         let changes = { feeds.as_ref() }.map(|feeds| cx.observe(feeds, |_, _, cx| cx.notify()));
         Self {
+            shown: (hours as u32, high.clamp(20., 120.) as f32),
             feeds,
             key: None,
             events: Vec::new(),
@@ -134,10 +145,11 @@ impl DayLine {
 
     fn hours(&self, now: NaiveDateTime, theme: &Theme) -> AnyElement {
         let colors = theme.colors;
+        let (hours, high) = self.shown;
         let (day, hour) = (now.date(), hour_of(now, now.date()));
-        let first = now.hour().saturating_sub(1).min(24 - HOURS);
-        let down = |hour: f32| px((hour - first as f32) * HOUR);
-        let lines = (0..=HOURS).map(|line| {
+        let first = now.hour().saturating_sub(1).min(24 - hours);
+        let down = |hour: f32| px((hour - first as f32) * high);
+        let lines = (0..=hours).map(|line| {
             let hour = first + line;
             div()
                 .absolute()
@@ -155,16 +167,16 @@ impl DayLine {
                 )
                 .child(div().flex_1().h(px(1.)).bg(colors.outline.opacity(0.3)))
         });
-        let shown = { placed(&self.events, day).into_iter() }
-            .filter(|event| event.to > first as f32 && event.from < (first + HOURS) as f32);
+        let shown = { placed(&self.events, day, high).into_iter() }
+            .filter(|event| event.to > first as f32 && event.from < (first + hours) as f32);
         let events = shown.map(|event| {
             let from = event.from.max(first as f32);
-            let to = event.to.min((first + HOURS) as f32);
+            let to = event.to.min((first + hours) as f32);
             let wide = 1. / event.columns as f32;
             div()
                 .absolute()
                 .top(down(from))
-                .h(px((to - from) * HOUR - 2.))
+                .h(px((to - from) * high - 2.))
                 .left(relative(event.column as f32 * wide))
                 .w(relative(wide))
                 .pr(px(3.))
@@ -196,7 +208,7 @@ impl DayLine {
             .relative()
             .flex_none()
             .mt(px(8.))
-            .h(px(HOURS as f32 * HOUR + 8.))
+            .h(px(hours as f32 * high + 8.))
             .children(lines)
             .child(area.children(events))
             .child(mark)
@@ -254,7 +266,7 @@ mod tests {
             all_day: false,
         };
         let events = [event("b", 10, 12), event("a", 9, 11), event("c", 12, 13)];
-        let placed = placed(&events, day);
+        let placed = placed(&events, day, HOUR as f32);
         let places: Vec<_> = { placed.iter() }
             .map(|event| (event.summary.as_str(), event.column, event.columns))
             .collect();

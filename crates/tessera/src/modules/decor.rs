@@ -46,12 +46,11 @@ impl Module for DecorModule {
             cx.new(|cx| board::MoodBoard::new(album, cx)).into()
         })?;
         widgets.register_panel("nixie-clock", |context, cx| {
-            let height = context.number("height").unwrap_or(108.);
-            let seconds = context.flag("seconds").unwrap_or(false);
-            cx.new(|cx| nixie::NixieClock::new(height as f32, seconds, cx))
-                .into()
+            cx.new(|cx| nixie::NixieClock::new(context, cx)).into()
         })?;
-        widgets.register_panel("vinyl", |_, cx| cx.new(vinyl::Vinyl::new).into())?;
+        widgets.register_panel("vinyl", |context, cx| {
+            cx.new(|cx| vinyl::Vinyl::new(context, cx)).into()
+        })?;
         widgets.register_panel("line-of-the-day", |context, cx| {
             let own = context.texts("lines").unwrap_or_default();
             cx.new(|cx| line::LineOfTheDay::new(own, cx)).into()

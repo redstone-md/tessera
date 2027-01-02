@@ -111,7 +111,8 @@ impl Module for NotchModule {
 mod tests {
     use super::*;
     use crate::config::Config;
-    use crate::notch::{Button, NotchConfig, Preset};
+    use crate::notch::buttons::Preset;
+    use crate::notch::{Button, NotchConfig};
 
     #[test]
     fn the_arg_names_what_the_pill_does() {
