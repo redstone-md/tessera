@@ -107,6 +107,19 @@ Where no theme file is named, the built-in theme declares these settings, kept u
 | `bar_height` | number 24 to 64 px, optional | The height of the fields of a bar. |
 | `dock_size` | slider 0.6 to 1.6, default 1 | Multiplies the height of the dock, its buttons and their icons. |
 
+## Looks
+
+A look is a wallpaper of Tessera with the colors of the theme made for it; fonts, shapes and controls stay those of the theme in use. Choose one under **Settings > Appearance > Looks**, in the strip over the Start menu `Pinned`, or by the action `look`:
+
+```toml
+[[key]]
+press = "ctrl+alt+l"
+action = "look"
+arg = "random"
+```
+
+There are `aurora`, `forest`, `ocean`, `sunset`, `glacier`, `rosewood`, `lilac`, `ember`, `graphite`, `matcha`, `midnight`, `mocha`, `nebula`, `sakura`, `synthwave`, `dusk`, `fjord` and `coral`. The colors are kept as the [layer](#layers) `look` in the `themes` directory of the configuration, and the wallpaper before it is noted; `Your own`, or `look own`, brings both back. Choosing another theme takes the colors of the look off.
+
 ## The bundled themes
 
 [`themes/`](../themes) holds the themes this repository offers. `ocean`, `forest`, `sakura`, `ember`, `glacier`, `lilac`, `paper`, `nebula`, `expressive` and `compact` declare accent variants, a corner slider and a font, most of them density and dock size as well; `void` declares whether its bars are flat, corners and a font; `dense` and `round` are layers with a setting each. The others declare nothing yet.

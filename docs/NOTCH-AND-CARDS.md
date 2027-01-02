@@ -23,7 +23,10 @@ title = true            # the title beside the cover
 expand = "hover"        # "never": the card opens by an action alone
 announce = true         # shows changes for a moment
 buttons = ["timer", "quiet", { icon = "\ue756", title = "Terminal", run = "open wt.exe" }]
-tabs = ["music", "sound", "timer", "tasks", "clipboard", "files", "apps", "call", "assistant"]
+tiles = ["record", "cat", "look", "screenshot"] # what the tab "actions" holds
+tabs = ["home", "music", "sound", "timer", "day", "tasks", "clipboard", "files", "apps", "call", "assistant", "actions"]
+eyes = true             # two eyes beside the time that look at the pointer; off without the key
+bubble = true           # what plays goes into a circle beside the pill while a timer runs
 equalizer = true        # bars beside the title that move with the loudness of the sound
 tint = true             # the panel takes a color from the cover
 lyrics = false          # asks lrclib.net for the words of the song
@@ -42,7 +45,7 @@ swipe-right = "media previous"
 
 A gesture and the `run` of a button name an [action](CONFIGURATION.md) and what it is given, as a `[[key]]` does in `action` and `arg`; an empty text does nothing. The gestures above are those without the table, except `double-click`, which does nothing. With a `double-click` a single one is done a quarter of a second later. A swipe is two fingers moved sideways on a touchpad.
 
-The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings`, `shape` and `assistant`.
+The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings`, `shape`, `assistant`, `record` (the recorder of Windows), `cat` (feeds the cat), `look` (the next [look](THEMES.md#looks)) and `color` (the [color picker](CONFIGURATION.md)). The tab `actions` shows those of `tiles`, written in the same way, as tiles with their names.
 
 The action `notch` does by a key what the pointer does: `open`, `expand`, `shape` (from notch to island and back), `island`, `notch`, or the name of a tab:
 
@@ -55,15 +58,18 @@ arg = "expand"
 
 | Tab | What it holds |
 | --- | --- |
+| `home` | the other tabs as colored tiles, with what plays, what is left of a timer and the date |
 | `music` | the cover, the title, a bar to seek on, the buttons, the words of the song |
 | `sound` | the volume, the outputs and the volume of each application |
-| `timer` | a timer: lengths to choose, pause, stop |
+| `timer` | a timer: lengths to choose, a ruler of an hour to click on, pause, stop |
+| `day` | the hours of today with the events of the calendars the widget `calendar` of the layout names |
 | `tasks` | what is to be done today, with a field for more |
 | `clipboard` | the history of the clipboard |
 | `files` | the files used last |
 | `apps` | the applications of the launcher |
 | `call` | which application uses the microphone and for how long, and buttons that mute the microphone and the sound of the computer |
 | `assistant` | the conversation with the [assistant](#the-assistant), a field to write in and a button to speak |
+| `actions` | the tiles of `tiles` |
 
 `lyrics` is on unless the key says `false`; the words are asked for only once the user opens them, and lrclib.net is told the title and the artist. The `call` tab sees what Windows tells. Who takes part, and hanging up, stay with the application of the call.
 
@@ -112,7 +118,7 @@ size = 4          # the side of one of its dots in logical pixels, 2 to 6 (3)
 still = false     # true keeps it where it is
 ```
 
-It walks on the dock of the primary display, sits, blinks and sleeps, and a click pleases it. Where no dock is shown at the bottom it walks at the lower edge of what the bars leave.
+It walks on the dock of the primary display, sits, blinks and sleeps, and a click pleases it. The action `cat feed` gives it a bowl, and switches it on where it is off. Where no dock is shown at the bottom it walks at the lower edge of what the bars leave.
 
 ## Cards
 
@@ -123,6 +129,13 @@ It walks on the dock of the primary display, sits, blinks and sleeps, and a clic
 | `now-playing` | the cover, the title, a bar to seek on, the buttons | `lyrics = true` adds the words of the song |
 | `dot-clock` | the time in dots over the date | `format`, `date` (strftime), `height` of the digits, 14 to 240 (64), `on_wallpaper = true` for white over a shadow |
 | `moon` | the moon as it is lit now and the days until it is full | `south = true` for the southern half of the earth |
+| `nixie-clock` | the time in glowing tubes | `height` of a tube, 40 to 260 (108), `seconds = true` |
+| `vinyl` | what plays as a record that turns beside its sleeve, with its buttons | |
+| `games` | the covers of the games of Steam played last; a click starts one | `count`, 1 to 12 (4) |
+| `play-tonight` | draws one of the games of Steam by lot | |
+| `top-programs` | the programs that take the most | `by`, `"cpu"` or `"memory"`; `count`, 1 to 20 (6) |
+| `day-line` | the hours of today with their events | `calendars`, as those of the widget `calendar`, which it takes them from without the key |
+| `looks` | a strip of the [looks](THEMES.md#looks) with a button for a random one | |
 | `line-of-the-day` | another line every day | `lines`, a list of your own |
 | `photos` | pictures as instant photographs; a click lays out the next ones | `folder` (Pictures), `count`, 1 to 6 (3) |
 | `mood-board` | pictures as a collage; a click lays out the next ones | `folder` (Pictures), `count`, 1 to 6 (3) |
@@ -135,6 +148,8 @@ It walks on the dock of the primary display, sits, blinks and sleeps, and a clic
 | `timer` | a timer | |
 | `call` | who uses the microphone, with buttons to mute | |
 | `planner` | the week in columns | |
+
+The games are read from the files Steam keeps on this computer: its libraries, the names and the time each was played last, and the covers it has downloaded. Nothing is asked of the internet.
 
 The pencil on a card opens the editor of all of them (the popup `day-editor`); `tasks` opens the week (the popup `planner`). What is written there is kept in `day.toml` beside `config.toml` and is sent nowhere.
 
