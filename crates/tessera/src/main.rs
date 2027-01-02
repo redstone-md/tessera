@@ -33,6 +33,7 @@ mod icon_packs;
 mod icons;
 mod jump_menu;
 mod keys;
+mod looks;
 mod menu;
 mod module;
 mod modules;

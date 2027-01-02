@@ -19,6 +19,7 @@ mod handlers;
 mod island;
 mod key_list;
 mod lines;
+mod look_tiles;
 mod map;
 mod page;
 mod pages;
@@ -823,6 +824,8 @@ enum Control {
     DeskWidget(usize),
     /// Counts the whole desktops it comes with.
     Scene(usize),
+    /// Counts the looks, or is that of the user.
+    Look(Option<usize>),
     /// Starts arranging the widgets on the bars themselves.
     Arrange,
     Language(Language),
@@ -921,6 +924,7 @@ impl Control {
                 | Self::Start(_)
                 | Self::Desk(_)
                 | Self::Scene(_)
+                | Self::Look(_)
                 | Self::Language(_)
                 | Self::Set(..)
                 | Self::Menu(Menu::Setting(_) | Menu::Layers)
@@ -1694,6 +1698,7 @@ impl Settings {
                 }
             }
             Control::Scene(index) => self.show_scene(index, cx),
+            Control::Look(look) => self.show_look(look, cx),
             Control::DeskWidget(index) => self.lay_or_lift(index, cx),
             Control::Arrange => {
                 Arranging::set(true, cx);

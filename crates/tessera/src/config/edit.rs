@@ -5,6 +5,7 @@
 //! comments included, as the user wrote it.
 
 mod corners;
+mod looks;
 
 use std::fs;
 use std::io::ErrorKind;
@@ -824,7 +825,9 @@ impl ConfigFile {
     }
 
     /// Names the theme to apply; `None` is the built-in one.
+    /// The colors of a look, which would hide its own, are taken off.
     pub fn set_theme(&mut self, theme: Option<&str>) {
+        self.layer_look(false);
         match theme {
             Some(theme) => self.document["theme"] = toml_edit::value(theme),
             None => {

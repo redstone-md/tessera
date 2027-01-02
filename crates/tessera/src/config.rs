@@ -45,6 +45,9 @@ const DEFAULT: &str = include_str!("default_config.toml");
 
 const CONFIG_FILE: &str = "config.toml";
 
+/// The layer a look lays its colors over the theme as.
+pub const LOOK_LAYER: &str = "look";
+
 /// Where the theme `name` is kept in the configuration directory.
 pub fn theme_file(name: &str) -> String {
     format!("themes/{name}.toml")

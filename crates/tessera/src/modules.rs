@@ -27,6 +27,7 @@ mod keyboard;
 mod label;
 mod launcher;
 mod look;
+mod looks;
 pub mod mac_keys;
 mod marketplace;
 pub mod media;
@@ -126,6 +127,7 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(hdr::HdrModule),
         Box::new(record::RecordModule),
         Box::new(color_picker::ColorPickerModule),
+        Box::new(looks::LooksModule),
         Box::new(plan::PlanModule),
         Box::new(power_dialog::PowerDialogModule),
         Box::new(privacy::PrivacyModule),

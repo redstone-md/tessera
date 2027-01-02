@@ -6,7 +6,6 @@
 
 use gpui::SharedString;
 
-use super::gallery::named;
 use super::parts::{Piece, Topic};
 use super::{Kind, Setting, Settings, Target, extras, updates};
 use crate::config::Config;
@@ -14,7 +13,17 @@ use crate::config::arrangements::{DESKS, LAYOUTS, START, STARTS, same_bars, same
 use crate::config::gallery::DESK_WIDGETS;
 use crate::config::scenes::SCENES;
 use crate::i18n::Language;
+use crate::looks::{self, LOOKS};
 use crate::theme::BUILTIN_THEME;
+
+/// The texts a system or Tessera itself is named by, which are not
+/// translated; as a word one of them is a part of the settings.
+pub(super) fn named(name: &'static str, language: Language) -> SharedString {
+    match name {
+        "Windows" => name.into(),
+        name => language.say(name).into(),
+    }
+}
 
 /// What is set by hand rather than taken as it comes.
 pub(super) const OWN: &str = "Your own";
@@ -55,6 +64,7 @@ impl Settings {
         let said = |name: &'static str| SharedString::from(language.say(name));
         let counted = |count: usize| SharedString::from(count.to_string());
         let summary = match topic.pieces.first()? {
+            Piece::Looks => looks::current(config).map_or(said(OWN), |look| said(LOOKS[look].name)),
             Piece::Scenes => self.scene_in_use(config).map_or(said(OWN), said),
             Piece::Themes => {
                 let id = config.theme.as_deref().unwrap_or(BUILTIN_THEME);

@@ -16,6 +16,7 @@ pub(super) enum Piece {
     /// The desktop as it is now, in a picture.
     Now,
     Scenes,
+    Looks,
     Themes,
     IconPacks,
     AppIcons,
@@ -66,6 +67,7 @@ pub(super) static LOOK: Part = Part {
     above: &[Piece::Now],
     topics: &[
         topic("Ready-made desktops", "\u{e7f4}", &[Piece::Scenes]),
+        topic("Looks", "\u{e91b}", &[Piece::Looks]),
         topic("Theme", "\u{e771}", &[Piece::Themes]),
         topic("Icon packs", "\u{ecaa}", &[Piece::IconPacks]),
         topic(app_icons::PAGE, "\u{e70f}", &[Piece::AppIcons]),

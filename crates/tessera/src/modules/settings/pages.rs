@@ -134,6 +134,7 @@ impl Settings {
                 Piece::Card(name) => cards.extend(self.setting_card(name, config, window, cx)),
                 Piece::Now => cards.push(self.desktop_now(config, window, cx)),
                 Piece::Scenes => cards.push(self.scenes(config, window, cx)),
+                Piece::Looks => cards.push(self.looks(config, window, cx)),
                 Piece::Themes => {
                     cards.push(self.themes(config.theme.as_deref(), window, cx));
                     let first = cards.len();

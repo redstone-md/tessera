@@ -588,6 +588,14 @@ impl PlaceWallpaper {
 }
 
 impl WallpaperConfig {
+    /// The picture shown, where the table names a single one.
+    pub fn only_picture(&self) -> Option<&Path> {
+        match &self.images[..] {
+            [picture] => Some(picture),
+            _ => None,
+        }
+    }
+
     /// What the configuration has every display show. Directories are
     /// read for this and what cannot be used is reported, so it is not
     /// for the thread of the interface.

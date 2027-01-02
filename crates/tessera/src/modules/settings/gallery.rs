@@ -4,33 +4,28 @@
 //! Pictures to choose by: a tile for each theme in its own colors, and
 //! one for each arrangement with its bars where they stand.
 
+use std::sync::Arc;
+
 use gpui::{
-    AnyElement, Context, Div, IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
-    div, px,
+    AnyElement, Context, Div, Image, IntoElement, ParentElement, Pixels, SharedString, Styled,
+    Window, div, px,
 };
 
 use super::desk_picture::with_cards;
 use super::page::note;
 use super::pictures::{LAYOUT_PICTURE, desktop, layout_picture, taken, theme_picture};
 use super::start_picture::start_picture;
+use super::summary::named;
 use super::{Control, Face, Settings};
 use crate::config::arrangements::{DESKS, LAYOUTS, START, STARTS, same_bars, same_start};
 use crate::config::scenes::{SCENES, Scene};
 use crate::config::{Config, PopupConfig, SurfaceConfig};
 use crate::desk::CardConfig;
 use crate::i18n::Language;
+use crate::looks::small_pictures;
 use crate::motion::{InteractionState, mix};
 use crate::theme::{BUILTIN_THEME, Theme, look_of_text};
 use crate::ui::{layer_share, one_line};
-
-/// The texts a system or Tessera itself is named by, which are not
-/// translated; as a word one of them is a part of the settings.
-pub(super) fn named(name: &'static str, language: Language) -> SharedString {
-    match name {
-        "Windows" => name.into(),
-        name => language.say(name).into(),
-    }
-}
 
 /// How many tiles stand side by side.
 const THEME_COLUMNS: u16 = 5;
@@ -54,6 +49,8 @@ pub(super) struct Offered {
     /// The parts of each scene, and how its theme looks where it is not
     /// the built-in one.
     pub scenes: Vec<(Config, Theme)>,
+    /// The small pictures of the looks.
+    pub looks: Vec<Arc<Image>>,
 }
 
 impl Offered {
@@ -77,6 +74,7 @@ impl Offered {
                 .map(|(_, desk)| config(desk).map(|read| read.cards).unwrap_or_default())
                 .collect(),
             scenes: SCENES.iter().filter_map(scene).collect(),
+            looks: small_pictures(),
         }
     }
 }
