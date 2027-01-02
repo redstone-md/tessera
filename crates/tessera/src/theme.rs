@@ -21,6 +21,8 @@ mod controls;
 pub use contrast::Ground;
 pub use controls::Controls;
 mod tonal;
+mod touches;
+pub use touches::{OWN_TOUCHES, touches};
 
 /// The theme name that stands for colors derived from the accent color of
 /// Windows instead of for a file.
@@ -491,23 +493,28 @@ impl Theme {
         Shape::within(panel, self.spacing.medium).max(least.min(panel))
     }
 
-    /// This theme on black, as the notch has it, with its other colors
-    /// derived from `seed` or else from the color of the theme itself.
-    pub fn on_black(&self, seed: Option<[u8; 3]>) -> Self {
+    /// This theme on `ground`, as the notch has it on black, with its other
+    /// colors derived from `seed` or else from the color of the theme itself.
+    pub fn on_ground(&self, ground: Hsla, seed: Option<[u8; 3]>) -> Self {
         let seed = seed.unwrap_or_else(|| {
             let own = gpui::Rgba::from(self.colors.primary);
             [own.r, own.g, own.b].map(|channel| (channel * 255.).round() as u8)
         });
         let mut theme = *self;
-        theme.colors = tonal::roles(seed, false);
-        // The cards on it are as far from it as they are on a dark panel.
-        let ground = theme.colors.surface_container;
-        theme.colors.surface_container = gpui::black();
+        theme.colors = tonal::roles(seed, ground.l > 0.5);
+        // The cards on it are as far from it as they are on a panel.
+        let panel = theme.colors.surface_container;
+        theme.colors.surface_container = ground;
         for card in [
             &mut theme.colors.surface_container_high,
             &mut theme.colors.surface_container_highest,
         ] {
-            card.l -= ground.l * 0.6;
+            card.l += (ground.l - panel.l) * 0.6;
+            // Gray ones would look dirty on a ground of a color.
+            if ground.s > 0.05 && ground.l > 0.02 {
+                (card.h, card.s) = (ground.h, ground.s * 0.8);
+                card.l += if ground.l > 0.5 { -0.04 } else { 0.04 };
+            }
         }
         theme
     }
@@ -621,6 +628,9 @@ impl Theme {
             if let Some(file) = source(name) {
                 merge.layer(name, &file, config.theme_options.get(name));
             }
+        }
+        if let Some(own) = config.theme_options.get(OWN_TOUCHES) {
+            merge.touch(own);
         }
         if let Some(controls) = config.controls {
             merge.theme.control_with(controls);
@@ -943,6 +953,8 @@ impl Theme {
             "typography.icon_size" => &mut self.typography.icon_size,
             "bar.pill_height" => &mut self.bar.pill_height,
             "bar.radius" => &mut self.bar.radius,
+            "menu.row_height" => &mut self.menu.row_height,
+            "menu.gap" => &mut self.menu.gap,
             "dock.container_height" => &mut self.dock.container_height,
             "dock.item_size" => &mut self.dock.item_size,
             "dock.icon_size" => &mut self.dock.icon_size,
@@ -1456,7 +1468,7 @@ impl ColorOverrides {
     }
 }
 
-fn parse_color(text: &str) -> anyhow::Result<Hsla> {
+pub fn parse_color(text: &str) -> anyhow::Result<Hsla> {
     let [red, green, blue] = parse_rgb(text)?.map(u32::from);
     Ok(rgb(red << 16 | green << 8 | blue).into())
 }

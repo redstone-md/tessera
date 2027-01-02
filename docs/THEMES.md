@@ -107,6 +107,18 @@ Where no theme file is named, the built-in theme declares these settings, kept u
 | `bar_height` | number 24 to 64 px, optional | The height of the fields of a bar. |
 | `dock_size` | slider 0.6 to 1.6, default 1 | Multiplies the height of the dock, its buttons and their icons. |
 
+## Your own tokens
+
+**Settings > Appearance > Colors, sizes and motion** sets single tokens over whatever themes are in use: colors, corners and distances, the dock, panels, sliders, the text and how things move. They are kept under `[theme_options.own]`, applied after every theme and layer, and stay when another theme is chosen; **Reset** gives a token back to the themes.
+
+```toml
+[theme_options.own]
+colors_primary = "#c2410c"
+shape_large = 20
+```
+
+A key is the path of the token with `_` for the dot. The keys are those of [`touches.toml`](../crates/tessera/src/theme/touches.toml); no theme can be called `own`.
+
 ## Looks
 
 A look is a wallpaper of Tessera with the colors of the theme made for it; fonts, shapes and controls stay those of the theme in use. Choose one under **Settings > Appearance > Looks**, in the strip over the Start menu `Pinned`, or by the action `look`:
