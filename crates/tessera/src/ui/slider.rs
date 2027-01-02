@@ -4,18 +4,20 @@
 //! A track with a handle that sets a share, from 0 to 1, by a drag, a
 //! click or the wheel.
 
+mod tracks;
+
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Bounds, BoxShadow, Context, Div, Hsla, InteractiveElement, IntoElement,
-    MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement, Pixels, ScrollDelta,
-    ScrollWheelEvent, Stateful, Styled, Window, black, canvas, div, hsla, point,
-    prelude::FluentBuilder, px, relative, white,
+    Bounds, Context, Div, InteractiveElement, MouseButton, MouseDownEvent, MouseMoveEvent,
+    ParentElement, Pixels, ScrollDelta, ScrollWheelEvent, Stateful, Styled, Window, canvas, div,
+    prelude::FluentBuilder, px,
 };
 
 use crate::motion::Spring;
 use crate::theme::{Controls, Theme};
+use tracks::{knobbed_track, level_track, split_track};
 
 /// The part of the range one notch of the mouse wheel moves the share.
 const WHEEL_STEP: f32 = 0.02;
@@ -125,7 +127,7 @@ impl Slider {
         let parts = match theme.controls {
             Controls::Material => split_track(&theme, travel, shown, active, inactive),
             Controls::MacOs if self.level => level_track(&theme, shown, self.dimmed),
-            _ => knobbed_track(&theme, travel, shown, active, inactive),
+            _ => knobbed_track(&theme, travel, shown, self.dragging, (active, inactive)),
         };
         let painted = self.bounds.clone();
         div()
@@ -163,11 +165,19 @@ impl Slider {
             }))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(move |view, _, _, _| of(view).dragging = false),
+                cx.listener(move |view, _, _, cx| {
+                    if std::mem::take(&mut of(view).dragging) {
+                        cx.notify();
+                    }
+                }),
             )
             .on_mouse_up_out(
                 MouseButton::Left,
-                cx.listener(move |view, _, _, _| of(view).dragging = false),
+                cx.listener(move |view, _, _, cx| {
+                    if std::mem::take(&mut of(view).dragging) {
+                        cx.notify();
+                    }
+                }),
             )
             .when(self.wheel, |track| {
                 track.on_scroll_wheel(cx.listener(
@@ -190,115 +200,6 @@ impl Slider {
                 ))
             })
     }
-}
-
-/// A track in two parts with the handle between them, as Material 3 has it.
-fn split_track(
-    theme: &Theme,
-    travel: Pixels,
-    shown: f32,
-    active: Hsla,
-    inactive: Hsla,
-) -> Vec<AnyElement> {
-    let slider = theme.slider;
-    let part = |length: Pixels, color: Hsla| {
-        let part = div().flex_none().w(length).bg(color);
-        part.h(slider.track_height)
-    };
-    let full = theme.shape.full;
-    let reached = part(travel * shown, active)
-        .rounded_l(full)
-        .rounded_r(slider.inner_radius);
-    let handle = part(slider.handle_width, active)
-        .h(slider.handle_height)
-        .rounded(full);
-    let rest = part(travel * (1. - shown), inactive)
-        .rounded_l(slider.inner_radius)
-        .rounded_r(full);
-    [reached, handle, rest]
-        .map(|part| part.into_any_element())
-        .into()
-}
-
-/// A whole track with a knob on it: a white capsule for macOS, a ring
-/// around a dot of the accent for Fluent.
-/// How high the line of a level is on macOS.
-const LEVEL: Pixels = px(8.);
-
-/// The level of macOS: a thick line in the color of the text, with nothing
-/// at the end of what is reached.
-fn level_track(theme: &Theme, shown: f32, dimmed: bool) -> Vec<AnyElement> {
-    let ink = theme.colors.on_surface;
-    let reached = div()
-        .h_full()
-        .w(relative(shown))
-        .rounded(theme.shape.full)
-        .bg(ink.opacity(if dimmed { 0.4 } else { 0.92 }));
-    let line = div()
-        .w_full()
-        .h(LEVEL)
-        .rounded(theme.shape.full)
-        .overflow_hidden()
-        .bg(ink.opacity(0.2))
-        .child(reached);
-    vec![line.into_any_element()]
-}
-
-fn knobbed_track(
-    theme: &Theme,
-    travel: Pixels,
-    shown: f32,
-    active: Hsla,
-    inactive: Hsla,
-) -> Vec<AnyElement> {
-    let slider = theme.slider;
-    let light = theme.colors.surface_container.l > 0.5 || theme.colors.on_surface.l < 0.5;
-    let line = div()
-        .absolute()
-        .left_0()
-        .h(slider.track_height)
-        .rounded(theme.shape.full);
-    let rest = line.bg(inactive).right_0();
-    let line = div()
-        .absolute()
-        .left_0()
-        .h(slider.track_height)
-        .rounded(theme.shape.full);
-    let reached = line.bg(active).w(travel * shown + slider.handle_width / 2.);
-    let knob = div()
-        .absolute()
-        .left(travel * shown)
-        .w(slider.handle_width)
-        .h(slider.handle_height)
-        .rounded(theme.shape.full);
-    let knob = match theme.controls {
-        Controls::Fluent => knob
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(if light {
-                white()
-            } else {
-                hsla(0., 0., 0.27, 1.)
-            })
-            .border_1()
-            .border_color(black().opacity(0.14))
-            .child(
-                div()
-                    .size(slider.handle_height * 0.6)
-                    .rounded(theme.shape.full)
-                    .bg(active),
-            ),
-        _ => knob.bg(white()).shadow(vec![BoxShadow {
-            color: black().opacity(0.28),
-            offset: point(px(0.), px(1.)),
-            blur_radius: px(3.),
-            spread_radius: px(0.),
-        }]),
-    };
-    [rest, reached, knob]
-        .map(|part| part.into_any_element())
-        .into()
 }
 
 #[cfg(test)]
