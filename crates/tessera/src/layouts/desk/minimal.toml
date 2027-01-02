@@ -1,0 +1,16 @@
+# The day of the week in large letters, a clock that counts the seconds and
+# the tasks, on the wallpaper itself.
+[[card]]
+corner = "top-left"
+y = 64
+width = 560
+height = 190
+panel = false
+content = [{ widget = "large-clock", size = 104, time = "%A", date = "%-d %B  %H:%M:%S", on_wallpaper = true }]
+
+[[card]]
+corner = "top-left"
+y = 278
+width = 300
+height = 220
+content = [{ widget = "tasks", write = true }]

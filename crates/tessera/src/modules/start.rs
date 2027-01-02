@@ -9,6 +9,7 @@
 //! the one the rows of the launcher have too.
 
 mod fold;
+mod listing;
 mod menu;
 mod recommended;
 
@@ -37,6 +38,7 @@ use crate::theme::Theme;
 use crate::ui::{STRONG, absent, icon, state_layer, state_layer_of};
 
 use fold::{FOLD_TRAVEL, Fold};
+pub use listing::{Listing, StartConfig, menu_folders};
 pub use menu::{AppMenu, ItemKind, MenuSlot, Remover};
 
 /// How many pinned applications a row holds unless the layout says.
@@ -244,11 +246,26 @@ impl Apps {
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&pins, |_, _, cx| cx.notify()).detach();
+        cx.observe_global::<Listing>(|_, cx| cx.notify()).detach();
+        let (shortcuts, newer) = Shortcut::start_menu_at_once();
+        if let Some(newer) = newer {
+            cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+                let Ok(shortcuts) = newer.recv().await else {
+                    return;
+                };
+                this.update(cx, |this, cx| {
+                    this.shortcuts = shortcuts;
+                    cx.notify();
+                })
+                .ok();
+            })
+            .detach();
+        }
         let mut appear = Spring::new(cx.global::<Theme>().motion.spatial, 0.);
         appear.animate_to(1.);
         Self {
             pins,
-            shortcuts: Shortcut::start_menu(),
+            shortcuts,
             columns,
             often,
             appear,
@@ -268,11 +285,11 @@ impl Apps {
     /// the first ones by name; at most `count`, without those `pinned`.
     fn unpinned(&self, count: usize, pinned: &[String], cx: &App) -> (&'static str, Vec<String>) {
         let history = cx.try_global::<History>();
+        let listing = Listing::of(cx);
         let ranked = { self.shortcuts.iter() }
             .filter(|shortcut| {
-                !pinned
-                    .iter()
-                    .any(|pin| pin.eq_ignore_ascii_case(&shortcut.name))
+                listing.lists(shortcut)
+                    && !{ pinned.iter() }.any(|pin| pin.eq_ignore_ascii_case(&shortcut.name))
             })
             .map(|shortcut| {
                 let boost = history.map_or(0, |history| history.boost(&app_key(&shortcut.name)));

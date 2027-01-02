@@ -10,6 +10,7 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
 };
 
+use crate::file_index::endings_of;
 use crate::i18n::Language;
 use crate::theme::Theme;
 use crate::ui::chip;
@@ -37,19 +38,6 @@ const ALL: [Filter; 7] = [
     Filter::Music,
 ];
 
-const DOCUMENTS: &[&str] = &[
-    "doc", "docx", "odt", "rtf", "txt", "md", "pdf", "xls", "xlsx", "ods", "csv", "ppt", "pptx",
-    "odp", "epub",
-];
-const PICTURES: &[&str] = &[
-    "png", "jpg", "jpeg", "jfif", "gif", "bmp", "webp", "tif", "tiff", "heic", "heif", "avif",
-    "svg", "ico",
-];
-const VIDEOS: &[&str] = &[
-    "mp4", "mkv", "mov", "avi", "webm", "wmv", "m4v", "mpg", "mpeg",
-];
-const MUSIC: &[&str] = &["mp3", "flac", "wav", "ogg", "opus", "m4a", "aac", "wma"];
-
 impl Filter {
     fn label(self) -> &'static str {
         match self {
@@ -63,17 +51,16 @@ impl Filter {
         }
     }
 
-    /// The word Windows Search has for the kind, and the endings of its
-    /// files for where the folders are read instead.
-    fn kind(self) -> Option<(&'static str, &'static [&'static str])> {
-        match self {
-            Self::Everything | Self::Apps => None,
-            Self::Folders => Some(("folder", &[])),
-            Self::Documents => Some(("document", DOCUMENTS)),
-            Self::Pictures => Some(("picture", PICTURES)),
-            Self::Videos => Some(("video", VIDEOS)),
-            Self::Music => Some(("music", MUSIC)),
-        }
+    /// The word Windows Search has for the kind.
+    fn kind(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Everything | Self::Apps => return None,
+            Self::Folders => "folder",
+            Self::Documents => "document",
+            Self::Pictures => "picture",
+            Self::Videos => "video",
+            Self::Music => "music",
+        })
     }
 
     /// Whether files of a kind are searched, and nothing else.
@@ -84,7 +71,7 @@ impl Filter {
     /// What Windows Search is asked for `text`.
     pub fn question(self, text: &str) -> String {
         match self.kind() {
-            Some((kind, _)) => format!("kind:{kind} {}", text.trim()),
+            Some(kind) => format!("kind:{kind} {}", text.trim()),
             None => text.trim().to_owned(),
         }
     }
@@ -92,7 +79,7 @@ impl Filter {
     /// Whether the file at `path`, whose name is all that is looked at, is
     /// of the kind.
     pub fn takes(self, path: &Path) -> bool {
-        let Some((_, endings)) = self.kind() else {
+        let Some(endings) = self.kind().and_then(endings_of) else {
             return self == Self::Everything;
         };
         match path.extension().and_then(|ending| ending.to_str()) {

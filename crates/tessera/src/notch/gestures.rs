@@ -64,6 +64,11 @@ impl Order {
         actions.check(&self.action, self.arg.as_deref()).err()
     }
 
+    /// Whether it does one of `actions`.
+    pub(super) fn is_one_of(&self, actions: &[&str]) -> bool {
+        actions.contains(&self.action.as_str())
+    }
+
     /// Does it once what goes on now is over: it may ask for the window it
     /// was given in.
     pub fn run(&self, cx: &mut App) {

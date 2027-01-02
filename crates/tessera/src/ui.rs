@@ -3,6 +3,7 @@
 
 //! Building blocks shared by shell surfaces.
 
+mod arc;
 mod arriving;
 mod button;
 mod chip;
@@ -35,6 +36,7 @@ use crate::motion::{InteractionState, mix};
 use crate::platform::{NativeSurface, Place};
 use crate::theme::Theme;
 
+pub use arc::paint_arc;
 pub use arriving::{Arriving, arriving};
 pub use button::round_button;
 pub use chip::chip;

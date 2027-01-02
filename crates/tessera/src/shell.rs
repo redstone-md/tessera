@@ -206,9 +206,14 @@ impl Shell {
         Assistant::configure(&config.assistant, cx);
         Notch::configure(&config.notch, cx);
         Cat::configure(&config.cat, cx);
+        crate::looks::LooksRound::configure(&config.looks, cx);
         Switcher::configure(&config.switcher, cx);
         crate::taskview::TaskView::start(cx);
         Files::configure(&config.files, cx);
+        crate::modules::start::Listing::configure(&config.start, cx);
+        // The first list of applications is then there at once.
+        crate::platform::ShellThread::call(crate::platform::Shortcut::start_menu);
+        crate::file_index::FileIndex::configure(&config.search);
         config.file_view.configure(cx);
         Startup::start(&config.startup, cx);
         Snapper::start(&config.snap, config.windows_keys, &config.keys, cx);
@@ -507,8 +512,11 @@ impl Shell {
         Assistant::configure(&config.assistant, cx);
         Notch::configure(&config.notch, cx);
         Cat::configure(&config.cat, cx);
+        crate::looks::LooksRound::configure(&config.looks, cx);
         Switcher::configure(&config.switcher, cx);
         Files::configure(&config.files, cx);
+        crate::modules::start::Listing::configure(&config.start, cx);
+        crate::file_index::FileIndex::configure(&config.search);
         config.file_view.configure(cx);
         Startup::configure(&config.startup, cx);
         Snapper::configure(&config.snap, config.windows_keys, &config.keys, cx);

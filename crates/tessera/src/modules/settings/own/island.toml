@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of the notch or island.
+
+[[card]]
+group = "notch-place"
+title = "Place and size"
+table = "notch"
+setting = [
+    { key = "displays", kind = "text", label = "Displays", default = "primary", description = "all, primary, others, a number from the left, or the name of a display", placeholder = "all" },
+    { key = "gap", kind = "slider", label = "Distance of the island from the edge", default = 8, min = 0, max = 60, unit = "px" },
+    { key = "color", kind = "color", label = "Color", default = "#000000" },
+    { key = "home_columns", kind = "slider", label = "Columns of the overview", default = 4, min = 2, max = 6 },
+    { key = "tile_columns", kind = "slider", label = "Columns of the actions", default = 4, min = 2, max = 6 },
+]
+
+[[card]]
+group = "notch-sides"
+title = "At its sides"
+table = "notch"
+setting = [
+    { key = "left", kind = "list", label = "At its left", default = [], choices = [{ value = "clock", label = "Time" }, { value = "date", label = "Date" }, { value = "battery", label = "Battery" }, { value = "cpu", label = "Processor" }, { value = "memory", label = "Memory" }, { value = "gpu", label = "Graphics" }, { value = "network", label = "Network" }] },
+    { key = "right", kind = "list", label = "At its right", default = [], description = "With nothing at either side, it shows the time", choices = [{ value = "clock", label = "Time" }, { value = "date", label = "Date" }, { value = "battery", label = "Battery" }, { value = "cpu", label = "Processor" }, { value = "memory", label = "Memory" }, { value = "gpu", label = "Graphics" }, { value = "network", label = "Network" }] },
+]
+
+[[card]]
+group = "notch-eyes"
+title = "Eyes and picture"
+table = "notch"
+setting = [
+    { key = "eyes_color", kind = "color", label = "Color of the eyes", default = "#ffffff" },
+    { key = "bubble_side", kind = "choice", label = "Picture beside it", default = "right", choices = [{ value = "left", label = "At the left" }, { value = "right", label = "At the right" }] },
+]
+
+[[card]]
+group = "notch-tabs"
+title = "Tabs of the notch"
+table = "notch"
+setting = [
+    { key = "tabs", kind = "list", label = "Tabs, in this order", default = ["home", "music", "sound", "timer", "day", "tasks", "clipboard", "files", "apps", "call", "assistant", "actions"], choices = [{ value = "home", label = "Overview" }, { value = "music", label = "Music" }, { value = "sound", label = "Sound" }, { value = "timer", label = "Timer" }, { value = "day", label = "Day" }, { value = "tasks", label = "Tasks" }, { value = "clipboard", label = "Clipboard" }, { value = "files", label = "Files" }, { value = "apps", label = "Apps" }, { value = "call", label = "Call" }, { value = "assistant", label = "Assistant" }, { value = "actions", label = "Actions" }] },
+]
+
+[[card]]
+group = "notch-buttons"
+title = "Buttons of the notch"
+table = "notch"
+setting = [
+    { key = "buttons", kind = "list", label = "Buttons, in this order", default = ["timer", "quiet", "night-light", "microphone", "screenshot", "settings"], description = "One of your own is typed as name=action, such as Terminal=open wt.exe", placeholder = "Terminal=open wt.exe", free = true, choices = [{ value = "timer", label = "Timer for 5 minutes" }, { value = "quiet", label = "Do not disturb" }, { value = "night-light", label = "Night light" }, { value = "microphone", label = "Mute the microphone" }, { value = "screenshot", label = "Screenshot" }, { value = "search", label = "Search" }, { value = "sound", label = "Sound" }, { value = "tasks", label = "Tasks" }, { value = "clipboard", label = "Clipboard" }, { value = "settings", label = "Settings" }, { value = "shape", label = "Notch or island" }, { value = "assistant", label = "Ask the assistant" }, { value = "record", label = "Record the screen" }, { value = "cat", label = "Feed the cat" }, { value = "look", label = "New look" }, { value = "color", label = "Pick a color" }, { value = "turbo", label = "Turbo" }, { value = "open-file", label = "Open a file" }, { value = "today", label = "Today" }] },
+]
+
+[[card]]
+group = "notch-tiles"
+title = "Tiles of the actions"
+table = "notch"
+setting = [
+    { key = "tiles", kind = "list", label = "Tiles, in this order", default = ["record", "cat", "look", "screenshot", "timer", "quiet", "night-light", "color", "turbo", "open-file", "today", "assistant"], description = "One of your own is typed as name=action, such as Terminal=open wt.exe", placeholder = "Terminal=open wt.exe", free = true, choices = [{ value = "timer", label = "Timer for 5 minutes" }, { value = "quiet", label = "Do not disturb" }, { value = "night-light", label = "Night light" }, { value = "microphone", label = "Mute the microphone" }, { value = "screenshot", label = "Screenshot" }, { value = "search", label = "Search" }, { value = "sound", label = "Sound" }, { value = "tasks", label = "Tasks" }, { value = "clipboard", label = "Clipboard" }, { value = "settings", label = "Settings" }, { value = "shape", label = "Notch or island" }, { value = "assistant", label = "Ask the assistant" }, { value = "record", label = "Record the screen" }, { value = "cat", label = "Feed the cat" }, { value = "look", label = "New look" }, { value = "color", label = "Pick a color" }, { value = "turbo", label = "Turbo" }, { value = "open-file", label = "Open a file" }, { value = "today", label = "Today" }] },
+]
+
+[[card]]
+group = "notch-gestures"
+title = "Any action for a gesture"
+table = "notch.gestures"
+remark = "An action by its name and what it is given, as tessera do takes them. An empty one does nothing."
+setting = [
+    { key = "click", kind = "text", label = "Click", default = "notch open", placeholder = "notch open" },
+    { key = "double-click", kind = "text", label = "Double click", default = "", placeholder = "volume mute" },
+    { key = "middle-click", kind = "text", label = "Middle button", default = "media toggle", placeholder = "media toggle" },
+    { key = "right-click", kind = "text", label = "Right button", default = "popup settings", placeholder = "popup settings" },
+    { key = "hold", kind = "text", label = "Button held down", default = "notch expand", placeholder = "notch expand" },
+    { key = "wheel-up", kind = "text", label = "Wheel up", default = "volume up", placeholder = "volume up" },
+    { key = "wheel-down", kind = "text", label = "Wheel down", default = "volume down", placeholder = "volume down" },
+    { key = "swipe-left", kind = "text", label = "Two fingers to the left", default = "media next", placeholder = "media next" },
+    { key = "swipe-right", kind = "text", label = "Two fingers to the right", default = "media previous", placeholder = "media previous" },
+]
+
+[[card]]
+group = "timer"
+title = "Timer"
+table = "timer"
+setting = [
+    { key = "lengths", kind = "list", label = "Minutes there is a button for", default = [1, 5, 10, 25, 45], placeholder = "15", numbers = true },
+    { key = "ruler", kind = "slider", label = "Length of the ruler", default = 60, min = 30, max = 180, step = 10, unit = "min" },
+]
+
+[[card]]
+group = "assistant"
+title = "Model and server"
+table = "assistant"
+setting = [
+    { key = "model", kind = "text", label = "Model", placeholder = "The usual one of who answers" },
+    { key = "url", kind = "text", label = "Address of the server", description = "For a server of your own that speaks as the chosen one does", placeholder = "http://localhost:11434" },
+]

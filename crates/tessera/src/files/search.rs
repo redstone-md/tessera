@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Tessera contributors.
 
 //! A search below a folder: the files and folders at any depth whose
-//! names hold what was written. Where Windows Search indexes the folder,
+//! names hold what was written. Where Tessera's own index holds the
+//! folder it answers at once, and only the folders it does not look into
+//! are read. Otherwise, where Windows Search indexes the folder,
 //! its index answers at once (with the names that have, for every word
 //! written, a word beginning with it); elsewhere the folders are read one
 //! after another on a thread of their own (finding the words anywhere in
@@ -10,7 +12,9 @@
 //! way, hidden files, and what is in hidden folders, are found only where
 //! the pane shows them. Dropping the search stops it.
 
-use std::collections::{HashMap, VecDeque};
+mod answers;
+
+use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -23,7 +27,9 @@ use gpui::{AsyncApp, Context, Task, WeakEntity};
 
 use super::model::{Entry, Shown};
 use super::pane::FolderPane;
+use crate::file_index::FileIndex;
 use crate::platform::{ExplorerSettings, NameRules, SearchIndex};
+use answers::{entries_of, shows};
 
 /// How many results a search gives at most.
 pub const FOUND_MOST: usize = 5000;
@@ -117,23 +123,33 @@ fn search(
     found: &Sender<Found>,
 ) {
     let mut rules = NameRules::new(ExplorerSettings::read(), follow);
+    let words = words_of(query);
+    // The index knows nothing of hidden files.
+    let below = (!shown.hidden)
+        .then(|| FileIndex::below(root, &words, FOUND_MOST))
+        .flatten();
+    if let Some(below) = below {
+        let mut capped = below.found.len() >= FOUND_MOST;
+        let entries = entries_of(below.found, root, shown, &mut rules, stop);
+        found.send_blocking(Found::Some(entries)).ok();
+        if !below.unread.is_empty() && !stop.load(Ordering::Relaxed) {
+            let folders = { below.unread.into_iter() }
+                .filter(|folder| shows(folder, shown, &mut rules))
+                .collect();
+            capped |= crawl(folders, &words, &mut rules, shown, stop, found);
+        }
+        let done = Found::Done {
+            indexed: true,
+            capped,
+        };
+        found.send_blocking(done).ok();
+        return;
+    }
     if SearchIndex::covers(root) {
         match SearchIndex::files_under(root, query, FOUND_MOST) {
             Ok(paths) => {
                 let capped = paths.len() >= FOUND_MOST;
-                let mut folders = ShownFolders::new(root, shown);
-                let entries: Vec<Entry> = { paths.into_iter() }
-                    .take_while(|_| !stop.load(Ordering::Relaxed))
-                    .filter_map(|path| {
-                        let metadata = fs::symlink_metadata(&path).ok()?;
-                        let entry = Entry::of(path, &metadata, &mut rules);
-                        let inside = entry
-                            .path
-                            .parent()
-                            .is_none_or(|folder| folders.shows(folder, &mut rules));
-                        (inside && shown.shows(&entry)).then_some(entry)
-                    })
-                    .collect();
+                let entries = entries_of(paths, root, shown, &mut rules, stop);
                 found.send_blocking(Found::Some(entries)).ok();
                 let done = Found::Done {
                     indexed: true,
@@ -145,7 +161,8 @@ fn search(
             Err(error) => report!("Windows Search did not answer, the folders are read: {error:#}"),
         }
     }
-    let capped = crawl(root, &words_of(query), &mut rules, shown, stop, found);
+    let folders = VecDeque::from([root.to_owned()]);
+    let capped = crawl(folders, &words, &mut rules, shown, stop, found);
     let done = Found::Done {
         indexed: false,
         capped,
@@ -153,62 +170,18 @@ fn search(
     found.send_blocking(done).ok();
 }
 
-/// Which folders below a root the crawl would go into: those shown, in
-/// folders shown. For the answers of the index, which hold what is in
-/// hidden folders too.
-struct ShownFolders<'a> {
-    root: &'a Path,
-    shown: Shown,
-    /// Whether each folder asked about is shown, with those above it.
-    known: HashMap<PathBuf, bool>,
-}
-
-impl<'a> ShownFolders<'a> {
-    fn new(root: &'a Path, shown: Shown) -> Self {
-        Self {
-            root,
-            shown,
-            known: HashMap::new(),
-        }
-    }
-
-    /// Whether `folder`, and every folder between it and the root, is
-    /// shown; the root itself always is.
-    fn shows(&mut self, folder: &Path, rules: &mut NameRules) -> bool {
-        if folder == self.root || !folder.starts_with(self.root) {
-            return true;
-        }
-        if let Some(&known) = self.known.get(folder) {
-            return known;
-        }
-        let itself = fs::symlink_metadata(folder)
-            .map(|metadata| {
-                self.shown
-                    .shows(&Entry::of(folder.to_owned(), &metadata, rules))
-            })
-            .unwrap_or(true);
-        let above = folder
-            .parent()
-            .is_none_or(|parent| self.shows(parent, rules));
-        let shows = itself && above;
-        self.known.insert(folder.to_owned(), shows);
-        shows
-    }
-}
-
-/// Reads the folders below `root`, nearest first, handing over what
+/// Reads `folders` and the folders below them, nearest first, handing over what
 /// matches `words` every [`BATCH_INTERVAL`]. Links and junctions are not
 /// followed, so that no folder is read twice. Says whether it stopped at
 /// [`FOUND_MOST`].
 fn crawl(
-    root: &Path,
+    mut folders: VecDeque<PathBuf>,
     words: &[String],
     rules: &mut NameRules,
     shown: Shown,
     stop: &AtomicBool,
     found: &Sender<Found>,
 ) -> bool {
-    let mut folders = VecDeque::from([root.to_path_buf()]);
     let mut batch = Vec::new();
     let mut handed = Instant::now();
     let mut count = 0;

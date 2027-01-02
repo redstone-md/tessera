@@ -35,11 +35,13 @@ choices = [
 | `number` | A field between a minus and a plus button. `min`, `max`, `step` (1 unless said) and `unit` (shown after a number, not after an empty field, such as `min`, `%` or `px`); the field is as wide as the widest of its bounds and what it says while empty. An optional number goes one step under `min` to no value. | A whole number where `step` and both bounds are whole, otherwise a fraction; clamped to the bounds and rounded to the step counted from `min` |
 | `slider` | A track; `min` and `max` are required. It writes once it is let go, and once the wheel rests. | As for `number` |
 | `choice` | Up to three choices side by side as a segmented button where they fit beside the label; more, or ones that do not fit, in a menu that opens from a button showing the one chosen. A choice whose `value` is the word `unset` takes the key out; an optional choice without one gets a button labelled by `unset_label` (Default unless said). | One of the values: a text, a number or `true`/`false` |
-| `color` | A swatch, a field for the hex value and a palette of eight colors to click. | `#rrggbb` or `#rrggbbaa`, written in small letters |
+| `color` | A swatch, a field for the hex value and a palette of eight colors to click; the tokens of a theme have no palette. | `#rrggbb` or `#rrggbbaa`, written in small letters |
 | `path` | A field and **Browse**, which opens the file dialog of Windows; `pick = "folder"` asks for a folder, `"file"` (the default) for a file. The settings give way to the dialog and open again where they were. | A path, with forward slashes when chosen with Browse |
 | `font` | The family in use, which opens a list of the installed font families with a field to narrow it down. An optional font has a button that takes it out. | The name of a family |
 | `list` | Rows of texts, with a handle to drag a row to another place, a button that takes it out, and **Add**. | For an extension the text `a, b, c`; for Tessera itself a TOML array. An item may not hold `,` or `;`. |
 | `pairs` | Rows of a name and a value, the same way. | The text `Tokyo=+9; London=+0` |
+
+An entry of Tessera itself may say more: `free = true` lets a `list` with `choices` take other texts as well, `numbers = true` has a text, or each item of a list, written as numbers (`0 0 0.5 1` as `[0, 0, 0.5, 1]`), and a `list` with `choices` offers those to pick from.
 
 There is no kind for passwords, tokens or keys: those an extension reads stay in `config.toml`, written by hand, and its description says so.
 

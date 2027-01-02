@@ -7,10 +7,13 @@
 use gpui::{App, AppContext};
 
 use super::config::Shape;
+use super::tiles::{self, Tiles};
 use super::{Notch, NotchTab, POPUP, panel};
 use crate::actions::{Action, Actions};
+use crate::cat::Cat;
 use crate::config::{PopupConfig, PopupPlace, WidgetSpec};
 use crate::module::{Module, WidgetRegistry};
+use crate::popup::Popups;
 
 /// What the `arg` of the action `notch` asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,7 +40,12 @@ impl Ask {
     fn run(self, cx: &mut App) {
         match self {
             Self::Open(tab) => {
+                let shown = cx.default_global::<Notch>().shown;
                 cx.default_global::<Notch>().asked = tab;
+                // A panel that is open goes to another tab by itself.
+                if tab.is_some() && tab != shown && Popups::is_showing(POPUP, cx) {
+                    return;
+                }
                 Notch::with_pill(cx, |pill, window, cx| pill.open_panel(window, cx));
             }
             Self::Expand => Notch::with_pill(cx, |pill, _, cx| pill.expand(cx)),
@@ -62,11 +70,12 @@ impl Module for NotchModule {
             cx.new(|cx| panel::NotchPanel::new(display, cx)).into()
         })?;
         widgets.fill("notch-panel");
+        widgets.register_panel(tiles::WIDGET, |_, cx| cx.new(|_| Tiles).into())?;
         widgets.register_popup(PopupConfig {
             name: POPUP.to_owned(),
             place: PopupPlace::Edge,
-            width: 560.,
-            height: 350.,
+            width: 640.,
+            height: 388.,
             side: Vec::new(),
             content: vec![WidgetSpec {
                 widget: "notch-panel".to_owned(),
@@ -89,7 +98,12 @@ impl Module for NotchModule {
                 NotchTab::ALL.map(NotchTab::name).join("`, `")
             )),
         });
-        actions.register("notch", notch)
+        actions.register("notch", notch)?;
+        let cat = Action::new(|_, cx| Cat::feed(cx)).checking(|arg| match arg {
+            Some("feed") => Ok(()),
+            _ => Err("`cat` takes `feed`".to_owned()),
+        });
+        actions.register("cat", cat)
     }
 }
 
@@ -97,7 +111,8 @@ impl Module for NotchModule {
 mod tests {
     use super::*;
     use crate::config::Config;
-    use crate::notch::{Button, NotchConfig, Preset};
+    use crate::notch::buttons::Preset;
+    use crate::notch::{Button, NotchConfig};
 
     #[test]
     fn the_arg_names_what_the_pill_does() {

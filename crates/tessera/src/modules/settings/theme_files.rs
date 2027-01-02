@@ -10,7 +10,7 @@ use std::time::SystemTime;
 
 use gpui::SharedString;
 
-use crate::config::{config_dir, theme_file};
+use crate::config::{LOOK_LAYER, config_dir, theme_file};
 use crate::i18n::Language;
 use crate::theme::{ACCENT_THEME, BUILTIN_THEME, Look, WALLPAPER_THEME, look};
 
@@ -96,7 +96,8 @@ fn ids() -> Vec<String> {
         .map(|entry| entry.path())
         .filter(|path| path.extension().is_some_and(|ending| ending == "toml"))
         .filter_map(|path| Some(path.file_stem()?.to_str()?.to_owned()))
-        .filter(|name| !MADE.contains(&name.as_str()))
+        // The colors of a look are chosen with its picture.
+        .filter(|name| !MADE.contains(&name.as_str()) && name != LOOK_LAYER)
         .collect();
     names.sort();
     MADE.map(str::to_owned).into_iter().chain(names).collect()

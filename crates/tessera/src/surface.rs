@@ -106,7 +106,7 @@ pub struct EdgeSurface {
 /// The windows of the open surfaces and the edge each is at, for what
 /// lays itself out by the edge of the surface it is on.
 #[derive(Default)]
-struct SurfaceEdges(HashMap<WindowId, (ScreenEdge, Pixels)>);
+struct SurfaceEdges(HashMap<WindowId, (ScreenEdge, Pixels, Option<NativeSurface>)>);
 
 impl Global for SurfaceEdges {}
 
@@ -114,14 +114,23 @@ impl Global for SurfaceEdges {}
 /// `None` for a window that is no surface, as a popup.
 pub fn edge_of(window: &Window, cx: &App) -> Option<ScreenEdge> {
     let edges = cx.try_global::<SurfaceEdges>()?;
-    { edges.0.get(&window.window_handle().window_id()) }.map(|(edge, _)| *edge)
+    { edges.0.get(&window.window_handle().window_id()) }.map(|(edge, ..)| *edge)
+}
+
+/// The windows of the open surfaces.
+fn bars(cx: &App) -> Vec<NativeSurface> {
+    let edges = cx.try_global::<SurfaceEdges>();
+    { edges.into_iter() }
+        .flat_map(|edges| edges.0.values())
+        .filter_map(|(_, _, native)| *native)
+        .collect()
 }
 
 /// How far `window` reaches past the strip of its surface.
 pub fn headroom_of(window: &Window, cx: &App) -> Pixels {
     let edges = cx.try_global::<SurfaceEdges>();
     let found = edges.and_then(|edges| edges.0.get(&window.window_handle().window_id()));
-    found.map_or(px(0.), |(_, headroom)| *headroom)
+    found.map_or(px(0.), |(_, headroom, _)| *headroom)
 }
 
 /// The direction the surface in `window` runs in: across the display for
@@ -159,6 +168,18 @@ pub fn bar_theme(mut theme: Theme, floating: Option<bool>) -> Theme {
 /// its display, as a game shown full screen does, and come back above them
 /// afterwards. Ends with the view `cx` makes.
 pub fn give_way<V: 'static>(native: NativeSurface, cx: &mut Context<V>) {
+    give_way_as(native, false, cx);
+}
+
+/// Gives way as [`give_way`] does and, while it does not, stays over the
+/// bars: one that lay over the window would take its clicks, unseen where
+/// the bar is clear. The bars come back from below by themselves, so that
+/// any of them may be the last to.
+pub fn give_way_over_bars<V: 'static>(native: NativeSurface, cx: &mut Context<V>) {
+    give_way_as(native, true, cx);
+}
+
+fn give_way_as<V: 'static>(native: NativeSurface, over_bars: bool, cx: &mut Context<V>) {
     WindowEvents::watch();
     cx.spawn(async move |view: WeakEntity<V>, cx: &mut AsyncApp| {
         let mut below = false;
@@ -170,6 +191,9 @@ pub fn give_way<V: 'static>(native: NativeSurface, cx: &mut Context<V>) {
             if filled || below {
                 below = filled;
                 native.keep_above(!below);
+            }
+            if over_bars && !below {
+                cx.update(|cx| native.raise_over(&bars(cx))).ok();
             }
             FILLED.rest(seen, cx.background_executor()).await;
         }
@@ -254,9 +278,10 @@ impl EdgeSurface {
         let _small = SmallBirth::begin();
         cx.open_window(options, |window, cx| {
             let id = window.window_handle().window_id();
-            cx.default_global::<SurfaceEdges>()
-                .0
-                .insert(id, (self.edge, self.headroom));
+            cx.default_global::<SurfaceEdges>().0.insert(
+                id,
+                (self.edge, self.headroom, NativeSurface::of(window).ok()),
+            );
             let display = NativeSurface::of(window).ok().map(NativeSurface::display);
             let settled = self.settle(window);
             let native = NativeSurface::of(window).ok();
@@ -477,9 +502,14 @@ impl<V: Render> EdgeSurfaceView<V> {
         let hides = surface.hide.hides();
         self.surface = surface;
         let id = window.window_handle().window_id();
-        cx.default_global::<SurfaceEdges>()
-            .0
-            .insert(id, (surface.edge, surface.headroom));
+        cx.default_global::<SurfaceEdges>().0.insert(
+            id,
+            (
+                surface.edge,
+                surface.headroom,
+                NativeSurface::of(window).ok(),
+            ),
+        );
         if moved || (self.reservation.is_none() && !hides) {
             self.band = surface.band(window.scale_factor());
             let kept = match &self.reservation {

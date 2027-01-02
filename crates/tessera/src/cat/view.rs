@@ -17,7 +17,7 @@ use super::{CatConfig, Fur};
 use crate::modules::windows::magnify::dock_on;
 use crate::platform::{NativeSurface, ScreenRect};
 use crate::popup::floating_window;
-use crate::surface::give_way;
+use crate::surface::give_way_over_bars;
 
 /// The dots over the cat that its heart rises in.
 const ROOM: usize = 9;
@@ -56,6 +56,8 @@ fn color_of(sign: u8, fur: Fur) -> Option<Hsla> {
         b'-' => stripe,
         b'w' => white,
         b'p' => rgb(0xf49696),
+        b'b' => rgb(0x4f8fd8),
+        b'f' => rgb(0xb5713c),
         b'e' if fur == Fur::Black => rgb(0xf2c94c),
         b'e' => rgb(0x281e1e),
         _ => return None,
@@ -114,7 +116,7 @@ impl CatView {
         cx: &mut Context<Self>,
     ) -> Self {
         if let Some(native) = native {
-            give_way(native, cx);
+            give_way_over_bars(native, cx);
         }
         let seed = { SystemTime::now().duration_since(SystemTime::UNIX_EPOCH) }
             .map_or(1, |since| since.as_nanos() as u64);
@@ -160,6 +162,11 @@ impl CatView {
             life: Life::new(config.still, seed),
             placed: None,
         }
+    }
+
+    pub(super) fn feed(&mut self, cx: &mut Context<Self>) {
+        self.life.feed();
+        cx.notify();
     }
 
     /// The side of a dot in whole physical pixels, so that the dots meet.

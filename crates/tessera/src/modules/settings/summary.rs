@@ -6,7 +6,6 @@
 
 use gpui::SharedString;
 
-use super::gallery::named;
 use super::parts::{Piece, Topic};
 use super::{Kind, Setting, Settings, Target, extras, updates};
 use crate::config::Config;
@@ -14,7 +13,17 @@ use crate::config::arrangements::{DESKS, LAYOUTS, START, STARTS, same_bars, same
 use crate::config::gallery::DESK_WIDGETS;
 use crate::config::scenes::SCENES;
 use crate::i18n::Language;
-use crate::theme::BUILTIN_THEME;
+use crate::looks::{self, LOOKS};
+use crate::theme::{BUILTIN_THEME, OWN_TOUCHES};
+
+/// The texts a system or Tessera itself is named by, which are not
+/// translated; as a word one of them is a part of the settings.
+pub(super) fn named(name: &'static str, language: Language) -> SharedString {
+    match name {
+        "Windows" => name.into(),
+        name => language.say(name).into(),
+    }
+}
 
 /// What is set by hand rather than taken as it comes.
 pub(super) const OWN: &str = "Your own";
@@ -55,10 +64,16 @@ impl Settings {
         let said = |name: &'static str| SharedString::from(language.say(name));
         let counted = |count: usize| SharedString::from(count.to_string());
         let summary = match topic.pieces.first()? {
+            Piece::Looks => looks::current(config).map_or(said(OWN), |look| said(LOOKS[look].name)),
             Piece::Scenes => self.scene_in_use(config).map_or(said(OWN), said),
             Piece::Themes => {
                 let id = config.theme.as_deref().unwrap_or(BUILTIN_THEME);
                 self.themes.title(id, language)
+            }
+            Piece::Touches => {
+                let own = config.theme_options.get(OWN_TOUCHES);
+                own.filter(|own| !own.is_empty())
+                    .map_or(said("As the theme says"), |own| counted(own.len()))
             }
             Piece::IconPacks => match config.icon_packs.first() {
                 Some(pack) => pack.clone().into(),
@@ -78,6 +93,7 @@ impl Settings {
                 counted(lying.count())
             }
             Piece::DeskCards => counted(config.cards.len()),
+            Piece::Popups => counted(config.popups.len()),
             Piece::Arrangements => {
                 let used = self.arrangement_in_use(config);
                 used.map_or(said(OWN), |name| named(name, language))
@@ -138,7 +154,12 @@ impl Settings {
             return Some(format!("{on} / {}", switches.len()).into());
         }
         // Of several cards no one setting tells more than the others.
-        if topic.pieces.len() > 1 {
+        let cards = topic.pieces.iter();
+        if cards
+            .filter(|piece| matches!(piece, Piece::Card(_)))
+            .count()
+            > 1
+        {
             return None;
         }
         let first = shown.first()?;

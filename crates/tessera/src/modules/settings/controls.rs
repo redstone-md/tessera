@@ -19,11 +19,14 @@ use gpui::{
     WeakEntity, Window, div, px, rgb, transparent_black, uniform_list,
 };
 
+use super::declared_list::DeclaredList;
 use super::map::Route;
+use super::owners::Owner;
+use super::touches;
 use super::{
-    CHIP_HEIGHT, CHIP_MARK, CHIP_TINT, Control, Face, ICON_LESS, ICON_MORE, ICON_REMOVE, LIFTED,
-    Lacking, Lifted, Menu, Offer, SMALL_BUTTON, Settings, Stack, chip_padding, heading, line_of,
-    note, ruled, stepper_room, wrap,
+    CHIP_HEIGHT, CHIP_MARK, CHIP_TINT, Control, Face, ICON_LESS, ICON_MORE, ICON_REMOVE, Lacking,
+    Menu, Offer, SMALL_BUTTON, Settings, Stack, chip_padding, heading, line_of, note, ruled,
+    stepper_room, wrap,
 };
 use crate::config::Config;
 use crate::config::edit::ConfigFile;
@@ -32,16 +35,16 @@ use crate::field::TextField;
 use crate::i18n::Language;
 use crate::icon_packs;
 use crate::motion::{Spring, SpringSpec, mix};
-use crate::options::{Kind, OptionDecl, OptionSet, PathPick, is_color, text_of};
+use crate::options::{Kind, OptionDecl, OptionSet, PathPick, is_color, items_of, text_of};
 use crate::platform::font_families;
 use crate::popup::Popups;
 use crate::shell::Shell;
-use crate::theme::{BUILTIN_THEME, Theme, declared_settings};
-use crate::ui::focus::{KeyboardStop, Stops};
+use crate::theme::{BUILTIN_THEME, OWN_TOUCHES, Theme, declared_settings};
+use crate::ui::focus::KeyboardStop;
 use crate::ui::{InstantStates, STRONG, Slider, icon, switch};
 
 /// How long typing has to pause before what was typed is written.
-const TYPING_PAUSE: Duration = Duration::from_millis(300);
+pub(super) const TYPING_PAUSE: Duration = Duration::from_millis(300);
 
 /// How a card that was asked for goes dark again: slowly, without
 /// coming back.
@@ -65,73 +68,16 @@ const FONT_ROW_HEIGHT: f32 = 32.;
 const ICON_RESET: &str = "\u{e7a7}";
 const ICON_UP: &str = "\u{e70e}";
 const ICON_DOWN: &str = "\u{e70d}";
-const ICON_DRAG: &str = "\u{e76f}";
 const ICON_FOLDER: &str = "\u{e8b7}";
 
 /// The widget the settings are, which a popup holds.
 const WIDGET: &str = "settings";
 
-/// Whose a declared setting is, and so where its value is written.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Owner {
-    /// Under `[extension.<id>]`.
-    Extension(String),
-    /// Under `[theme_options.<name>]`.
-    Theme(String),
-}
-
-impl Owner {
-    /// What the file holds for it.
-    fn values<'a>(&self, config: &'a Config) -> Option<&'a toml::Table> {
-        match self {
-            Self::Extension(id) => config.extensions.get(id),
-            Self::Theme(name) => config.theme_options.get(name),
-        }
-    }
-
-    /// The extension or theme by its name, as [`Settings::open_at`] names it.
-    fn item(&self) -> &str {
-        match self {
-            Self::Extension(id) | Self::Theme(id) => id,
-        }
-    }
-
-    /// Writes `value` at `key`, as the file holds the values of this
-    /// owner: a list of an extension as the text its kit reads.
-    fn write(&self, file: &mut ConfigFile, key: &str, value: Option<&toml::Value>) -> bool {
-        match self {
-            Self::Extension(id) => {
-                let value = value.map(|value| match value {
-                    toml::Value::Array(_) => toml_edit::Value::from(text_of(value)),
-                    other => edit_value(other),
-                });
-                file.set_extension_setting(id, key, value)
-            }
-            Self::Theme(name) => file.set_theme_option(name, key, value.map(edit_value)),
-        }
-    }
-}
-
-/// A value of the file as the writer of the file takes it.
-fn edit_value(value: &toml::Value) -> toml_edit::Value {
-    match value {
-        toml::Value::String(text) => text.as_str().into(),
-        toml::Value::Integer(number) => (*number).into(),
-        toml::Value::Float(number) => (*number).into(),
-        toml::Value::Boolean(flag) => (*flag).into(),
-        toml::Value::Array(items) => {
-            let items: toml_edit::Array = items.iter().map(edit_value).collect();
-            toml_edit::Value::Array(items)
-        }
-        other => { other.to_string().parse() }.unwrap_or_else(|_| other.to_string().into()),
-    }
-}
-
 /// A declared setting: whose it is, and its key.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(super) struct RowKey {
-    owner: Owner,
-    key: String,
+    pub(super) owner: Owner,
+    pub(super) key: String,
 }
 
 /// What a button of a declared setting does.
@@ -222,7 +168,7 @@ impl Global for Destination {}
 /// What a control wants written: a value, or `None` to take the key out.
 /// It is checked against the declaration before it is written. An error
 /// says why what the control holds cannot be written.
-pub(super) struct Commit(Result<Option<toml::Value>, String>);
+pub(super) struct Commit(pub(super) Result<Option<toml::Value>, String>);
 
 /// The shortcuts `extension` declares, each with what it does, the keys it
 /// has unless others are bound and the action to bind others to; `None`
@@ -360,7 +306,7 @@ impl Settings {
     }
 
     /// The declaration of the setting `row`, as last read.
-    fn declaration(&self, row: &RowKey) -> Option<OptionDecl> {
+    fn declaration(&self, row: &RowKey, cx: &App) -> Option<OptionDecl> {
         let read = &self.declared.read;
         let set = match &row.owner {
             Owner::Extension(id) => {
@@ -370,24 +316,27 @@ impl Settings {
                     .find(|extension| extension.id == *id)?
                     .settings
             }
+            Owner::Theme(name) if name == OWN_TOUCHES => {
+                return touches::touch(&row.key, cx.global::<Theme>());
+            }
             Owner::Theme(name) => {
                 let (_, declared) = read.themes.iter().find(|(known, _)| known == name)?;
                 &declared.as_ref()?.0
             }
+            own => return self.own_declaration(own, &row.key, cx),
         };
         set.get(&row.key).cloned()
     }
 
     /// What the file holds at `row`, as written.
     fn written(&self, row: &RowKey) -> Option<toml::Value> {
-        let config = self.config.as_ref()?;
-        row.owner.values(config)?.get(&row.key).cloned()
+        self.values_of(&row.owner)?.remove(&row.key)
     }
 
     /// Checks `value` against the declaration of `row` and writes it; one
     /// that does not fit is said and not written.
     fn write_declared(&mut self, row: &RowKey, value: Option<toml::Value>, cx: &mut Context<Self>) {
-        let Some(decl) = self.declaration(row) else {
+        let Some(decl) = self.declaration(row, cx) else {
             return;
         };
         let value = match value.map(|value| decl.validate(&value)) {
@@ -419,9 +368,8 @@ impl Settings {
     pub(super) fn act_declared(&mut self, control: &Control, cx: &mut Context<Self>) -> bool {
         match control {
             Control::Declared(row, deed) => self.deed(row, deed, cx),
-            Control::ResetAll(owner) => {
-                let keys = self.declared_keys(owner);
-                let owner = owner.clone();
+            Control::ResetAll(owner, keys) => {
+                let (owner, keys) = (owner.clone(), keys.clone());
                 self.change(cx, move |file| {
                     keys.iter().all(|key| owner.write(file, key, None))
                 });
@@ -501,23 +449,8 @@ impl Settings {
         });
     }
 
-    /// The keys `owner` declares that the file holds.
-    fn declared_keys(&self, owner: &Owner) -> Vec<String> {
-        let Some(values) = self.config.as_ref().and_then(|config| owner.values(config)) else {
-            return Vec::new();
-        };
-        let declared = |key: &String| {
-            let row = RowKey {
-                owner: owner.clone(),
-                key: key.clone(),
-            };
-            self.declaration(&row).is_some()
-        };
-        values.keys().filter(|key| declared(key)).cloned().collect()
-    }
-
     fn deed(&mut self, row: &RowKey, deed: &Deed, cx: &mut Context<Self>) {
-        let Some(decl) = self.declaration(row) else {
+        let Some(decl) = self.declaration(row, cx) else {
             return;
         };
         let written = self.written(row);
@@ -594,8 +527,8 @@ impl Settings {
                     Held::Slider(slider)
                 }
                 Kind::List | Kind::Pairs => {
-                    let pairs = decl.kind == Kind::Pairs;
-                    let list = cx.new(|cx| DeclaredList::new(pairs, cx));
+                    let decl = decl.clone();
+                    let list = cx.new(|cx| DeclaredList::new(decl, cx));
                     self.listen(row, &list, cx);
                     Held::List(list)
                 }
@@ -629,7 +562,7 @@ impl Settings {
                 match &commit.0 {
                     Ok(value) => this.write_declared(&row, value.clone(), cx),
                     Err(error) => {
-                        if let Some(decl) = this.declaration(&row) {
+                        if let Some(decl) = this.declaration(&row, cx) {
                             this.refuse(&decl, error, cx);
                         }
                     }
@@ -644,7 +577,6 @@ impl Settings {
     /// page, for the one asked for to be brought into sight.
     pub(super) fn extension_cards(
         &mut self,
-        config: &Config,
         first: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -670,7 +602,6 @@ impl Settings {
                 &[],
                 None,
                 shortcuts_of(extension, &theme, language),
-                config,
                 window,
                 cx,
             ));
@@ -711,9 +642,7 @@ impl Settings {
             let title = self.themes.title(name, language);
             let lacking = set.is_empty().then_some("This theme declares no settings.");
             let owner = Owner::Theme(name.clone());
-            cards.push(self.declared_card(
-                owner, title, set, problems, lacking, None, config, window, cx,
-            ));
+            cards.push(self.declared_card(owner, title, set, problems, lacking, None, window, cx));
         }
         self.declared.read.themes = themes;
         cards
@@ -879,7 +808,7 @@ impl Settings {
     /// settings, such as that there is nothing to set, and `problems` are
     /// the declarations left out.
     #[allow(clippy::too_many_arguments, reason = "the parts of one card")]
-    fn declared_card(
+    pub(super) fn declared_card(
         &mut self,
         owner: Owner,
         title: SharedString,
@@ -887,22 +816,20 @@ impl Settings {
         problems: &[String],
         remark: Option<&'static str>,
         footer: Option<AnyElement>,
-        config: &Config,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
-        let empty = toml::Table::new();
-        let written = owner.values(config).unwrap_or(&empty).clone();
-        let resolved = set.resolve_table(&written).values;
-        let any_written = set.decls.iter().any(|decl| written.contains_key(&decl.key));
-        let reset_all = any_written.then(|| {
+        let written = self.values_of(&owner).unwrap_or_default();
+        let keys = set.decls.iter().map(|decl| decl.key.clone());
+        let keys: Vec<String> = keys.filter(|key| written.contains_key(key)).collect();
+        let reset_all = (!keys.is_empty()).then(|| {
             let face = Face::Chip {
                 text: language.say("Reset all").into(),
                 selected: false,
             };
-            self.control(Control::ResetAll(owner.clone()), face, window, cx)
+            self.control(Control::ResetAll(owner.clone(), keys), face, window, cx)
         });
         let header = div()
             .min_h(CHIP_HEIGHT)
@@ -917,34 +844,7 @@ impl Settings {
             .flex_col()
             .gap(theme.spacing.small + theme.spacing.tiny)
             .child(header);
-        let mut rows = Vec::new();
-        let mut group: Option<String> = None;
-        for decl in &set.decls {
-            if !OptionSet::visible(decl, &resolved) {
-                continue;
-            }
-            let section = decl.section.as_ref().map(|section| section.text(language));
-            if section.is_some() && section != group {
-                group.clone_from(&section);
-                body = body
-                    .children(ruled(&theme, std::mem::take(&mut rows)))
-                    .children(section.map(|section| caption(&theme, section)));
-            }
-            let row = RowKey {
-                owner: owner.clone(),
-                key: decl.key.clone(),
-            };
-            let line = self.declared_row(
-                &row,
-                decl,
-                written.get(&decl.key),
-                resolved.get(&decl.key),
-                window,
-                cx,
-            );
-            rows.push(line);
-        }
-        body = body.children(ruled(&theme, rows));
+        body = body.children(self.declared_rows(&owner, set, window, cx));
         body = body.children(remark.map(|remark| note(&theme, language.say(remark))));
         body = body.children(footer);
         if !problems.is_empty() {
@@ -972,9 +872,46 @@ impl Settings {
             .into_any_element()
     }
 
+    /// The settings `set` declares for `owner` that are shown now, each
+    /// with its control, a line between each two and its group over them.
+    pub(super) fn declared_rows(
+        &mut self,
+        owner: &Owner,
+        set: &OptionSet,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let theme = *cx.global::<Theme>();
+        let language = Language::of(cx);
+        let written = self.values_of(owner).unwrap_or_default();
+        let resolved = set.resolve_table(&written).values;
+        let mut laid = Vec::new();
+        let mut rows = Vec::new();
+        let mut group: Option<String> = None;
+        for decl in &set.decls {
+            if !OptionSet::visible(decl, &resolved) {
+                continue;
+            }
+            let section = decl.section.as_ref().map(|section| section.text(language));
+            if section.is_some() && section != group {
+                group.clone_from(&section);
+                laid.extend(ruled(&theme, std::mem::take(&mut rows)));
+                laid.extend(section.map(|name| caption(&theme, name).into_any_element()));
+            }
+            let row = RowKey {
+                owner: owner.clone(),
+                key: decl.key.clone(),
+            };
+            let (written, resolved) = (written.get(&decl.key), resolved.get(&decl.key));
+            rows.push(self.declared_row(&row, decl, written, resolved, window, cx));
+        }
+        laid.extend(ruled(&theme, rows));
+        laid
+    }
+
     /// One declared setting: its label, Reset where the file sets it, its
     /// control, and what it does.
-    fn declared_row(
+    pub(super) fn declared_row(
         &mut self,
         row: &RowKey,
         decl: &OptionDecl,
@@ -1202,6 +1139,11 @@ impl Settings {
                     .gap(theme.spacing.small)
                     .child(swatch)
                     .child(div().w(px(NUMBER_WIDTH + 24.)).flex().child(field));
+                // The tokens of the theme are many, and each is a color
+                // chosen for its place.
+                if matches!(&row.owner, Owner::Theme(name) if name == OWN_TOUCHES) {
+                    return (Some(inline.into_any_element()), None);
+                }
                 let mut presets = Vec::new();
                 for (index, color) in PALETTE.into_iter().enumerate() {
                     presets.push(self.swatch(deed(Deed::Swatch(index)), color, window, cx));
@@ -1265,7 +1207,7 @@ impl Settings {
                     (Kind::Pairs, Some(value)) => {
                         crate::options::parse_pairs(&text_of(value)).unwrap_or_default()
                     }
-                    (_, Some(value)) => { crate::options::parse_list(&text_of(value)).into_iter() }
+                    (_, Some(value)) => { items_of(value).into_iter() }
                         .map(|item| (item, String::new()))
                         .collect(),
                     (_, None) => Vec::new(),
@@ -1604,279 +1546,6 @@ impl Render for DeclaredSlider {
                     .text_color(theme.colors.on_surface_variant)
                     .child(self.decl.shown_number(self.number)),
             )
-    }
-}
-
-/// One row of a list: its text, and for pairs its value.
-struct ListRow {
-    name: Entity<TextField>,
-    value: Option<Entity<TextField>>,
-}
-
-/// A row of a list on its way to another place.
-struct CarriedRow {
-    from: usize,
-    title: SharedString,
-}
-
-/// The rows of a declared list or pairs: a field for each text, or a name
-/// and a value, with a handle to drag it to another place and a button
-/// that takes it out, and a button that adds one.
-pub(super) struct DeclaredList {
-    pairs: bool,
-    rows: Vec<ListRow>,
-    /// What the file held when it was shown last.
-    written: Vec<(String, String)>,
-    /// Whether what is typed has not been written yet.
-    typed: bool,
-    /// The row being dragged.
-    lifted: Option<usize>,
-    pause: Option<Task<()>>,
-    focus: FocusHandle,
-    stops: Stops<(&'static str, usize)>,
-}
-
-impl EventEmitter<Commit> for DeclaredList {}
-
-impl DeclaredList {
-    fn new(pairs: bool, cx: &mut Context<Self>) -> Self {
-        Self {
-            pairs,
-            rows: Vec::new(),
-            written: Vec::new(),
-            typed: false,
-            lifted: None,
-            pause: None,
-            focus: cx.focus_handle(),
-            stops: Stops::default(),
-        }
-    }
-
-    /// A field that is watched for what is typed in it.
-    fn field(
-        &mut self,
-        text: &str,
-        placeholder: &'static str,
-        cx: &mut Context<Self>,
-    ) -> Entity<TextField> {
-        let placeholder = Language::of(cx).say(placeholder);
-        let field = cx.new(|cx| {
-            let mut field = TextField::new(placeholder.into(), cx).compact();
-            field.put_text(text, cx);
-            field
-        });
-        cx.observe(&field, |this: &mut Self, _, cx| this.typing(cx))
-            .detach();
-        field
-    }
-
-    fn row(&mut self, (name, value): &(String, String), cx: &mut Context<Self>) -> ListRow {
-        let pairs = self.pairs;
-        ListRow {
-            name: self.field(name, "Name", cx),
-            value: pairs.then(|| self.field(value, "Value", cx)),
-        }
-    }
-
-    /// What the rows hold, those without a text left out.
-    fn items(&self, cx: &App) -> Vec<(String, String)> {
-        let text = |field: &Entity<TextField>| field.read(cx).text().trim().to_owned();
-        let items = self.rows.iter().map(|row| {
-            (
-                text(&row.name),
-                row.value.as_ref().map(text).unwrap_or_default(),
-            )
-        });
-        items
-            .filter(|(name, value)| !name.is_empty() && (!self.pairs || !value.is_empty()))
-            .collect()
-    }
-
-    /// Shows `items`, what the file holds, unless something is typed.
-    fn show(&mut self, items: Vec<(String, String)>, cx: &mut Context<Self>) {
-        if self.typed || self.written == items {
-            return;
-        }
-        self.rows = items.iter().map(|item| self.row(item, cx)).collect();
-        self.written = items;
-        cx.notify();
-    }
-
-    fn typing(&mut self, cx: &mut Context<Self>) {
-        if self.items(cx) == self.written {
-            return;
-        }
-        self.typed = true;
-        self.pause = Some(
-            cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-                cx.background_executor().timer(TYPING_PAUSE).await;
-                this.update(cx, |this, cx| this.commit(cx)).ok();
-            }),
-        );
-    }
-
-    /// Asks for what the rows hold to be written: as a list of texts, or
-    /// as pairs; no value where there is nothing. Pairs that would not be
-    /// read back as they are, such as a name with a `=`, are not written:
-    /// they stay as typed, and the settings say why.
-    fn commit(&mut self, cx: &mut Context<Self>) {
-        self.pause = None;
-        let items = self.items(cx);
-        if items == self.written {
-            self.typed = false;
-            return;
-        }
-        if self.pairs
-            && let Err(error) = crate::options::check_pairs(&items)
-        {
-            self.typed = true;
-            cx.emit(Commit(Err(error)));
-            return;
-        }
-        self.typed = false;
-        self.written = items.clone();
-        let value = (!items.is_empty()).then(|| {
-            if self.pairs {
-                toml::Value::String(crate::options::write_pairs(&items))
-            } else {
-                toml::Value::Array(items.into_iter().map(|(name, _)| name.into()).collect())
-            }
-        });
-        cx.emit(Commit(Ok(value)));
-    }
-
-    fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let row = self.row(&(String::new(), String::new()), cx);
-        row.name.read(cx).focus(window);
-        self.rows.push(row);
-        cx.notify();
-    }
-
-    fn remove(&mut self, index: usize, cx: &mut Context<Self>) {
-        if index < self.rows.len() {
-            self.rows.remove(index);
-            self.commit(cx);
-            cx.notify();
-        }
-    }
-
-    /// Moves the row dragged from `from` to stand before `to`, or last.
-    fn land(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
-        self.lifted = None;
-        if from >= self.rows.len() || from == to {
-            return;
-        }
-        let row = self.rows.remove(from);
-        let to = if to > from { to - 1 } else { to };
-        self.rows.insert(to.min(self.rows.len()), row);
-        self.commit(cx);
-        cx.notify();
-    }
-
-    fn key_down(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
-        if event.keystroke.key == "enter" {
-            self.commit(cx);
-        }
-    }
-}
-
-/// A small round button with a glyph that does something to a list.
-fn list_button(
-    theme: &Theme,
-    id: (&'static str, usize),
-    glyph: &'static str,
-) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .flex_none()
-        .size(SMALL_BUTTON)
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme.control_radius())
-        .text_color(theme.colors.on_surface_variant)
-        .instant_states(gpui::transparent_black(), theme.colors.on_surface)
-        .child(icon(theme, glyph).text_size(theme.typography.label_size))
-}
-
-impl Render for DeclaredList {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = *cx.global::<Theme>();
-        let language = Language::of(cx);
-        if self.lifted.is_some() && !cx.has_active_drag() {
-            self.lifted = None;
-        }
-        let mark = theme.colors.primary;
-        let mut rows = Vec::new();
-        for (index, row) in self.rows.iter().enumerate() {
-            let title: SharedString = row.name.read(cx).text().into();
-            let carried = CarriedRow { from: index, title };
-            let handle = list_button(&theme, ("list-drag", index), ICON_DRAG)
-                .cursor_grab()
-                .on_drag(carried, |carried: &CarriedRow, _, _, cx| {
-                    let title = carried.title.clone();
-                    cx.new(|_| Lifted { title })
-                });
-            let remove = list_button(&theme, ("list-remove", index), ICON_REMOVE)
-                .keyboard_stop(&self.stops.of(("list-remove", index), cx), window, cx)
-                .on_click(cx.listener(move |this, _, _, cx| this.remove(index, cx)));
-            let fields = div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .gap(theme.spacing.small)
-                .child(div().flex_1().min_w_0().flex().child(row.name.clone()))
-                .children(
-                    row.value
-                        .clone()
-                        .map(|value| div().flex_1().min_w_0().flex().child(value)),
-                );
-            rows.push(
-                div()
-                    .id(("list-row", index))
-                    .flex()
-                    .items_center()
-                    .gap(theme.spacing.tiny)
-                    .border_t_2()
-                    .border_color(transparent_black())
-                    .opacity(if self.lifted == Some(index) {
-                        LIFTED
-                    } else {
-                        1.
-                    })
-                    .drag_over::<CarriedRow>(move |style, _, _, _| style.border_color(mark))
-                    .on_drop(cx.listener(move |this, carried: &CarriedRow, _, cx| {
-                        this.land(carried.from, index, cx);
-                    }))
-                    .child(handle)
-                    .child(fields)
-                    .child(remove),
-            );
-        }
-        let count = self.rows.len();
-        let add = div()
-            .id("list-add")
-            .flex()
-            .items_center()
-            .gap(theme.spacing.tiny)
-            .text_color(theme.colors.primary)
-            .cursor_pointer()
-            .child(icon(&theme, ICON_MORE).text_size(theme.typography.label_size))
-            .child(language.say("Add"))
-            .keyboard_stop(&self.stops.of(("list-add", 0), cx), window, cx)
-            .on_click(cx.listener(|this, _, window, cx| this.add(window, cx)))
-            .drag_over::<CarriedRow>(move |style, _, _, _| style.text_color(mark))
-            .on_drop(cx.listener(move |this, carried: &CarriedRow, _, cx| {
-                this.land(carried.from, count, cx);
-            }));
-        div()
-            .track_focus(&self.focus)
-            .flex()
-            .flex_col()
-            .gap(theme.spacing.tiny)
-            .on_key_down(cx.listener(|this, event, _, cx| this.key_down(event, cx)))
-            .children(rows)
-            .child(add)
     }
 }
 

@@ -4,16 +4,13 @@
 //! The buttons at the foot of the card of the pill: some Tessera knows,
 //! and those the configuration makes of an icon, a name and an action.
 
-use gpui::{
-    App, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
-    px,
-};
+use gpui::{App, Hsla};
 use serde::Deserialize;
 
 use super::gestures::Order;
 use crate::i18n::Language;
+use crate::modules::turbo::{self, Turbo};
 use crate::theme::Theme;
-use crate::ui::{InstantStates, icon, tooltip};
 
 /// A button Tessera knows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -31,11 +28,18 @@ pub enum Preset {
     Settings,
     Shape,
     Assistant,
+    Record,
+    Cat,
+    Look,
+    Color,
+    Turbo,
+    OpenFile,
+    Today,
 }
 
 impl Preset {
     #[cfg(test)]
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 19] = [
         Self::Timer,
         Self::Quiet,
         Self::NightLight,
@@ -48,6 +52,13 @@ impl Preset {
         Self::Settings,
         Self::Shape,
         Self::Assistant,
+        Self::Record,
+        Self::Cat,
+        Self::Look,
+        Self::Color,
+        Self::Turbo,
+        Self::OpenFile,
+        Self::Today,
     ];
 
     /// The ones there are unless `buttons` says otherwise.
@@ -58,6 +69,22 @@ impl Preset {
         Self::Microphone,
         Self::Screenshot,
         Self::Settings,
+    ];
+
+    /// The tiles of the tab `actions` unless `tiles` says otherwise.
+    pub(super) const TILES: [Self; 12] = [
+        Self::Record,
+        Self::Cat,
+        Self::Look,
+        Self::Screenshot,
+        Self::Timer,
+        Self::Quiet,
+        Self::NightLight,
+        Self::Color,
+        Self::Turbo,
+        Self::OpenFile,
+        Self::Today,
+        Self::Assistant,
     ];
 
     /// What the configuration calls it.
@@ -100,6 +127,13 @@ impl Preset {
                 "\u{e99a}",
                 "assistant listen",
             ),
+            Self::Record => ("record", "Record the screen", "\u{e7c8}", "record"),
+            Self::Cat => ("cat", "Feed the cat", "\u{eb51}", "cat feed"),
+            Self::Color => ("color", "Pick a color", "\u{ef3c}", "pick-color"),
+            Self::Turbo => ("turbo", "Turbo", turbo::ICON, "turbo toggle"),
+            Self::OpenFile => ("open-file", "Open a file", "\u{e8e5}", "open-file"),
+            Self::Today => ("today", "Today", "\u{e8bf}", "popup today"),
+            Self::Look => ("look", "New look", "\u{e790}", "look next"),
         }
     }
 }
@@ -115,25 +149,63 @@ pub struct Own {
     run: Order,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+/// The glyph of a button whose text names none.
+const ICON_OWN: &str = "\u{e945}";
+
+impl Own {
+    /// Reads `Terminal=open wt.exe`, where a character of the icon font and
+    /// a space may come first.
+    fn of(text: &str) -> Option<Self> {
+        let (said, run) = text.split_once('=')?;
+        let of_font = |letter: &char| ('\u{e000}'..='\u{f8ff}').contains(letter);
+        let icon = said.chars().next().filter(of_font);
+        let title = said
+            .trim_start_matches(|letter| Some(letter) == icon)
+            .trim();
+        let run = Order::of(run);
+        (!title.is_empty() && !run.is_empty()).then(|| Self {
+            icon: icon.map_or(ICON_OWN.to_owned(), String::from),
+            title: title.to_owned(),
+            run,
+        })
+    }
+}
+
+/// A button as the configuration writes it.
+#[derive(Deserialize)]
 #[serde(untagged)]
+enum ButtonText {
+    Preset(Preset),
+    Own(Own),
+    Text(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "ButtonText")]
 pub enum Button {
     Preset(Preset),
     Own(Own),
 }
 
+impl TryFrom<ButtonText> for Button {
+    type Error = String;
+
+    fn try_from(text: ButtonText) -> Result<Self, String> {
+        match text {
+            ButtonText::Preset(preset) => Ok(Self::Preset(preset)),
+            ButtonText::Own(own) => Ok(Self::Own(own)),
+            ButtonText::Text(text) => { Own::of(&text).map(Self::Own) }
+                .ok_or_else(|| format!("`{text}` is no button, nor written as name=action")),
+        }
+    }
+}
+
 impl Button {
-    /// As the configuration writes it.
-    pub fn value(&self) -> toml_edit::Value {
+    /// As the configuration may write it in one text.
+    pub fn written(&self) -> String {
         match self {
-            Self::Preset(preset) => preset.name().into(),
-            Self::Own(own) => {
-                let mut table = toml_edit::InlineTable::new();
-                table.insert("icon", own.icon.as_str().into());
-                table.insert("title", own.title.as_str().into());
-                table.insert("run", own.run.written().into());
-                table.into()
-            }
+            Self::Preset(preset) => preset.name().to_owned(),
+            Self::Own(own) => format!("{} {}={}", own.icon, own.title, own.run.written()),
         }
     }
 
@@ -144,14 +216,31 @@ impl Button {
         }
     }
 
-    fn glyph(&self) -> String {
+    /// The ground and what stands on it; lit while what it switched on
+    /// holds.
+    pub(super) fn colors(&self, theme: &Theme, cx: &App) -> (Hsla, Hsla) {
+        let colors = theme.colors;
+        match self.order().is_one_of(&["turbo"]) && Turbo::is_on(cx) {
+            true => (colors.primary, colors.on_primary),
+            false => (colors.surface_container_high, colors.on_surface),
+        }
+    }
+
+    /// Whether what it does is about the screen, which the panel is then
+    /// not to lie over.
+    pub(super) fn clears(&self) -> bool {
+        self.order()
+            .is_one_of(&["record", "screenshot", "pick-color"])
+    }
+
+    pub(super) fn glyph(&self) -> String {
         match self {
             Self::Preset(preset) => preset.parts().2.to_owned(),
             Self::Own(own) => own.icon.clone(),
         }
     }
 
-    fn said(&self, language: Language) -> String {
+    pub(super) fn said(&self, language: Language) -> String {
         match self {
             Self::Preset(preset) => language.say(preset.title()).to_owned(),
             Self::Own(own) => own.title.clone(),
@@ -159,40 +248,19 @@ impl Button {
     }
 }
 
-/// How high the row of buttons is.
-pub(super) const ROW: f32 = 36.;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-/// The row of `buttons`, spread over the width there is.
-pub(super) fn row(buttons: &[Button], theme: &Theme, cx: &App) -> impl IntoElement + use<> {
-    let (colors, language) = (theme.colors, Language::of(cx));
-    let buttons: Vec<_> = { buttons.iter().enumerate() }
-        .map(|(index, button)| {
-            let order = button.order();
-            let (ground, color) = (colors.surface_container_high, colors.on_surface);
-            div()
-                .id(("notch-button", index))
-                .size(px(ROW))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded_full()
-                .bg(ground)
-                .text_color(color)
-                .instant_states(ground, color)
-                .tooltip(tooltip(button.said(language).into()))
-                .on_click(move |_, _, cx| {
-                    cx.stop_propagation();
-                    order.run(cx);
-                })
-                .child(icon(theme, button.glyph()))
-        })
-        .collect();
-    div()
-        .flex_none()
-        .h(px(ROW))
-        .flex()
-        .justify_center()
-        .gap(theme.spacing.small)
-        .children(buttons)
+    #[test]
+    fn a_button_of_ones_own_may_be_written_as_a_text() {
+        let own = Own::of("\u{e756} Terminal=open wt.exe").unwrap();
+        assert_eq!(
+            (own.icon.as_str(), own.title.as_str()),
+            ("\u{e756}", "Terminal")
+        );
+        assert_eq!(own.run.written(), "open wt.exe");
+        assert_eq!(Own::of("Terminal=quiet toggle").unwrap().icon, ICON_OWN);
+        assert_eq!(Own::of("Terminal"), None);
+    }
 }

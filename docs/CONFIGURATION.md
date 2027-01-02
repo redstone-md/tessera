@@ -1,5 +1,7 @@
 # Configuration
 
+Every option of a widget Tessera declares, the tables of this file and the tokens of a theme have a control in the settings; what it writes is this file. The search field of the settings finds one by its name.
+
 Everything a surface shows is a widget provided by a module. The compiled-in modules provide the widgets `clock`, `calendar`, `label`, `launcher`, `apps`, `power`, `notifications`, `settings`, `media`, `media-controls`, `network`, `connections`, `radio-switch`, `wifi`, `bluetooth`, `bluetooth-button`, `volume`, `volume-slider`, `microphone-slider`, `volume-mixer`, `audio-outputs`, `brightness`, `brightness-slider`, `cpu`, `memory`, `battery`, `disk`, `network-speed`, `files`, `command`, `tray`, `problems`, `problem-list`, `tiling`, `quit`, `user`, `profile`, `places`, `notification-center`, `workspaces`, `overview`, `focused`, `keyboard`, `appearance`, `desktop`, `plan`, `hdr`, `trash`, `update`, `large-clock`, `analog-clock`, `greeting`, `rings`, `marketplace` and `windows`; extensions add more.
 
 The layout is read from `%APPDATA%\tessera\config.toml`. It lists the surfaces — screen edge, thickness, all displays or only the primary one, and whether the surface slides away while the pointer is elsewhere (`hide = true`, or `hide = "overlap"` to do so only while a window lies in its place; it then reserves no screen space and comes back when the pointer reaches that edge of the display) — and the widgets in the start, center and end of each. A widget is written as its name, or as a table that adds options the widget understands (the clock takes a `format`, the calendar a `week_start`, a label an `icon` and a `text`, the tray a `limit` and whether it shows `tips`) and a `popup` to open when the widget is clicked. Popups are declared in the same file as a name, a size and a list of widgets, so any widget, including one from an extension, can open a popup or be placed in one. One popup is open at a time, and popups cannot be resized. Without that file the [built-in layout](../crates/tessera/src/default_config.toml) is used; it documents the format. A file that fails to parse is ignored as a whole, and an unknown widget name is skipped; both are reported on standard error, which only a debug build started from a terminal shows.
@@ -202,6 +204,12 @@ From a console, `tessera do <action> [arg]` does an action in the running shell,
 | `open` | a file, a program, a folder or an address | opens it through the Shell, as a double click does. Brings Win+I (`ms-settings:`), Win+U (`ms-settings:easeofaccess`), Win+K (`ms-settings-connectabledevices:devicediscovery`), Win+G (`ms-gamebar:`), Win+Shift+S (`ms-screenclip:`) and Win+Pause (`ms-settings:about`) |
 | `start`, `search`, `quick-settings`, `notification-center` | the name of a popup, or none | opens that popup, or closes it; without `arg`, for `start` (Ctrl+Esc) the popup of `windows_key`, the same one the Windows key opens, or the launcher where `windows_key` names none, `launcher` for `search` (Win+S, Win+Q), `quick-settings` (Win+A; the built-in layout has this popup with the tiles of the [quick settings](#quick-settings), and for a layout without it the module brings one with the connections, the switches of Wi-Fi and Bluetooth, the volume and the brightness) and `calendar` (Win+N) |
 | `screenshot` | none | saves a picture of all displays as `Screenshot (N).png` in the Screenshots folder of Pictures, N counted on from where Windows counts. Brings Win+PrtScn |
+| `record` | none | opens the screen recorder of Windows, as Win+Shift+R does; where Explorer does not run, by its address `ms-screenclip:`. Brings no key |
+| `open-file` | none | has you choose a file and opens it with the program Windows has for it. Brings no key |
+| `turbo` | `toggle`, `on`, `off`, or none | puts the power mode Best performance of Windows and the [performance mode](#displays-power-performance-and-meters) `extreme` in force, and gives back with `off` what was there before; without `arg` the other way than it is. Quitting Tessera gives the power mode back as well. Brings no key |
+| `pick-color` | none | a glass follows the pointer and shows the pixels under it in large dots; a click copies the color as [`[picker]`](#the-timer-the-color-picker-and-the-looks) says, `#rrggbb` without it, Esc or the right button leaves it. It reads the displays as they were when it was asked for. Brings no key |
+| `look` | `next`, `previous`, `random`, `own`, or the name of a look | shows a [look](THEMES.md#looks), a picture on the desktop with its colors on the shell; `own` gives back what was there before. Brings no key |
+| `cat` | `feed` | feeds [the cat](NOTCH-AND-CARDS.md#the-cat) |
 | `dock` | 1 to 9 | does what `dock = n` does: what a click on the button of that number in the dock does. Brings no key |
 | `quiet` | `toggle`, `on`, `off`, `morning`, a number of minutes, or none | switches [do not disturb](#notifications): without `arg` or with `toggle` the other way than it is, `on` until it is switched off, `morning` until eight in the morning, `30` for thirty minutes; `off` also lets go of what holds it by itself until that ends |
 | `notify` | the text of a notice | posts a notice of Tessera's own, listed with the notifications and shown as a banner where banners are: `tessera do notify Backup done \| 3 files copied` has the title before ` \| ` and the text after it |
@@ -323,6 +331,15 @@ content = [
 
 `view` is `"all"`, `"list"`, `"favorites"`, `"categories"` or `"home"`; `tiles = "large"` draws larger tiles; `pinned` holds the pinned applications where the popup has no widget `apps`. The files of the six are in [`layouts/start`](../crates/tessera/src/layouts/start).
 
+Every list of programs (all of them, the categories, those started often, the new ones) leaves out what serves the upkeep of Windows or of another program: what lies in the folders Accessories, Accessibility, Administrative Tools, System Tools, Windows PowerShell, Windows Tools and Startup of the Start menu, except Notepad, Paint, WordPad, Snipping Tool, Remote Desktop and Windows Media Player; the packages that are parts of Windows, except the Settings app; uninstallers, manuals and the like. The search finds all of them, and what is pinned stays. `[start]` changes that for every layout at once, as **Start and search** in the settings does, and the menu of a program has "Hide from the list" and "Show in the list":
+
+```toml
+[start]
+system = false               # true shows the service programs too
+hidden = ["Some Updater"]    # never in the lists
+shown = ["Event Viewer"]     # in the lists although it is a service program
+```
+
 ## Cards and ready desktops
 
 ```toml
@@ -376,7 +393,19 @@ The name of a runner, or one of the short names `calc`, `convert`, `run`, `windo
 
 Before anything is typed the launcher shows what `view` says: `all` (the default: the tiles of every application), `list` (all of them one under another), `favorites` (the applications pinned to Start, which an `apps` widget shows) or `categories` (a rail of the folders of the Start menu beside the list of the applications in the chosen one; the shortcuts in no folder and the packaged applications have a category each). `tabs = true` puts a row of tabs above the list to switch between them; `view = "favorites"` and `view = "categories"` bring it unless `tabs = false`. A right click on an application or a file, the Menu key or Shift+F10 opens its menu: open, run as an administrator, open the file location, pin to Start or to the dock, add to the desktop, the page of a packaged application in the Settings app, uninstall (after a second Enter or click) and properties.
 
-The search for files of the index of Windows Search takes filters, alone or with words: `kind:` (`document`, `picture`, `video`, `music`, `folder`, `program`, `email`, `link`, `contact`, `calendar`, `note`, `playlist`, `game`), `ext:pdf,docx`, `modified:>2026-01-01` (`>`, `>=`, `<`, `<=`, `=`, or `today`, `yesterday`, `week`, `month`, `year`), `size:>10MB` and `in:~/Work`; `content:` before words looks for them in what files hold, and where four letters or more name no file that is looked for by itself. With `folders`, where the index is not asked, the filters do nothing.
+Files are found by Tessera's own index, as **Start and search › Search** in the settings and `[search]` say:
+
+```toml
+[search]
+engine = "own"               # or "windows": ask Windows Search
+folders = []                 # where to look; empty: every built-in drive
+exclude = ["%ProgramFiles%", "AppData", "node_modules"]   # replaces the whole list
+hidden = false               # hidden files too
+```
+
+The index holds the names of files and nothing else, in memory. The first time the folders are walked at a low priority, which takes from seconds to minutes, and Windows Search or the folders of the user answer until that is done. Afterwards Windows tells of each file that comes, goes or is renamed; the names are kept in `%LOCALAPPDATA%\tessera\files.index` and walked again once after each start. An entry of `exclude` is a path, in which `%NAME%` at the start stands for a variable of the environment, or the name of a folder wherever it lies. Left out without being named are folders whose names begin with a dot and folders a program marks as its cache with a `CACHEDIR.TAG`. What files hold (`content:`) only Windows Search knows, and it is asked for that where its service runs.
+
+The search for files takes filters, alone or with words: `kind:` (`document`, `picture`, `video`, `music`, `folder`, `program`, `email`, `link`, `contact`, `calendar`, `note`, `playlist`, `game`), `ext:pdf,docx`, `modified:>2026-01-01` (`>`, `>=`, `<`, `<=`, `=`, or `today`, `yesterday`, `week`, `month`, `year`), `size:>10MB` and `in:~/Work`; `content:` before words looks for them in what files hold, and where four letters or more name no file that is looked for by itself, both by Windows Search. With `folders` on the widget, where no index is asked, the filters do nothing.
 
 The widget `recommended` is what the Start menu of Windows 11 recommends: the applications whose shortcuts were made in the last `days` (7) and the files opened lately, at most `shown` (6), `columns` (2) in a row; `files = false` or `apps = false` leaves either out. Remove from list in the menu of an entry deletes the shortcut of a file in the Recent folder, or remembers an application in `recommended.toml` in the configuration directory (deleting that file shows them again).
 
@@ -1031,3 +1060,21 @@ start = ["cpu", { widget = "gpu", show = "memory", interval = 5 }, "memory"]
 ```
 
 The tiles `inhibit` and `performance` are for the `tiles` of the quick settings, as `{ widget = "tiles", tiles = ["inhibit", "performance", "power-mode"] }`.
+
+## The timer, the color picker and the looks
+
+```toml
+[timer]
+lengths = [1, 5, 10, 25, 45]  # the minutes there is a button for
+ruler = 60                    # the minutes of the whole ruler, 30 to 180
+
+[picker]
+format = "hex"                # what is copied: "hex", "rgb" or "hsl"
+zoom = 12                     # how large a pixel is under the glass, 6 to 24
+
+[looks]
+colors = true                 # false: a look changes the wallpaper alone
+round = ["forest", "ocean"]   # the looks that go round; all without the key
+random = false                # the next one is drawn by lot
+every = 60                    # minutes until the next comes by itself; never without the key
+```

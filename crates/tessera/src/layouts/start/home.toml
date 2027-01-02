@@ -1,7 +1,8 @@
-# What is pinned and what is recommended, every application a tab away.
+# What is pinned and what is recommended, every application a tab away, over a
+# strip of looks.
 [[popup]]
 name = "launcher"
 width = 660
 height = 700
-content = [{ widget = "launcher", view = "home", pinned = ["Tessera Files"] }, { widget = "power", account = true }]
+content = [{ widget = "launcher", view = "home", pinned = ["Tessera Files"] }, "looks", { widget = "power", account = true }]
 

@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of the desktop: its icons, the cards and the wallpaper.
+
+[[card]]
+group = "card"
+title = "Card"
+entries = "card"
+new = { width = 320, height = 200, content = ["clock"] }
+setting = [
+    { key = "corner", kind = "choice", label = "Corner", default = "top-right", choices = [{ value = "top-left", label = "Top left" }, { value = "top-right", label = "Top right" }, { value = "bottom-left", label = "Bottom left" }, { value = "bottom-right", label = "Bottom right" }, { value = "center", label = "In the middle" }] },
+    { key = "x", kind = "number", label = "Distance from the side", default = 24, min = -4000, max = 4000, step = 4, unit = "px" },
+    { key = "y", kind = "number", label = "Distance from the top or the bottom", default = 24, min = -4000, max = 4000, step = 4, unit = "px" },
+    { key = "width", kind = "number", label = "Width", min = 40, max = 4000, step = 10, unit = "px" },
+    { key = "height", kind = "number", label = "Height", min = 40, max = 4000, step = 10, unit = "px" },
+    { key = "displays", kind = "text", label = "Displays", default = "all", description = "all, primary, others, a number from the left, or the name of a display", placeholder = "all" },
+    { key = "panel", kind = "toggle", label = "Panel behind the widgets", default = true },
+]
+
+[[card]]
+group = "desktop-icons"
+title = "Desktop icons"
+table = "desktop"
+setting = [
+    { key = "icons", kind = "choice", label = "Tessera draws the icons", choices = [{ value = "unset", label = "Only in place of Explorer" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "show", kind = "toggle", label = "Icons are shown", default = true },
+    { key = "size", kind = "choice", label = "Size", default = "medium", choices = [{ value = "small", label = "Small" }, { value = "medium", label = "Medium" }, { value = "large", label = "Large" }] },
+    { key = "arrange", kind = "choice", label = "Arrangement", default = "grid", choices = [{ value = "auto", label = "In order" }, { value = "grid", label = "On a grid" }, { value = "free", label = "Anywhere" }] },
+    { key = "sort", kind = "choice", label = "Order", default = "name", choices = [{ value = "name", label = "Name" }, { value = "size", label = "Size" }, { value = "type", label = "Type" }, { value = "date", label = "Date" }] },
+    { key = "layer", kind = "choice", label = "Place of their window", default = "child", description = "The second helps where the icons are not seen", choices = [{ value = "child", label = "In the desktop of Windows" }, { value = "window", label = "A window of its own" }] },
+]
+
+[[card]]
+group = "wallpaper"
+title = "Wallpaper"
+table = "wallpaper"
+remark = "The page Wallpaper, which the menu of the desktop opens, shows the pictures themselves."
+setting = [
+    { key = "source", kind = "choice", label = "Comes from", choices = [{ value = "unset", label = "What is given below" }, { value = "files", label = "Pictures and videos" }, { value = "windows", label = "Windows" }, { value = "daily", label = "Picture of the day" }, { value = "color", label = "A color" }] },
+    { key = "images", kind = "list", label = "Pictures and folders of pictures" },
+    { key = "images_light", kind = "list", label = "Pictures while Windows is light" },
+    { key = "images_dark", kind = "list", label = "Pictures while Windows is dark" },
+    { key = "dark_hours", kind = "list", label = "Dark from and to", description = "Two times of day; without them, it is dark while Windows is", placeholder = "21:00, 07:00" },
+    { key = "interval", kind = "number", label = "Time a picture stays", optional = true, unset_label = "It does not change", min = 5, max = 86400, step = 5, unit = "s" },
+    { key = "shuffle", kind = "toggle", label = "Random order", default = false },
+    { key = "video", kind = "path", label = "Video" },
+    { key = "videos", kind = "list", label = "More videos" },
+    { key = "collection", kind = "text", label = "Collection shown", placeholder = "The name of a collection" },
+    { key = "daily", kind = "choice", label = "Picture of the day from", choices = [{ value = "unset", label = "As it comes" }, { value = "bing", label = "Bing" }, { value = "wikimedia", label = "Wikimedia Commons" }] },
+    { key = "fit", kind = "choice", label = "Fit", default = "cover", choices = [{ value = "cover", label = "Fill the display" }, { value = "contain", label = "Show all of it" }, { value = "stretch", label = "Stretch" }, { value = "center", label = "As large as it is" }, { value = "tile", label = "Tiles" }, { value = "span", label = "Across the displays" }] },
+    { key = "color", kind = "color", label = "Color behind" },
+    { key = "gradient", kind = "list", label = "Gradient from and to", placeholder = "#1e3c72, #2a5298" },
+    { key = "position", kind = "choice", label = "Which part is seen", choices = [{ value = "unset", label = "As it comes" }, { value = "center", label = "Middle" }, { value = "top", label = "Top" }, { value = "bottom", label = "Bottom" }, { value = "left", label = "Left" }, { value = "right", label = "Right" }, { value = "top-left", label = "Top left" }, { value = "top-right", label = "Top right" }, { value = "bottom-left", label = "Bottom left" }, { value = "bottom-right", label = "Bottom right" }] },
+    { key = "mirror", kind = "toggle", label = "Make it the wallpaper of Windows too", default = false },
+]
+
+[[card]]
+group = "wallpaper"
+title = "Look of the wallpaper"
+table = "wallpaper"
+setting = [
+    { key = "blur", kind = "slider", label = "Blur", optional = true, unset_label = "None", min = 0, max = 200, unit = "px" },
+    { key = "brightness", kind = "slider", label = "Brightness", optional = true, unset_label = "As it is", min = 0, max = 4, step = 0.05 },
+    { key = "contrast", kind = "slider", label = "Contrast", optional = true, unset_label = "As it is", min = 0, max = 4, step = 0.05 },
+    { key = "saturation", kind = "slider", label = "Saturation", optional = true, unset_label = "As it is", min = 0, max = 4, step = 0.05 },
+    { key = "flip", kind = "choice", label = "Flip", choices = [{ value = "unset", label = "No" }, { value = "horizontal", label = "Left to right" }, { value = "vertical", label = "Top to bottom" }, { value = "both", label = "Both" }] },
+    { key = "speed", kind = "slider", label = "Speed of videos", optional = true, unset_label = "As it is", min = 0.25, max = 4, step = 0.25 },
+    { key = "sound", kind = "toggle", label = "Sound of videos", default = false },
+    { key = "volume", kind = "slider", label = "Volume of videos", optional = true, unset_label = "As loud as it is", min = 0, max = 1, step = 0.05 },
+    { key = "pause_on_battery", kind = "toggle", label = "Videos stand still on battery", default = false },
+    { key = "pause_coverage", kind = "slider", label = "Videos stand still once windows cover", optional = true, unset_label = "As it comes", min = 0, max = 1, step = 0.05 },
+]
+
+[[card]]
+group = "wallpaper"
+title = "Color over the wallpaper"
+table = "wallpaper.overlay"
+setting = [
+    { key = "color", kind = "color", label = "Color", description = "With two more digits for how much of it is laid on, as #00000060", optional = true, unset_label = "None" },
+    { key = "blend", kind = "choice", label = "Mixed", default = "normal", choices = [{ value = "normal", label = "Laid on" }, { value = "multiply", label = "Multiply" }, { value = "screen", label = "Screen" }, { value = "overlay", label = "Overlay" }, { value = "darken", label = "Darken" }, { value = "lighten", label = "Lighten" }, { value = "soft-light", label = "Soft light" }] },
+]
+
+[[card]]
+group = "wallpaper"
+title = "Wallpaper of one display"
+entries = "wallpaper.display"
+named_by = ["number"]
+new = { number = 1 }
+setting = [
+    { key = "number", kind = "number", label = "Display, counted from the left", min = 1, max = 16 },
+    { key = "images", kind = "list", label = "Pictures and folders of pictures" },
+    { key = "video", kind = "path", label = "Video" },
+    { key = "collection", kind = "text", label = "Collection shown", placeholder = "The name of a collection" },
+    { key = "fit", kind = "choice", label = "Fit", choices = [{ value = "unset", label = "As on the others" }, { value = "cover", label = "Fill the display" }, { value = "contain", label = "Show all of it" }, { value = "stretch", label = "Stretch" }, { value = "center", label = "As large as it is" }, { value = "tile", label = "Tiles" }, { value = "span", label = "Across the displays" }] },
+]
+
+[[card]]
+group = "wallpaper"
+title = "Wallpaper of one workspace"
+entries = "wallpaper.workspace"
+named_by = ["number"]
+new = { number = 1 }
+setting = [
+    { key = "number", kind = "number", label = "Workspace", min = 1, max = 32 },
+    { key = "images", kind = "list", label = "Pictures and folders of pictures" },
+    { key = "video", kind = "path", label = "Video" },
+    { key = "collection", kind = "text", label = "Collection shown", placeholder = "The name of a collection" },
+    { key = "fit", kind = "choice", label = "Fit", choices = [{ value = "unset", label = "As on the others" }, { value = "cover", label = "Fill the display" }, { value = "contain", label = "Show all of it" }, { value = "stretch", label = "Stretch" }, { value = "center", label = "As large as it is" }, { value = "tile", label = "Tiles" }, { value = "span", label = "Across the displays" }] },
+]
+
+[[card]]
+group = "wallpaper"
+title = "Collections"
+entries = "wallpaper.collections"
+named_by = ["name"]
+new = { name = "Mine" }
+setting = [
+    { key = "name", kind = "text", label = "Name" },
+    { key = "images", kind = "list", label = "Pictures and folders of pictures" },
+    { key = "videos", kind = "list", label = "More videos" },
+    { key = "interval", kind = "number", label = "Time a picture stays", optional = true, unset_label = "As it comes", min = 5, max = 86400, step = 5, unit = "s" },
+    { key = "shuffle", kind = "toggle", label = "Random order" },
+]

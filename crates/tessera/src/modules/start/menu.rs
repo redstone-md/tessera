@@ -23,7 +23,7 @@ use gpui::{
     Render, StatefulInteractiveElement, Styled, WeakEntity, Window, anchored, deferred, div, px,
 };
 
-use super::Pins;
+use super::{Listing, Pins};
 use crate::banners::{Banners, Notice};
 use crate::config::edit::ConfigFile;
 use crate::files::Files;
@@ -42,6 +42,8 @@ const ICON_FOLDER: &str = "\u{e838}";
 const ICON_PIN: &str = "\u{e718}";
 const ICON_UNPIN: &str = "\u{e77a}";
 const ICON_DOCK: &str = "\u{e75b}";
+const ICON_HIDE: &str = "\u{ed1a}";
+const ICON_SHOW: &str = "\u{e890}";
 const ICON_DESKTOP: &str = "\u{e7f4}";
 const ICON_SETTINGS: &str = "\u{e713}";
 const ICON_UNINSTALL: &str = "\u{e74d}";
@@ -80,6 +82,10 @@ pub enum Deed {
     UnpinFromStart,
     PinToDock,
     UnpinFromDock,
+    /// Leaves it out of the lists of applications, where only the search
+    /// finds it from then on, or brings it back.
+    HideFromList,
+    ShowInList,
     AddToDesktop,
     AppSettings,
     Uninstall,
@@ -98,6 +104,8 @@ impl Deed {
             Self::UnpinFromStart => (ICON_UNPIN, "Unpin from Start"),
             Self::PinToDock => (ICON_DOCK, "Pin to the dock"),
             Self::UnpinFromDock => (ICON_UNPIN, "Unpin from the dock"),
+            Self::HideFromList => (ICON_HIDE, "Hide from the list"),
+            Self::ShowInList => (ICON_SHOW, "Show in the list"),
             Self::AddToDesktop => (ICON_DESKTOP, "Add to desktop"),
             Self::AppSettings => (ICON_SETTINGS, "App settings"),
             Self::Uninstall => (ICON_UNINSTALL, "Uninstall"),
@@ -117,6 +125,8 @@ pub struct Standing {
     /// Whether it is pinned to the dock, once that is read and where the
     /// layout has a dock.
     pub on_dock: Option<bool>,
+    /// Whether the lists of applications show it, where it is one.
+    pub listed: Option<bool>,
     /// Whether it can be taken out of a list it stands in.
     pub removable: bool,
     /// Whether it is a program, which may run as an administrator.
@@ -150,6 +160,11 @@ pub fn deeds(kind: ItemKind, standing: Standing) -> Vec<Deed> {
             None => {}
         }
         if !standing.own {
+            match standing.listed {
+                Some(true) => deeds.push(Deed::HideFromList),
+                Some(false) => deeds.push(Deed::ShowInList),
+                None => {}
+            }
             deeds.push(Deed::AddToDesktop);
             if standing.packaged {
                 deeds.push(Deed::AppSettings);
@@ -289,6 +304,7 @@ impl AppMenu {
             on_start: (read.is_shown() && kind == ItemKind::App)
                 .then(|| read.holds(&shortcut.name)),
             on_dock: None,
+            listed: (kind == ItemKind::App).then(|| Listing::of(cx).lists(&shortcut)),
             removable: remove.is_some(),
             own: shortcut.is_files(),
             program: !packaged && (kind == ItemKind::App || runs),
@@ -380,6 +396,10 @@ impl AppMenu {
             Deed::PinToDock | Deed::UnpinFromDock => {
                 let target = self.target.clone();
                 set_on_dock(shortcut, target, deed == Deed::PinToDock, cx);
+                false
+            }
+            Deed::HideFromList | Deed::ShowInList => {
+                Listing::show(&shortcut, deed == Deed::ShowInList, cx);
                 false
             }
             Deed::AddToDesktop => {
@@ -516,7 +536,7 @@ impl Render for AppMenu {
             .rounded(theme.shape.medium)
             .border_1()
             .border_color(theme.colors.outline)
-            .bg(theme.colors.surface_container)
+            .bg(theme.over_all())
             .font_family(theme.typography.family)
             .text_size(theme.typography.label_size)
             .on_key_down(cx.listener(|this, event, window, cx| this.key_down(event, window, cx)))
@@ -637,6 +657,7 @@ mod tests {
         let program = Standing {
             on_start: Some(false),
             on_dock: Some(true),
+            listed: Some(true),
             program: true,
             ..Standing::default()
         };
@@ -648,6 +669,7 @@ mod tests {
                 Deed::OpenFileLocation,
                 Deed::PinToStart,
                 Deed::UnpinFromDock,
+                Deed::HideFromList,
                 Deed::AddToDesktop,
                 Deed::Uninstall,
                 Deed::Properties,

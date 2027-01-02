@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of notifications, flyouts, the night light, startup and power.
+
+[[card]]
+group = "notifications"
+title = "Banners"
+table = "notifications"
+setting = [
+    { key = "corner", kind = "choice", label = "Corner", default = "top-right", choices = [{ value = "top-left", label = "Top left" }, { value = "top-right", label = "Top right" }, { value = "bottom-left", label = "Bottom left" }, { value = "bottom-right", label = "Bottom right" }] },
+    { key = "stack", kind = "slider", label = "Banners at once", default = 4, min = 1, max = 8 },
+    { key = "history", kind = "number", label = "Notifications kept", default = 200, min = 0, max = 1000, step = 10 },
+    { key = "quiet_when", kind = "list", label = "Do not disturb by itself", choices = [{ value = "fullscreen", label = "Something fills the display" }, { value = "game", label = "In a game" }, { value = "presenting", label = "While presenting" }, { value = "duplicating", label = "While the display is duplicated" }] },
+]
+
+[[card]]
+group = "notifications"
+title = "Hours without banners"
+table = "notifications.schedule"
+setting = [
+    { key = "from", kind = "text", label = "From", placeholder = "22:00" },
+    { key = "to", kind = "text", label = "Until", placeholder = "07:00" },
+    { key = "days", kind = "list", label = "Days it begins on", description = "Every day while the list is empty", choices = [{ value = "mon", label = "Monday" }, { value = "tue", label = "Tuesday" }, { value = "wed", label = "Wednesday" }, { value = "thu", label = "Thursday" }, { value = "fri", label = "Friday" }, { value = "sat", label = "Saturday" }, { value = "sun", label = "Sunday" }] },
+]
+
+[[card]]
+group = "flyouts"
+title = "What a flyout shows"
+table = "flyout"
+setting = [
+    { key = "brightness", kind = "toggle", label = "Brightness", default = false },
+    { key = "microphone", kind = "toggle", label = "Microphone muted", default = false },
+    { key = "locks", kind = "toggle", label = "Caps Lock and Num Lock", default = false },
+    { key = "layout", kind = "toggle", label = "Keyboard layout", default = false },
+    { key = "media", kind = "toggle", label = "Another track", default = false },
+    { key = "workspace", kind = "toggle", label = "Another workspace", default = false },
+    { key = "seconds", kind = "number", label = "Time it stays", optional = true, unset_label = "As it comes", min = 1, max = 10, unit = "s" },
+    { key = "margin", kind = "number", label = "Distance from the edge", default = 24, min = 0, max = 400, step = 4, unit = "px" },
+]
+
+[[card]]
+group = "notices"
+title = "Notices"
+table = "notices"
+setting = [
+    { key = "drives", kind = "choice", label = "A drive was plugged in", choices = [{ value = "unset", label = "Only in place of Explorer" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "battery", kind = "choice", label = "The battery runs low", choices = [{ value = "unset", label = "Only in place of Explorer" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+]
+
+[[card]]
+group = "night"
+title = "Night light"
+table = "night_light"
+setting = [
+    { key = "source", kind = "choice", label = "Done by", default = "auto", choices = [{ value = "auto", label = "Whoever can" }, { value = "windows", label = "Windows" }, { value = "tessera", label = "Tessera" }] },
+    { key = "kelvins", kind = "slider", label = "Warmth", default = 3400, description = "The lower, the warmer", min = 1200, max = 6500, step = 100, unit = "K" },
+    { key = "schedule", kind = "choice", label = "By itself", default = "off", choices = [{ value = "off", label = "No" }, { value = "sun", label = "From sunset to sunrise" }, { value = "hours", label = "At set hours" }] },
+    { key = "from", kind = "text", label = "From", default = "21:00", placeholder = "21:00", visible_if = { key = "schedule", equals = "hours" } },
+    { key = "to", kind = "text", label = "Until", default = "07:00", placeholder = "07:00", visible_if = { key = "schedule", equals = "hours" } },
+    { key = "latitude", kind = "number", label = "Latitude", optional = true, unset_label = "Not given", min = -90, max = 90, step = 0.1, visible_if = { key = "schedule", equals = "sun" } },
+    { key = "longitude", kind = "number", label = "Longitude", optional = true, unset_label = "Not given", min = -180, max = 180, step = 0.1, visible_if = { key = "schedule", equals = "sun" } },
+]
+
+[[card]]
+group = "performance"
+title = "Motion and power"
+table = "performance"
+setting = [
+    { key = "default", kind = "choice", label = "On mains power", default = "off", choices = [{ value = "off", label = "Everything moves" }, { value = "minimal", label = "Little moves" }, { value = "extreme", label = "Nothing moves" }] },
+    { key = "on_battery", kind = "choice", label = "On battery", choices = [{ value = "unset", label = "The same" }, { value = "off", label = "Everything moves" }, { value = "minimal", label = "Little moves" }, { value = "extreme", label = "Nothing moves" }] },
+    { key = "on_energy_saver", kind = "choice", label = "While energy saver is on", choices = [{ value = "unset", label = "The same" }, { value = "off", label = "Everything moves" }, { value = "minimal", label = "Little moves" }, { value = "extreme", label = "Nothing moves" }] },
+]
+
+[[card]]
+group = "performance"
+title = "Meters"
+table = "system"
+setting = [
+    { key = "interval", kind = "slider", label = "Time between readings", default = 2, min = 1, max = 60, unit = "s" },
+]
+
+[[card]]
+group = "startup"
+title = "Startup in place of Explorer"
+table = "startup"
+setting = [
+    { key = "run", kind = "toggle", label = "Start the programs of the session", default = true },
+    { key = "delay", kind = "slider", label = "Wait before them", default = 2, min = 0, max = 60, unit = "s" },
+    { key = "packaged", kind = "toggle", label = "Programs of the Store too", default = true },
+    { key = "active_setup", kind = "toggle", label = "Components of Active Setup first", default = true },
+]
+
+[[card]]
+group = "startup"
+title = "In place of Explorer"
+table = "shell"
+setting = [
+    { key = "emergency_keys", kind = "toggle", label = "Keys for when something hangs", default = true, description = "Ctrl+Win+Alt+E opens Task Manager and Explorer, Ctrl+Win+Alt+R starts Tessera again" },
+    { key = "quit_to_explorer", kind = "toggle", label = "Explorer starts as Tessera quits", default = true },
+    { key = "media_keys", kind = "toggle", label = "Keys of the volume and of media", default = true },
+]
+
+[[card]]
+group = "updates"
+title = "Where updates come from"
+table = "update"
+setting = [
+    { key = "hours", kind = "number", label = "Hours between two looks", default = 24, min = 1, max = 720, unit = "h" },
+    { key = "repository", kind = "text", label = "Repository", placeholder = "https://github.com/redstone-md/tessera" },
+]

@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# The options of the widgets that measure the machine.
+
+[[widget]]
+names = ["cpu"]
+setting = [
+    { key = "style", kind = "choice", label = "Style", choices = [{ value = "unset", label = "Meter" }, { value = "wave", label = "Wave" }, { value = "text", label = "Text" }] },
+    { key = "interval", kind = "number", label = "Time between readings", optional = true, unset_label = "As for all meters", min = 1, max = 60, unit = "s" },
+]
+
+[[widget]]
+names = ["memory"]
+setting = [
+    { key = "style", kind = "choice", label = "Style", choices = [{ value = "unset", label = "Meter" }, { value = "wave", label = "Wave" }, { value = "text", label = "Text" }] },
+    { key = "show", kind = "choice", label = "Shows", default = "percent", choices = [{ value = "percent", label = "Share" }, { value = "used", label = "Gigabytes" }] },
+    { key = "interval", kind = "number", label = "Time between readings", optional = true, unset_label = "As for all meters", min = 1, max = 60, unit = "s" },
+]
+
+[[widget]]
+names = ["battery"]
+setting = [
+    { key = "style", kind = "choice", label = "Style", choices = [{ value = "unset", label = "Meter" }, { value = "wave", label = "Wave" }, { value = "text", label = "Text" }] },
+    { key = "interval", kind = "number", label = "Time between readings", optional = true, unset_label = "As for all meters", min = 1, max = 60, unit = "s" },
+]
+
+[[widget]]
+names = ["disk"]
+setting = [
+    { key = "style", kind = "choice", label = "Style", choices = [{ value = "unset", label = "Meter" }, { value = "wave", label = "Wave" }, { value = "text", label = "Text" }] },
+    { key = "show", kind = "choice", label = "Shows", default = "percent", choices = [{ value = "percent", label = "Share" }, { value = "free", label = "What is free" }] },
+    { key = "drive", kind = "text", label = "Drive", default = "C:\\", placeholder = "D:\\" },
+    { key = "interval", kind = "number", label = "Time between readings", optional = true, unset_label = "As for all meters", min = 1, max = 60, unit = "s" },
+]
+
+[[widget]]
+names = ["gpu"]
+setting = [
+    { key = "style", kind = "choice", label = "Style", choices = [{ value = "unset", label = "Meter" }, { value = "wave", label = "Wave" }, { value = "text", label = "Text" }] },
+    { key = "show", kind = "choice", label = "Shows", default = "percent", choices = [{ value = "percent", label = "Load" }, { value = "memory", label = "Its memory" }] },
+    { key = "interval", kind = "number", label = "Time between readings", optional = true, unset_label = "As for all meters", min = 1, max = 60, unit = "s" },
+]
+
+[[widget]]
+names = ["network-speed"]
+setting = [
+    { key = "style", kind = "choice", label = "Style", choices = [{ value = "unset", label = "Meter" }, { value = "wave", label = "Wave" }, { value = "text", label = "Text" }] },
+    { key = "megabits", kind = "number", label = "Full at", default = 100, min = 1, max = 10000, step = 10, unit = "Mbit/s" },
+    { key = "interval", kind = "number", label = "Time between readings", optional = true, unset_label = "As for all meters", min = 1, max = 60, unit = "s" },
+]
+
+[[widget]]
+names = ["rings"]
+setting = [
+    { key = "show", kind = "list", label = "Rings, from the outside", default = ["cpu", "memory", "disk"], choices = [{ value = "cpu", label = "Processor" }, { value = "memory", label = "Memory" }, { value = "disk", label = "Disk" }, { value = "gpu", label = "Graphics" }] },
+    { key = "drive", kind = "text", label = "Drive", default = "C:\\", placeholder = "D:\\" },
+]
+
+[[widget]]
+names = ["top-programs"]
+setting = [
+    { key = "by", kind = "choice", label = "Counts", default = "cpu", choices = [{ value = "cpu", label = "Processor" }, { value = "memory", label = "Memory" }] },
+    { key = "count", kind = "slider", label = "Programs", default = 6, min = 1, max = 20 },
+    { key = "interval", kind = "number", label = "Time between readings", optional = true, unset_label = "As for all meters", min = 1, max = 60, unit = "s" },
+]

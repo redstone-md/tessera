@@ -10,16 +10,22 @@
 mod bars;
 mod choose;
 mod controls;
+mod declared_list;
 mod desk_picture;
 mod desk_widgets;
+mod entries;
 mod extras;
 mod file_manager;
 mod gallery;
 mod handlers;
 mod island;
 mod key_list;
+mod labels;
 mod lines;
+mod look_tiles;
 mod map;
+mod own;
+mod owners;
 mod page;
 mod pages;
 mod parts;
@@ -29,12 +35,17 @@ mod search;
 mod start_picture;
 mod summary;
 mod theme_files;
+mod touches;
+mod tuning;
 mod updates;
+
+use labels::widget_label;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use chrono::{NaiveDate, NaiveDateTime};
+use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, AnyView, AppContext, AsyncApp, Context, CursorStyle, Div, Entity, FocusHandle,
     InteractiveElement, IntoElement, KeyDownEvent, MouseButton, NavigationDirection, ParentElement,
@@ -44,7 +55,7 @@ use gpui::{
 
 use crate::bar_options::{BarChange, BarSetting};
 use crate::config::arrangements::{DESKS, LAYOUTS, STARTS};
-use crate::config::edit::{CardLength, ConfigFile, DEEDS, Place, Slot};
+use crate::config::edit::{Base, CardLength, ConfigFile, DEEDS, Place, Shelf, Slot, Stand};
 use crate::config::{Config, Displays, SurfaceConfig, WidgetSpec};
 use crate::corners::{Spot, deed_at};
 use crate::desk::{CardConfig, Corner};
@@ -58,7 +69,6 @@ use crate::keys::Shortcuts;
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::marketplace::{Changed, Marketplace};
 use crate::motion::{Interaction, Spring, mix};
-use crate::notch::{Button, NotchConfig, NotchTab, Preset};
 use crate::options::{Label, OptionDecl};
 use crate::panel::Arranging;
 use crate::platform::{AppWindow, FILES_NAME, ScreenEdge, Shortcut, program_name};
@@ -69,12 +79,13 @@ use crate::theme::Theme;
 use crate::ui::focus::{self, KeyboardStop, Stops};
 use crate::ui::{Pick, choice_row, icon, segment, state_layer, switch, text_width};
 use choose::Offer;
-use controls::{DeclaredState, Deed, Owner, RowKey};
+use controls::{DeclaredState, Deed, RowKey};
 use extras::setting_at;
 use gallery::Offered;
 use handlers::{Handled, Handlers};
 use key_list::{Keys, Recording, deed_of};
 use map::{Route, SCENES_PAGE, Section};
+use owners::Owner;
 use page::{card, ground, heading, line, line_of, note, ruled, title, wrap};
 use pages::Entrance;
 use theme_files::ThemeFiles;
@@ -143,10 +154,6 @@ enum Target {
     Table(&'static str, &'static str),
     /// What a corner of every display does.
     Corner(Spot),
-    /// Whether the panel of the notch has a tab.
-    Tab(NotchTab),
-    /// Whether the card of the notch has a button.
-    Button(Preset),
 }
 
 /// What a setting can be set to.
@@ -706,16 +713,6 @@ const SETTINGS: &[Setting] = &[
         },
     },
     Setting {
-        card: "Tiling",
-        title: "Border of the window in front",
-        target: Target::Table("tiling", "border"),
-        shown: TILING,
-        kind: Kind::Switch {
-            on: Answer::Flag(true),
-            off: Answer::Unset,
-        },
-    },
-    Setting {
         card: "Window switcher",
         title: "Window previews",
         target: Target::Table("switcher", "previews"),
@@ -823,6 +820,8 @@ enum Control {
     DeskWidget(usize),
     /// Counts the whole desktops it comes with.
     Scene(usize),
+    /// Counts the looks, or is that of the user.
+    Look(Option<usize>),
     /// Starts arranging the widgets on the bars themselves.
     Arrange,
     Language(Language),
@@ -861,10 +860,21 @@ enum Control {
     CardPanel(usize),
     /// Takes a length of a card a step up, or down.
     CardStep(usize, CardLength, bool),
-    /// Moves the widget at this place of a card down, or up.
-    CardShift(usize, usize, bool),
-    /// Takes the widget at this place out of a card.
-    CardTake(usize, usize),
+    /// Opens the options of the widget that stands there, or closes them.
+    Tune(Stand),
+    /// Moves the widget that stands there past the next, or the one before.
+    ShelfShift(Stand, bool),
+    /// Takes away the widget that stands there.
+    ShelfTake(Stand),
+    /// Shows the options of every widget of this name, or none.
+    Widget(&'static str),
+    /// Opens the entry at this place of a list of tables, or closes it.
+    OpenEntry(&'static str, usize),
+    /// Adds one.
+    AddEntry(&'static str),
+    DropEntry(&'static str, usize),
+    /// Puts the popup at this place of those there are into the layout.
+    OwnPopup(usize),
     /// Counts the pinned applications.
     Unpin(usize),
     /// Counts the running applications that are offered for pinning.
@@ -882,9 +892,8 @@ enum Control {
     KeyValue(usize, usize),
     /// Does this to a setting an extension or a theme declares.
     Declared(RowKey, Deed),
-    /// Takes every declared setting of an extension or a theme out of the
-    /// file.
-    ResetAll(Owner),
+    /// Takes these of the declared settings out of the file.
+    ResetAll(Owner, Vec<String>),
     /// Puts what is at this place of what can be stacked at the end of
     /// the stack: a theme over the others, or an icon pack after those in
     /// use.
@@ -921,6 +930,7 @@ impl Control {
                 | Self::Start(_)
                 | Self::Desk(_)
                 | Self::Scene(_)
+                | Self::Look(_)
                 | Self::Language(_)
                 | Self::Set(..)
                 | Self::Menu(Menu::Setting(_) | Menu::Layers)
@@ -928,7 +938,11 @@ impl Control {
                 | Self::Toggle(_)
                 | Self::Theme(_)
                 | Self::Declared(..)
-                | Self::ResetAll(_)
+                | Self::ResetAll(..)
+                | Self::Tune(_)
+                | Self::Widget(_)
+                | Self::OpenEntry(..)
+                | Self::AddEntry(_)
                 | Self::Market(_)
                 | Self::Handle(_)
                 | Self::OpenFiles
@@ -1002,8 +1016,9 @@ impl Stack {
 enum Holder {
     /// A slot of the surface at this place.
     Slot(usize, Slot),
-    /// The card at this place.
-    Card(usize),
+    /// A list of widgets besides those: of a popup, a card of the desktop
+    /// or another widget.
+    Shelf(Shelf),
 }
 
 /// What a menu of answers is of.
@@ -1055,69 +1070,6 @@ enum Face {
     Keys(Keys),
 }
 
-/// What the widgets of Tessera are called, by the names a layout has for
-/// them.
-const WIDGET_LABELS: &[(&str, &str)] = &[
-    ("analog-clock", "Clock with hands"),
-    ("appearance", "Appearance"),
-    ("battery", "Battery"),
-    ("bluetooth-button", "Bluetooth"),
-    ("book", "Book"),
-    ("brightness", "Brightness"),
-    ("calendar", "Calendar"),
-    ("clock", "Clock"),
-    ("command", "Command"),
-    ("control-center", "Control Center"),
-    ("countdown", "Countdown"),
-    ("cpu", "Processor"),
-    ("desktop", "Show desktop"),
-    ("devices", "Devices"),
-    ("dot-clock", "Clock of dots"),
-    ("files", "File manager"),
-    ("focused", "Window title"),
-    ("gpu", "Graphics"),
-    ("greeting", "Greeting"),
-    ("habits", "Habits"),
-    ("hdr", "HDR"),
-    ("keyboard", "Keyboard layout"),
-    ("label", "Label"),
-    ("large-clock", "Large clock"),
-    ("line-of-the-day", "Line of the day"),
-    ("media", "Now playing"),
-    ("memory", "Memory"),
-    ("menu-bar", "Menu bar"),
-    ("mood-board", "Mood board"),
-    ("moon", "Moon"),
-    ("network", "Network"),
-    ("network-speed", "Network speed"),
-    ("notes", "Notes"),
-    ("notifications", "Notifications"),
-    ("now-playing", "Now playing"),
-    ("photos", "Photos"),
-    ("plan", "Power plan"),
-    ("planner", "Planner"),
-    ("privacy", "Privacy"),
-    ("problems", "Problems"),
-    ("quit", "Quit"),
-    ("rings", "Meters as rings"),
-    ("settings", "Settings"),
-    ("startup", "Startup apps"),
-    ("status", "Network, sound and battery"),
-    ("tasks", "Tasks"),
-    ("tiling", "Tiling"),
-    ("timer", "Timer"),
-    ("trash", "Recycle Bin"),
-    ("tray", "Tray"),
-    ("update", "Updates"),
-    ("user", "Account"),
-    ("volume", "Volume"),
-    ("wallpaper", "Wallpaper"),
-    ("water", "Water"),
-    ("windows", "Windows"),
-    ("winx", "Win+X menu"),
-    ("workspaces", "Workspaces"),
-];
-
 /// What the widget a layout names `name` is called: one of Tessera by
 /// what it shows, one of an extension by the label it has in `labels`,
 /// else by the extension and its own name, any other by `name` itself.
@@ -1128,11 +1080,7 @@ fn widget_name(name: &str, labels: &HashMap<String, Label>, language: Language) 
     if let Some((owner, title)) = name.split_once('.') {
         return format!("{owner} \u{b7} {title}");
     }
-    let label = WIDGET_LABELS.iter().find(|(widget, _)| *widget == name);
-    label.map_or_else(
-        || name.to_owned(),
-        |(_, label)| language.say(label).to_owned(),
-    )
+    widget_label(name).map_or_else(|| name.to_owned(), |label| language.say(label).to_owned())
 }
 
 /// What a widget of the layout is called: its name, and its text where it
@@ -1296,6 +1244,12 @@ pub struct Settings {
     lifted: Option<Place>,
     /// What has its list of widgets to add open, kept while it closes.
     adding: Option<Holder>,
+    /// The widget whose options are open.
+    tuned: Option<Stand>,
+    /// The widget whose options are open for all of its name.
+    every: Option<&'static str>,
+    /// The entry of a list of tables that is open.
+    opened_entry: Option<(&'static str, usize)>,
     /// The bar whose removal is being asked about.
     removing_bar: Option<usize>,
     /// What the answers of each option of each bar, as last shown, write.
@@ -1362,6 +1316,9 @@ impl Settings {
             languages: Vec::new(),
             lifted: None,
             adding: None,
+            tuned: None,
+            every: None,
+            opened_entry: None,
             removing_bar: None,
             bar_answers: HashMap::new(),
             add_list: Spring::new(motion.spatial_fast, 0.),
@@ -1515,64 +1472,19 @@ impl Settings {
                 let corners = &self.config.as_ref()?.corners;
                 return deed_at(corners, at).map(toml::Value::from);
             }
-            Target::Tab(tab) => {
-                let tabs = &self.config.as_ref()?.notch.tabs;
-                return Some(tabs.contains(&tab).into());
-            }
-            Target::Button(preset) => {
-                let buttons = &self.config.as_ref()?.notch.buttons;
-                return Some(buttons.contains(&Button::Preset(preset)).into());
-            }
         };
         held.cloned()
     }
 
-    /// The tabs of the notch with `tab` among them or not, as the file
-    /// writes them; `None` for all of them, which need no key.
-    fn tabs_with(&self, tab: NotchTab, kept: bool) -> Option<toml_edit::Value> {
-        let held = self.config.as_ref().map(|config| &config.notch.tabs);
-        let mut tabs = held.cloned().unwrap_or_default();
-        match kept {
-            true if !tabs.contains(&tab) => {
-                tabs.push(tab);
-                // In the order they come in, where the user chose no other.
-                tabs.sort_by_key(|tab| NotchTab::ALL.iter().position(|other| other == tab));
-            }
-            true => {}
-            false => tabs.retain(|other| *other != tab),
-        }
-        (tabs != NotchTab::ALL).then(|| tabs.into_iter().map(NotchTab::name).collect())
-    }
-
-    /// The buttons of the notch with `preset` among them or not, as the
-    /// file writes them, those of the user's own included.
-    fn buttons_with(&self, preset: Preset, kept: bool) -> Option<toml_edit::Value> {
-        let held = self.config.as_ref().map(|config| &config.notch.buttons);
-        let button = Button::Preset(preset);
-        let mut buttons = held.cloned().unwrap_or_default();
-        buttons.retain(|other| *other != button);
-        if kept {
-            buttons.push(button);
-        }
-        let unset = buttons == NotchConfig::default().buttons;
-        (!unset).then(|| buttons.iter().map(Button::value).collect())
-    }
-
     /// Writes `answer` at `target`.
     fn put(&mut self, target: Target, answer: Answer, cx: &mut Context<Self>) {
-        let value = match target {
-            Target::Tab(tab) => self.tabs_with(tab, answer == Answer::Flag(true)),
-            Target::Button(preset) => self.buttons_with(preset, answer == Answer::Flag(true)),
-            _ => answer.value(),
-        };
+        let value = answer.value();
         self.change(cx, |file| match target {
             Target::Widget(widget, key) => file.set_option(widget, key, value),
             Target::Table(table, key) => file.set_in(table, key, value),
             Target::Corner(at) => {
                 file.set_corner(at, value.as_ref().and_then(toml_edit::Value::as_str))
             }
-            Target::Tab(_) => file.set_in("notch", "tabs", value),
-            Target::Button(_) => file.set_in("notch", "buttons", value),
             Target::Key(key) => {
                 file.set_key(key, value);
                 true
@@ -1659,7 +1571,10 @@ impl Settings {
         if !matches!(control, Control::Record(_)) {
             self.stop_recording();
         }
-        if self.act_declared(control, cx) {
+        if self.act_declared(control, cx)
+            || self.act_tuning(control, cx)
+            || self.act_entries(control, cx)
+        {
             return;
         }
         match *control {
@@ -1694,6 +1609,7 @@ impl Settings {
                 }
             }
             Control::Scene(index) => self.show_scene(index, cx),
+            Control::Look(look) => self.show_look(look, cx),
             Control::DeskWidget(index) => self.lay_or_lift(index, cx),
             Control::Arrange => {
                 Arranging::set(true, cx);
@@ -1739,7 +1655,10 @@ impl Settings {
                 }
             }
             Control::Grab(_) => {}
-            Control::Remove(place) => self.change(cx, |file| file.remove(place)),
+            Control::Remove(place) => {
+                self.tuned = None;
+                self.change(cx, |file| file.remove(place));
+            }
             Control::Adding(holder) => {
                 let open = self.add_list.target() > 0.;
                 if open && self.adding == Some(holder) {
@@ -1761,13 +1680,13 @@ impl Settings {
                 };
                 self.change(cx, |file| match holder {
                     Holder::Slot(surface, slot) => file.add(surface, slot, &widget),
-                    Holder::Card(card) => file.add_to_card(card, &widget),
+                    Holder::Shelf(shelf) => file.add_standing(shelf, &widget),
                 });
             }
             Control::NewCard => self.change(cx, ConfigFile::add_card),
             Control::DropCard(card) => {
                 // The cards after it are counted anew.
-                if matches!(self.adding, Some(Holder::Card(_))) {
+                if matches!(self.adding, Some(Holder::Shelf(_))) {
                     self.adding = None;
                 }
                 self.change(cx, |file| file.remove_card(card));
@@ -1798,12 +1717,6 @@ impl Settings {
             }
             Control::CardStep(card, length, up) => {
                 self.change(cx, |file| file.step_card(card, length, up));
-            }
-            Control::CardShift(card, index, forward) => {
-                self.change(cx, |file| file.shift_in_card(card, index, forward));
-            }
-            Control::CardTake(card, index) => {
-                self.change(cx, |file| file.remove_from_card(card, index));
             }
             Control::Unpin(index) => {
                 let Some(mut pins) = self.config.as_ref().and_then(Config::pinned) else {
@@ -1854,7 +1767,15 @@ impl Settings {
             }
             // Done above.
             Control::Declared(..)
-            | Control::ResetAll(_)
+            | Control::ResetAll(..)
+            | Control::Tune(_)
+            | Control::ShelfShift(..)
+            | Control::ShelfTake(_)
+            | Control::Widget(_)
+            | Control::OpenEntry(..)
+            | Control::AddEntry(_)
+            | Control::DropEntry(..)
+            | Control::OwnPopup(_)
             | Control::AddLayer(..)
             | Control::DropLayer(..)
             | Control::ShiftLayer(..) => {}
@@ -1963,7 +1884,7 @@ impl Settings {
     /// move it forward and remove it, which is what `controls` do.
     fn widget_chip(
         &mut self,
-        controls: [Control; 3],
+        stand: Stand,
         spec: &WidgetSpec,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -1971,11 +1892,11 @@ impl Settings {
         let theme = *cx.global::<Theme>();
         let language = Language::of(cx);
         let known = self.available.contains(&spec.widget);
-        let [back, forward, remove] = controls;
+        let title = widget_title(spec, &self.widget_labels, language).into();
         let buttons = [
-            (back, ICON_BACK),
-            (forward, ICON_FORWARD),
-            (remove, ICON_REMOVE),
+            (Control::ShelfShift(stand, false), ICON_BACK),
+            (Control::ShelfShift(stand, true), ICON_FORWARD),
+            (Control::ShelfTake(stand), ICON_REMOVE),
         ]
         .map(|(control, glyph)| self.control(control, Face::Glyph(glyph), window, cx));
         div()
@@ -1998,12 +1919,30 @@ impl Settings {
             } else {
                 theme.colors.outline
             })
-            .child(div().pr(theme.spacing.tiny).child(widget_title(
-                spec,
-                &self.widget_labels,
-                language,
-            )))
+            .child(self.widget_tuner(stand, title, window, cx))
             .children(buttons)
+            .into_any_element()
+    }
+
+    /// The name of the widget at `stand`, which a click opens the options
+    /// of.
+    fn widget_tuner(
+        &mut self,
+        stand: Stand,
+        title: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = *cx.global::<Theme>();
+        let control = Control::Tune(stand);
+        let lit = self.is_tuned(stand).then_some(theme.colors.primary);
+        div()
+            .id(SharedString::from(format!("{control:?}")))
+            .pr(theme.spacing.tiny)
+            .when_some(lit, |name, color| name.text_color(color))
+            .child(title)
+            .keyboard_stop(&self.stops.of(control.clone(), cx), window, cx)
+            .on_click(cx.listener(move |this, _, _, cx| this.act(&control, cx)))
             .into_any_element()
     }
 
@@ -2028,6 +1967,12 @@ impl Settings {
             .or_insert_with(|| Interaction::new(&theme.motion))
             .state(window);
         let remove = self.control(Control::Remove(place), Face::Glyph(ICON_REMOVE), window, cx);
+        let shelf = Shelf::from(Base::Slot(place.surface, place.slot));
+        let stand = Stand {
+            shelf,
+            index: place.index,
+        };
+        let tuner = self.widget_tuner(stand, title.clone(), window, cx);
         let carried = Carried {
             from: place,
             title: title.clone(),
@@ -2056,7 +2001,7 @@ impl Settings {
                 theme.colors.outline
             })
             .cursor(CursorStyle::OpenHand)
-            .child(div().pr(theme.spacing.tiny).child(title))
+            .child(tuner)
             .child(remove)
             .on_drag(carried, move |carried: &Carried, _, _, cx| {
                 let from = carried.from;
@@ -2166,6 +2111,7 @@ impl Settings {
     /// in that slot.
     fn land(&mut self, carried: &Carried, to: Place, cx: &mut Context<Self>) {
         let from = carried.from;
+        self.tuned = None;
         self.change(cx, |file| file.transfer(from, to));
     }
 
@@ -2273,7 +2219,7 @@ impl Settings {
     fn desk_card(
         &mut self,
         index: usize,
-        config: &CardConfig,
+        config: &Config,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -2281,6 +2227,7 @@ impl Settings {
         let language = Language::of(cx);
         let line =
             |title: &'static str, chooser: AnyElement| line(&theme, language.say(title), chooser);
+        let held: &CardConfig = &config.cards[index];
         let title = format!("{} {}", language.say("Card"), index + 1);
         let mut section = card(&theme, title);
 
@@ -2288,7 +2235,7 @@ impl Settings {
             .map(|(at, corner)| Offer {
                 text: language.say(corner.label()).into(),
                 control: Control::CardCorner(index, at),
-                chosen: config.corner == corner,
+                chosen: held.corner == corner,
             })
             .collect();
         let room = self.room_beside(language.say("Place"), &theme, window);
@@ -2300,7 +2247,7 @@ impl Settings {
                 text: language.say(label).into(),
                 control: Control::CardDisplays(index, primary),
                 // Others and chosen displays are neither of these.
-                chosen: config.displays
+                chosen: held.displays
                     == if primary {
                         Displays::Primary
                     } else {
@@ -2312,15 +2259,15 @@ impl Settings {
         let displays = self.one_of(menu, offers.into(), room, window, cx);
         section = section.child(line("Displays", displays));
 
-        let panel = self.switch_of(Control::CardPanel(index), config.panel, window, cx);
+        let panel = self.switch_of(Control::CardPanel(index), held.panel, window, cx);
         section = section.child(line("On a panel", panel));
 
         for length in CardLength::ALL {
             let now = match length {
-                CardLength::Width => config.width,
-                CardLength::Height => config.height,
-                CardLength::X => config.x,
-                CardLength::Y => config.y,
+                CardLength::Width => held.width,
+                CardLength::Height => held.height,
+                CardLength::X => held.x,
+                CardLength::Y => held.y,
             };
             let [less, more] = [(false, ICON_LESS), (true, ICON_MORE)].map(|(up, glyph)| {
                 let control = Control::CardStep(index, length, up);
@@ -2343,25 +2290,16 @@ impl Settings {
             section = section.child(line(length.label(), stepper.into_any_element()));
         }
 
-        let holder = Holder::Card(index);
-        let mut chips = Vec::new();
-        for (at, spec) in config.content.iter().enumerate() {
-            let controls = [
-                Control::CardShift(index, at, false),
-                Control::CardShift(index, at, true),
-                Control::CardTake(index, at),
-            ];
-            chips.push(self.widget_chip(controls, spec, window, cx));
-        }
-        chips.push(self.add_chip(holder, window, cx));
+        let base = Base::Card(index);
         section = section
             .child(
                 div()
                     .text_color(theme.colors.on_surface_variant)
                     .child(language.say("Widgets of the card")),
             )
-            .child(wrap(&theme).children(chips))
-            .children(self.offers(holder, window, cx));
+            .children(self.shelf(Shelf::from(base), config, window, cx))
+            .children(self.tuning(base, config, window, cx))
+            .children(self.more_of("card", index, window, cx));
 
         let face = Face::Chip {
             text: language.say("Remove the card").into(),
@@ -2759,7 +2697,7 @@ mod tests {
             widget_name("unheard-of", &labels, Language::English),
             "unheard-of"
         );
-        for (_, label) in WIDGET_LABELS {
+        for (_, label) in super::labels::WIDGET_LABELS {
             let russian = Language::Russian.say(label);
             assert!(russian != *label || label.is_ascii() && label.len() <= 9);
         }

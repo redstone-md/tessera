@@ -132,8 +132,13 @@ impl Settings {
         for piece in pieces {
             match *piece {
                 Piece::Card(name) => cards.extend(self.setting_card(name, config, window, cx)),
+                Piece::Own(group) => cards.extend(self.own_cards(group, window, cx)),
+                Piece::Touches => cards.extend(self.touch_cards(window, cx)),
+                Piece::EveryWidget => cards.push(self.every_widget(config, window, cx)),
+                Piece::Popups => cards.extend(self.popup_cards(config, window, cx)),
                 Piece::Now => cards.push(self.desktop_now(config, window, cx)),
                 Piece::Scenes => cards.push(self.scenes(config, window, cx)),
+                Piece::Looks => cards.push(self.looks(config, window, cx)),
                 Piece::Themes => {
                     cards.push(self.themes(config.theme.as_deref(), window, cx));
                     let first = cards.len();
@@ -152,8 +157,8 @@ impl Settings {
                 Piece::DeskWidgets => cards.push(self.desk_widgets(config, window, cx)),
                 Piece::DeskCards => {
                     cards.push(self.desk(window, cx));
-                    for (index, card) in config.cards.iter().enumerate() {
-                        cards.push(self.desk_card(index, card, window, cx));
+                    for index in 0..config.cards.len() {
+                        cards.push(self.desk_card(index, config, window, cx));
                     }
                 }
                 Piece::Arrangements => cards.push(self.arrangements(config, window, cx)),
@@ -167,7 +172,7 @@ impl Settings {
                 Piece::FileManager => cards.push(self.file_manager(config, window, cx)),
                 Piece::Extensions => {
                     let first = cards.len();
-                    cards.extend(self.extension_cards(config, first, window, cx));
+                    cards.extend(self.extension_cards(first, window, cx));
                 }
                 Piece::Startup => {
                     let theme = *cx.global::<Theme>();

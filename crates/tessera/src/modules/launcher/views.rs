@@ -17,6 +17,7 @@ use gpui::{
 };
 
 use crate::i18n::Language;
+use crate::modules::start::menu_folders;
 use crate::platform::{FILES_APP, Shortcut, app_id_in};
 use crate::theme::Theme;
 use crate::ui::{InstantStates, STRONG, chip, icon, one_line};
@@ -115,18 +116,9 @@ pub fn group_of(path: &Path) -> Group {
         Some(_) => return Group::Packaged,
         None => {}
     }
-    // Either kind of slash parts a path, as Windows takes both.
-    let path = path.to_string_lossy();
-    let parts: Vec<&str> = { path.split(['\\', '/']) }
-        .filter(|part| !part.is_empty())
-        .collect();
-    let programs = { parts.windows(2) }.position(|pair| {
-        pair[0].eq_ignore_ascii_case("Start Menu") && pair[1].eq_ignore_ascii_case("Programs")
-    });
-    match programs.map(|at| &parts[at + 2..]) {
-        // A folder, and the shortcut in it or deeper.
-        Some([folder, _, ..]) => Group::Folder((*folder).to_owned()),
-        _ => Group::Loose,
+    match menu_folders(&path.to_string_lossy()).first() {
+        Some(folder) => Group::Folder((*folder).to_owned()),
+        None => Group::Loose,
     }
 }
 
@@ -135,13 +127,17 @@ pub fn group_of(path: &Path) -> Group {
 pub struct Groups {
     /// The categories, the folders first by name, whatever their case.
     pub names: Vec<Group>,
-    /// The place in `names` of the category of each application.
-    of_app: Vec<usize>,
+    /// The places of the applications that are listed, each with the place
+    /// in `names` of its category.
+    of_app: Vec<(usize, usize)>,
 }
 
 impl Groups {
-    pub fn of(apps: &[Shortcut]) -> Self {
-        let each: Vec<Group> = apps.iter().map(|app| group_of(&app.path)).collect();
+    /// The categories of those of `apps` whose places `listed` names.
+    pub fn of(apps: &[Shortcut], listed: &[usize]) -> Self {
+        let each: Vec<Group> = { listed.iter() }
+            .map(|&app| group_of(&apps[app].path))
+            .collect();
         let mut names = each.clone();
         names.sort_by_cached_key(|group| match group {
             Group::Folder(name) => (0, name.to_lowercase()),
@@ -162,15 +158,17 @@ impl Groups {
                 })
                 .unwrap_or(0)
         };
-        let of_app = each.iter().map(place).collect();
+        let of_app = { listed.iter().copied() }
+            .zip(each.iter().map(place))
+            .collect();
         Self { names, of_app }
     }
 
     /// The places of the applications in the category `group`.
     pub fn members(&self, group: usize) -> Vec<usize> {
-        { self.of_app.iter().enumerate() }
-            .filter(|&(_, &of)| of == group)
-            .map(|(app, _)| app)
+        { self.of_app.iter() }
+            .filter(|&&(_, of)| of == group)
+            .map(|&(app, _)| app)
             .collect()
     }
 }
@@ -369,7 +367,7 @@ mod tests {
                 r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\office\Excel.lnk",
             ),
         ];
-        let groups = Groups::of(&apps);
+        let groups = Groups::of(&apps, &[0, 1, 2, 3, 4]);
         assert_eq!(
             groups.names,
             [
@@ -381,6 +379,10 @@ mod tests {
         );
         assert_eq!(groups.members(1), [0, 4]);
         assert_eq!(groups.members(3), [1]);
+        // A category whose applications are all left out is not there.
+        let listed = Groups::of(&apps, &[1, 4]);
+        assert_eq!(listed.names.len(), 2);
+        assert_eq!(listed.members(0), [4]);
     }
 
     #[test]

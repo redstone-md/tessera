@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Tessera contributors.
 
 //! Finds and starts applications from the Start menu, opens the files
-//! Windows Search knows or those of the folders its `folders` option
-//! names, and shows what the runners answer to what is typed (see
+//! the index of Tessera (crate::file_index) or Windows Search knows or
+//! those of the folders its `folders` option names, and shows what the runners answer to what is typed (see
 //! crate::runners): calculations, conversions, web searches, windows,
 //! commands, pages of the settings and more. Until something is written
 //! the applications stand as tiles in rows, the way the Start menu of
@@ -42,12 +42,13 @@ use gpui::{
 };
 
 use crate::field::TextField;
+use crate::file_index::FileIndex;
 use crate::files::Files;
 use crate::i18n::Language;
 use crate::icons::plate::program_icon;
 use crate::icons::{AppIcons, IconBudget};
 use crate::module::{Module, WidgetContext, WidgetRegistry};
-use crate::modules::start::{self, AppMenu, ItemKind, MenuSlot, Pins};
+use crate::modules::start::{self, AppMenu, ItemKind, Listing, MenuSlot, Pins};
 use crate::motion::Spring;
 use crate::platform::{FileSearch, Launch, SearchIndex, Shortcut};
 use crate::popup;
@@ -329,10 +330,19 @@ fn files_under(folders: &[PathBuf]) -> Vec<Shortcut> {
     found
 }
 
-/// The files Windows Search gives for `text`: those its filters ask for,
-/// or those whose names have its words, or else those that hold them.
+/// The files for `text`: those its filters ask for, or those whose names
+/// have its words, or else those that hold them. The index of Tessera
+/// tells the names, where it is there, and Windows Search the rest.
 fn files_for(text: &str) -> anyhow::Result<Vec<PathBuf>> {
     let search = FileSearch::parse(text);
+    if let Some(found) = FileIndex::find(&search, FILES_SHOWN) {
+        if !found.is_empty() || search.has_filters() || text.chars().count() < LETTERS_FOR_CONTENT {
+            return Ok(found);
+        }
+        // Without the service nothing tells what files hold.
+        let holding = SearchIndex::files_matching(&search.loosely(), FILES_SHOWN);
+        return Ok(holding.unwrap_or_default());
+    }
     if search.has_filters() {
         return SearchIndex::files_matching(&search, FILES_SHOWN);
     }
@@ -343,6 +353,15 @@ fn files_for(text: &str) -> anyhow::Result<Vec<PathBuf>> {
     // The index was just asked, so a loose question it turns down, as one
     // of only words it ignores, finds nothing rather than turning it off.
     Ok(SearchIndex::files_matching(&search.loosely(), FILES_SHOWN).unwrap_or(named))
+}
+
+/// The places of the applications of `apps` that the lists show.
+fn listed(apps: &[Shortcut], cx: &App) -> Vec<usize> {
+    let listing = Listing::of(cx);
+    { apps.iter().enumerate() }
+        .filter(|(_, app)| listing.lists(app))
+        .map(|(place, _)| place)
+        .collect()
 }
 
 /// What the row of a file says beside its name: the folder it lies in.
@@ -407,6 +426,8 @@ struct Launcher {
     shortcuts: Vec<Shortcut>,
     /// How many of `shortcuts` are applications.
     apps: usize,
+    /// The places of those the lists show before anything is typed.
+    listed: Vec<usize>,
     /// What the runners answered for what is written, the best first.
     answers: Vec<Answer>,
     /// What each runner answered last for what is written, by its place
@@ -452,9 +473,11 @@ struct Launcher {
     pins: Entity<Pins>,
     /// The icons the frame being drawn may still look for.
     icons: IconBudget,
-    /// Whether the files are those Windows Search finds for what is
-    /// written, and not those read from folders.
+    /// Whether the files are those an index finds for what is written, and
+    /// not those read from folders.
     indexed: bool,
+    /// Whether the layout names the folders to read.
+    folders_given: bool,
     /// The question Windows Search was asked last, while it is awaited;
     /// one asked before it is given up.
     asked: Option<Task<()>>,
@@ -487,9 +510,10 @@ struct Launcher {
 
 impl Launcher {
     fn new(setup: Setup, cx: &mut Context<Self>) -> Self {
-        let shortcuts = Shortcut::start_menu();
+        let (shortcuts, newer) = Shortcut::start_menu_at_once();
         let apps = shortcuts.len();
-        let groups = Groups::of(&shortcuts);
+        let listed = listed(&shortcuts, cx);
+        let groups = Groups::of(&shortcuts, &listed);
         let field = TextField::new(setup.placeholder, cx).with_glyph(ICON_SEARCH);
         let field = cx.new(|_| match setup.form {
             Form::Full => field,
@@ -503,6 +527,19 @@ impl Launcher {
             cx.notify();
         })
         .detach();
+        cx.observe_global::<Listing>(|this, cx| {
+            this.list_anew(cx);
+            cx.notify();
+        })
+        .detach();
+        if let Some(newer) = newer {
+            cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+                if let Ok(apps) = newer.recv().await {
+                    this.update(cx, |this, cx| this.take_apps(apps, cx)).ok();
+                }
+            })
+            .detach();
+        }
         History::read(cx);
         let indexed = setup.folders.is_none();
         Self::read(setup.folders.unwrap_or_default(), cx);
@@ -512,6 +549,7 @@ impl Launcher {
             found: Vec::new(),
             moved: false,
             apps,
+            listed,
             shortcuts,
             answers: Vec::new(),
             told: Vec::new(),
@@ -533,6 +571,7 @@ impl Launcher {
             focused: false,
             icons: IconBudget::new(ICONS_PER_FRAME),
             indexed,
+            folders_given: !indexed,
             asked: None,
             answered: None,
             menu: MenuSlot::default(),
@@ -569,6 +608,29 @@ impl Launcher {
         .detach();
     }
 
+    /// Has `apps` be the applications, where others came or went.
+    fn take_apps(&mut self, mut apps: Vec<Shortcut>, cx: &mut Context<Self>) {
+        if apps == self.shortcuts[..self.apps] {
+            return;
+        }
+        let files = self.shortcuts.split_off(self.apps);
+        self.apps = apps.len();
+        apps.extend(files);
+        self.shortcuts = apps;
+        self.list_anew(cx);
+        cx.notify();
+    }
+
+    /// Has the lists show the applications that are to be listed now.
+    fn list_anew(&mut self, cx: &mut Context<Self>) {
+        let chosen = self.groups.names.get(self.group).cloned();
+        self.listed = listed(&self.shortcuts[..self.apps], cx);
+        self.groups = Groups::of(&self.shortcuts[..self.apps], &self.listed);
+        let group = { self.groups.names.iter() }.position(|name| Some(name) == chosen.as_ref());
+        self.group = group.unwrap_or(0);
+        self.find(cx);
+    }
+
     /// Has `files` be the files that are searched.
     fn take(&mut self, files: Vec<Shortcut>, cx: &mut Context<Self>) {
         self.shortcuts.truncate(self.apps);
@@ -577,7 +639,7 @@ impl Launcher {
         cx.notify();
     }
 
-    /// Asks Windows Search for the files named like what is written, once
+    /// Asks the index for the files named like what is written, once
     /// enough letters are, or for those it holds the words of where none
     /// is named so; a search with filters (`kind:`, `ext:`, `modified:`,
     /// `size:`, `in:`, `content:`) asks for what they say. Until it
@@ -586,8 +648,8 @@ impl Launcher {
     /// read instead, from then on.
     fn ask(&mut self, cx: &mut Context<Self>) {
         let text = self.filter.question(&self.text(cx));
-        if !self.indexed || self.filter == Filter::Apps || text.chars().count() < LETTERS_FOR_FILES
-        {
+        let indexed = self.indexed || (!self.folders_given && FileIndex::is_there());
+        if !indexed || self.filter == Filter::Apps || text.chars().count() < LETTERS_FOR_FILES {
             self.asked = None;
             return;
         }
@@ -609,6 +671,9 @@ impl Launcher {
                 }
                 Err(error) => {
                     report!("Windows Search finds no files, folders are read: {error:#}");
+                    if !this.indexed {
+                        return;
+                    }
                     this.indexed = false;
                     let folders = DEFAULT_FOLDERS.map(folder_named).to_vec();
                     Self::read(folders, cx);
@@ -799,7 +864,7 @@ impl Launcher {
         match self.view {
             // Its widgets show themselves.
             View::Home => Vec::new(),
-            View::All => (0..self.apps).collect(),
+            View::All => self.listed.clone(),
             View::Favorites => {
                 views::favorites(&self.shortcuts[..self.apps], self.pins.read(cx).names())
             }
@@ -844,7 +909,7 @@ impl Launcher {
         }
         let mut matches: Vec<Row> = Vec::new();
         if !typed && self.filter == Filter::Apps {
-            return (0..self.apps).map(Row::Shortcut).collect();
+            return self.listed.iter().copied().map(Row::Shortcut).collect();
         }
         if !typed && self.form == Form::Full && !self.filter.is_of_files() {
             return self.browsed(cx).into_iter().map(Row::Shortcut).collect();
@@ -873,8 +938,8 @@ impl Launcher {
         }
         let question = self.filter.question(&text);
         if self.filter != Filter::Apps && question.chars().count() >= LETTERS_FOR_FILES {
-            // What Windows Search found for these very letters is
-            // shown as it is: it matches words, each on its own.
+            // What the index found for these very letters is shown as it
+            // is: it matches words, each on its own.
             let found: Vec<usize> = match self.answered.as_deref() == Some(&question) {
                 true => (0..files.len()).collect(),
                 false => {

@@ -9,16 +9,24 @@ use gpui::{
     div,
 };
 
+use super::controls::RowKey;
 use super::map::Route;
+use super::own::{self, Findable};
+use super::owners::Owner;
 use super::page::{line_of, note, ruled};
 use super::pages::{Entrance, list};
-use super::{RAIL_ITEM, Settings, extras, ground};
+use super::touches::touch;
+use super::{RAIL_ITEM, Settings, extras, ground, widget_label, widget_name};
 use crate::config::Config;
 use crate::field::TextField;
 use crate::i18n::Language;
+use crate::options::{Label, OptionSet};
 use crate::theme::Theme;
 
 const ICON_SEARCH: &str = "\u{e721}";
+
+/// The page of the tokens of the theme.
+const TOUCHES_PAGE: &str = "Colors, sizes and motion";
 
 /// The most pages and the most settings that are listed.
 const MOST_PAGES: usize = 6;
@@ -26,9 +34,9 @@ const MOST_SETTINGS: usize = 14;
 
 /// Whether each word of `query` is in one of `texts`, said in `language`
 /// or in English.
-fn matches(query: &str, texts: &[&'static str], language: Language) -> bool {
+fn matches(query: &str, texts: &[&str], language: Language) -> bool {
     let said: Vec<String> = { texts.iter() }
-        .flat_map(|text| [text.to_lowercase(), language.say(text).to_lowercase()])
+        .flat_map(|text| [text.to_lowercase(), language.translate(text).to_lowercase()])
         .collect();
     { query.split_whitespace() }.all(|word| said.iter().any(|text| text.contains(word)))
 }
@@ -46,7 +54,51 @@ fn found(query: &str, language: Language) -> (Vec<Route>, Vec<usize>) {
     (pages, settings)
 }
 
+/// The declared settings `query` finds.
+fn found_declared(query: &str, language: Language) -> impl Iterator<Item = Findable> {
+    own::findable().filter(move |one| {
+        let of = match (one.card, &one.owner) {
+            (Some(card), _) => card.title,
+            (None, Owner::Every(widget)) => widget_label(widget).unwrap_or(widget),
+            _ => TOUCHES_PAGE,
+        };
+        matches(query, &[&one.decl.label.english(), of], language)
+    })
+}
+
 impl Settings {
+    /// Where `found` stands, if it can be set now: what it depends on is
+    /// set, and the widget it is of is in the layout.
+    fn place_of(&self, found: &Findable, config: &Config, language: Language) -> Option<String> {
+        let written = self.values_of(&found.owner).unwrap_or_default();
+        let set = match (found.card, &found.owner) {
+            (Some(card), _) => card.set.clone(),
+            (None, Owner::Every(name)) => own::set_of_widget(name),
+            _ => OptionSet::default(),
+        };
+        if !OptionSet::visible(found.decl, &set.resolve_table(&written).values) {
+            return None;
+        }
+        match (found.card, &found.owner) {
+            (Some(card), _) => {
+                let page = Route::of_group(card.group)?;
+                let (page, card) = (page.title(), card.title);
+                Some(match page == card {
+                    true => language.say(card).to_owned(),
+                    false => format!("{} · {}", language.say(page), language.say(card)),
+                })
+            }
+            (None, Owner::Every(name)) => {
+                config.widget(name)?;
+                Some(widget_name(name, &self.widget_labels, language))
+            }
+            _ => {
+                let section = found.decl.section.as_ref()?.text(language);
+                Some(format!("{} \u{b7} {section}", language.say(TOUCHES_PAGE)))
+            }
+        }
+    }
+
     /// The field the search is typed into.
     pub(super) fn search_field(cx: &mut Context<Self>) -> Entity<TextField> {
         let hint = Language::of(cx).say("Search settings");
@@ -163,6 +215,30 @@ impl Settings {
                 .child(note(&theme, stands));
             lines.push(line_of(&theme, label, chooser).into_any_element());
         }
+        for found in found_declared(query, language) {
+            if lines.len() == MOST_SETTINGS {
+                break;
+            }
+            let Some(place) = self.place_of(&found, config, language) else {
+                continue;
+            };
+            let of_theme = matches!(found.owner, Owner::Theme(_));
+            let touched = of_theme.then(|| touch(&found.decl.key, &theme)).flatten();
+            let decl = touched.unwrap_or_else(|| found.decl.clone());
+            let mut decl = self.filled(decl, cx);
+            decl.description = Some(Label::Plain(place));
+            let row = RowKey {
+                key: decl.key.clone(),
+                owner: found.owner,
+            };
+            let written = self.values_of(&row.owner).unwrap_or_default();
+            let set = OptionSet {
+                decls: vec![decl.clone()],
+            };
+            let resolved = set.resolve_table(&written).values;
+            let (written, resolved) = (written.get(&decl.key), resolved.get(&decl.key));
+            lines.push(self.declared_row(&row, &decl, written, resolved, window, cx));
+        }
         if !lines.is_empty() {
             let lines = ruled(&theme, lines);
             cards.push(ground(&theme).children(lines).into_any_element());
@@ -193,6 +269,11 @@ mod tests {
         assert_eq!(titles("tiling gap", Language::English), ["Gap"]);
         let russian = titles("трей", Language::Russian);
         assert!(russian.contains(&"Tray") && russian.contains(&"Icons shown"));
+        let declared = |query: &str| {
+            let found = found_declared(query, Language::Russian);
+            found.map(|one| one.decl.key.as_str()).collect::<Vec<_>>()
+        };
+        assert!(declared("picker").contains(&"zoom"));
         assert!(titles("no such setting", Language::English).is_empty());
     }
 }

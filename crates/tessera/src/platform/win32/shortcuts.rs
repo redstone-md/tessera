@@ -9,8 +9,11 @@ use std::fs;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::ptr;
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
+use async_channel::Receiver;
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile, STGM_READ,
 };
@@ -19,9 +22,19 @@ use windows::core::{Interface, PCWSTR};
 
 use super::execute::{Launch, expand_environment};
 use super::packaged::{app_id_in, app_path};
+use super::shell_thread::ShellThread;
 
 /// Where the Start menu keeps shortcuts, below a profile directory.
 const PROGRAMS: &str = r"Microsoft\Windows\Start Menu\Programs";
+
+/// The folder among them whose programs start with the session.
+const STARTUP: &str = "Startup";
+
+/// How long what the Start menu holds is given again without reading it.
+const FRESH: Duration = Duration::from_secs(30);
+
+/// What the Start menu held, and when it was read.
+static KNOWN: Mutex<Option<(Instant, Vec<Shortcut>)>> = Mutex::new(None);
 
 /// The application the windows of the file manager of Tessera belong to,
 /// and what the Start menu and the dock call it.
@@ -70,7 +83,40 @@ impl Shortcut {
     /// machine, and the packaged (Store) applications, which have no
     /// shortcut file. Of several with one name, the user's shortcut is
     /// kept, or else the machine's.
+    ///
+    /// Reading it takes a while, so an answer is given again to those who
+    /// ask shortly after.
     pub fn start_menu() -> Vec<Self> {
+        match Self::known() {
+            Some((when, shortcuts)) if when.elapsed() < FRESH => shortcuts,
+            _ => {
+                let shortcuts = Self::read_start_menu();
+                let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+                *known = Some((Instant::now(), shortcuts.clone()));
+                shortcuts
+            }
+        }
+    }
+
+    /// What the Start menu held when it was last read, however long ago,
+    /// for a list that is to show at once; and, where that is a while ago,
+    /// what it holds now, read on the shell thread.
+    pub fn start_menu_at_once() -> (Vec<Self>, Option<Receiver<Vec<Self>>>) {
+        match Self::known() {
+            Some((when, shortcuts)) => {
+                let stale = when.elapsed() >= FRESH;
+                let now = stale.then(|| ShellThread::call(Self::start_menu));
+                (shortcuts, now)
+            }
+            None => (Self::start_menu(), None),
+        }
+    }
+
+    fn known() -> Option<(Instant, Vec<Self>)> {
+        KNOWN.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    fn read_start_menu() -> Vec<Self> {
         let mut shortcuts = vec![Self::files()];
         for profile in ["APPDATA", "PROGRAMDATA"] {
             if let Some(profile) = env::var_os(profile) {
@@ -78,6 +124,12 @@ impl Shortcut {
             }
         }
         shortcuts.extend(Self::packaged());
+        // What starts with the session has its own name there once more,
+        // and is known by its place among the programs.
+        shortcuts.sort_by_key(|shortcut| {
+            let folder = shortcut.path.parent().and_then(Path::file_name);
+            folder.is_some_and(|name| name.eq_ignore_ascii_case(STARTUP))
+        });
         let mut seen = HashSet::new();
         shortcuts.retain(|shortcut| seen.insert(shortcut.name.to_lowercase()));
         shortcuts.sort_by_cached_key(|shortcut| shortcut.name.to_lowercase());

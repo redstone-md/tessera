@@ -31,6 +31,7 @@ use serde::Deserialize;
 use model::RECYCLE_BIN;
 pub use model::{Grouping, Location, Look, size_text};
 pub use preview_pane::PreviewPane;
+pub use session::state_dir;
 use session::{Opening, Session};
 pub use thumbs::{FileViewConfig, drop_pictures};
 use view::FilesView;

@@ -16,14 +16,22 @@ A black pill at the middle of the top edge that hangs from it as a notch or floa
 enabled = true
 shape = "island"        # "notch" without the key
 gap = 8                 # how far the island is from the edge, 0 to 60
+color = "#1b2a4a"       # what it is drawn in; black without the key
 displays = "all"        # "primary" without the key; the values of `displays` of a [[surface]]
 left = ["clock"]        # "clock", "date", "battery", "cpu", "memory", "gpu", "network"
 right = ["battery"]
 title = true            # the title beside the cover
 expand = "hover"        # "never": the card opens by an action alone
 announce = true         # shows changes for a moment
-buttons = ["timer", "quiet", { icon = "\ue756", title = "Terminal", run = "open wt.exe" }]
-tabs = ["music", "sound", "timer", "tasks", "clipboard", "files", "apps", "call", "assistant"]
+buttons = ["timer", "quiet", "Terminal=open wt.exe"]
+tiles = ["record", "cat", "look", "screenshot"] # what the tab "actions" holds
+tile_columns = 4        # how many of them side by side, 2 to 6
+home_columns = 4        # the same of the tab "home"
+tabs = ["home", "music", "sound", "timer", "day", "tasks", "clipboard", "files", "apps", "call", "assistant", "actions"]
+eyes = true             # two eyes beside the time that look at the pointer; off without the key
+eyes_color = "#ffcc44"  # white without the key
+bubble = true           # what plays goes into a circle beside the pill while a timer runs
+bubble_side = "right"   # or "left"
 equalizer = true        # bars beside the title that move with the loudness of the sound
 tint = true             # the panel takes a color from the cover
 lyrics = false          # asks lrclib.net for the words of the song
@@ -42,7 +50,9 @@ swipe-right = "media previous"
 
 A gesture and the `run` of a button name an [action](CONFIGURATION.md) and what it is given, as a `[[key]]` does in `action` and `arg`; an empty text does nothing. The gestures above are those without the table, except `double-click`, which does nothing. With a `double-click` a single one is done a quarter of a second later. A swipe is two fingers moved sideways on a touchpad.
 
-The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings`, `shape` and `assistant`.
+A button of your own is written as its name, `=` and the action with what it is given. An icon of Segoe Fluent Icons and a space may stand before the name: `"\ue756 Terminal=open wt.exe"`. The table `{ icon = "\ue756", title = "Terminal", run = "open wt.exe" }` says the same.
+
+The buttons Tessera knows are `timer` (5 minutes), `quiet`, `night-light`, `microphone`, `screenshot`, `search`, `sound`, `tasks`, `clipboard`, `settings`, `shape`, `assistant`, `record` (the recorder of Windows), `cat` (feeds the cat), `look` (the next [look](THEMES.md#looks)), `color` (the [color picker](CONFIGURATION.md)), `turbo` (everything for speed until the next click, lit while it holds), `open-file` (chooses a file and opens it) and `today` (the [window of the day](#the-window-of-the-day)). The tab `actions` shows those of `tiles`, written in the same way, as tiles with their names.
 
 The action `notch` does by a key what the pointer does: `open`, `expand`, `shape` (from notch to island and back), `island`, `notch`, or the name of a tab:
 
@@ -55,15 +65,18 @@ arg = "expand"
 
 | Tab | What it holds |
 | --- | --- |
+| `home` | the other tabs as colored tiles, with what plays, what is left of a timer and the date |
 | `music` | the cover, the title, a bar to seek on, the buttons, the words of the song |
 | `sound` | the volume, the outputs and the volume of each application |
-| `timer` | a timer: lengths to choose, pause, stop |
+| `timer` | a timer: lengths to choose, a ruler to click on, pause, stop; see [`[timer]`](CONFIGURATION.md#the-timer-the-color-picker-and-the-looks) |
+| `day` | the hours of today with the events of the calendars the widget `calendar` of the layout names |
 | `tasks` | what is to be done today, with a field for more |
 | `clipboard` | the history of the clipboard |
 | `files` | the files used last |
 | `apps` | the applications of the launcher |
 | `call` | which application uses the microphone and for how long, and buttons that mute the microphone and the sound of the computer |
 | `assistant` | the conversation with the [assistant](#the-assistant), a field to write in and a button to speak |
+| `actions` | the tiles of `tiles` |
 
 `lyrics` is on unless the key says `false`; the words are asked for only once the user opens them, and lrclib.net is told the title and the artist. The `call` tab sees what Windows tells. Who takes part, and hanging up, stay with the application of the call.
 
@@ -112,7 +125,20 @@ size = 4          # the side of one of its dots in logical pixels, 2 to 6 (3)
 still = false     # true keeps it where it is
 ```
 
-It walks on the dock of the primary display, sits, blinks and sleeps, and a click pleases it. Where no dock is shown at the bottom it walks at the lower edge of what the bars leave.
+It walks on the dock of the primary display, sits, blinks and sleeps, and a click pleases it. The action `cat feed` gives it a bowl, and switches it on where it is off. Where no dock is shown at the bottom it walks at the lower edge of what the bars leave.
+
+## The window of the day
+
+The popup `today` has the greeting, what plays, the timer and the tasks in one column, the month and the notifications in the other. The button `today` of the island opens it, as do `popup today` in a `[[key]]` and `popup = "today"` of any widget of a bar:
+
+```toml
+[[key]]
+press = "ctrl+alt+d"
+action = "popup"
+arg = "today"
+```
+
+**Settings > Bars and dock > Popups** puts it into your layout, where its widgets can be changed.
 
 ## Cards
 
@@ -123,10 +149,18 @@ It walks on the dock of the primary display, sits, blinks and sleeps, and a clic
 | `now-playing` | the cover, the title, a bar to seek on, the buttons | `lyrics = true` adds the words of the song |
 | `dot-clock` | the time in dots over the date | `format`, `date` (strftime), `height` of the digits, 14 to 240 (64), `on_wallpaper = true` for white over a shadow |
 | `moon` | the moon as it is lit now and the days until it is full | `south = true` for the southern half of the earth |
+| `nixie-clock` | the time in glowing tubes | `height` of a tube, 40 to 260 (108), `seconds = true`, `twelve = true` for twelve hours, `color` of the glow |
+| `vinyl` | what plays as a record that turns beside its sleeve, with its buttons | `size` of the sleeve, 80 to 320; `turn`, the seconds of one turn, 1 to 20 |
+| `games` | the covers of the games of Steam played last; a click starts one | `count`, 1 to 12 (4) |
+| `folder` | applications, games and files together, with a tab for each kind there is; without options the desktop and the games of Steam | `items`, names of applications and games, paths and addresses, each with a name of your own and `=` before it if you like; `path`, a folder whose files follow, or `desktop`, `documents`, `downloads`, `pictures`, `music`, `videos`; `games = true` adds all games of Steam; `title`; `tabs = false`; `names = false`; `size` of the icons, 24 to 96 (44); `count`, 1 to 96 (24) |
+| `play-tonight` | draws one of the games of Steam by lot | `except`, the games it never draws |
+| `top-programs` | the programs that take the most | `by`, `"cpu"` or `"memory"`; `count`, 1 to 20 (6); `interval`, the seconds between two readings |
+| `day-line` | the hours of today with their events | `calendars`, as those of the widget `calendar`, which it takes them from without the key; `hours` shown, 2 to 24 (10); `hour_height`, 20 to 120 pixels (34) |
+| `looks` | a strip of the [looks](THEMES.md#looks) with a button for a random one | |
 | `line-of-the-day` | another line every day | `lines`, a list of your own |
 | `photos` | pictures as instant photographs; a click lays out the next ones | `folder` (Pictures), `count`, 1 to 6 (3) |
 | `mood-board` | pictures as a collage; a click lays out the next ones | `folder` (Pictures), `count`, 1 to 6 (3) |
-| `tasks` | the tasks of today | `write = true` adds a field for a new one |
+| `tasks` | the tasks of today | `write = true` adds a field for a new one; `rows`, how many tasks a popup keeps room for, 0 to 20 (0) |
 | `habits` | habits and the days of this week they were kept on | |
 | `water` | cups of water today | |
 | `countdown` | the days until a day you wait for | |
@@ -135,6 +169,8 @@ It walks on the dock of the primary display, sits, blinks and sleeps, and a clic
 | `timer` | a timer | |
 | `call` | who uses the microphone, with buttons to mute | |
 | `planner` | the week in columns | |
+
+The games are read from the files Steam keeps on this computer: its libraries, the names and the time each was played last, and the covers it has downloaded. Nothing is asked of the internet.
 
 The pencil on a card opens the editor of all of them (the popup `day-editor`); `tasks` opens the week (the popup `planner`). What is written there is kept in `day.toml` beside `config.toml` and is sent nowhere.
 

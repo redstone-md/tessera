@@ -11,6 +11,7 @@ mod calendar;
 pub mod call;
 mod clipboard;
 pub mod clock;
+pub mod color_picker;
 mod command;
 mod connections;
 mod control;
@@ -20,12 +21,15 @@ pub mod devices;
 mod display_mode;
 mod display_settings;
 mod focused;
+mod folder;
+mod games;
 mod hdr;
 mod hotspot;
 mod keyboard;
 mod label;
 mod launcher;
 mod look;
+mod looks;
 pub mod mac_keys;
 mod marketplace;
 pub mod media;
@@ -33,6 +37,7 @@ mod menu_bar;
 mod network;
 pub mod night;
 mod notifications;
+mod open_file;
 mod overview;
 mod plan;
 mod power_dialog;
@@ -41,6 +46,7 @@ mod power_settings;
 pub mod privacy;
 mod problems;
 mod quick;
+mod record;
 mod run;
 mod runner;
 mod session;
@@ -48,7 +54,7 @@ mod settings;
 mod settings_parts;
 pub mod sound;
 mod spacer;
-mod start;
+pub mod start;
 mod startup;
 mod status;
 pub mod system;
@@ -56,6 +62,7 @@ mod tiling;
 pub mod timer;
 mod trash;
 mod tray;
+pub mod turbo;
 mod update;
 mod user;
 mod wallpaper;
@@ -122,6 +129,13 @@ pub fn builtin(config: &Config) -> Vec<Box<dyn Module>> {
         Box::new(crate::assistant::AssistantModule),
         Box::new(look::LookModule),
         Box::new(hdr::HdrModule),
+        Box::new(record::RecordModule),
+        Box::new(color_picker::ColorPickerModule),
+        Box::new(games::GamesModule),
+        Box::new(folder::FolderModule),
+        Box::new(open_file::OpenFileModule),
+        Box::new(turbo::TurboModule),
+        Box::new(looks::LooksModule),
         Box::new(plan::PlanModule),
         Box::new(power_dialog::PowerDialogModule),
         Box::new(privacy::PrivacyModule),

@@ -5,12 +5,16 @@
 
 use std::time::Duration;
 
-use super::frames::{BLINK, Frame, GLAD, SIT, SLEEP, TAIL, WALK};
+use super::frames::{BLINK, EAT, Frame, GLAD, SIT, SLEEP, TAIL, WALK};
 use crate::motion::Calm;
 
 /// How long a picture of each motion is shown.
 const STEP: Duration = Duration::from_millis(160);
 const BREATH: Duration = Duration::from_millis(900);
+
+/// How long a meal is, and a bite of it.
+const MEAL: Duration = Duration::from_millis(4200);
+const BITE: Duration = Duration::from_millis(300);
 
 /// How many dots the cat walks in a second.
 const PACE: f32 = 9.;
@@ -25,6 +29,7 @@ enum Doing {
     /// Goes to this place.
     Walk(f32),
     Glad,
+    Eat,
 }
 
 /// The life of the cat. Its places are dots from the left end of its way.
@@ -97,6 +102,7 @@ impl Life {
     fn next(&mut self) {
         let (chance, last) = (self.roll(), self.doing);
         match last {
+            Doing::Eat => self.stroke(),
             Doing::Sit if chance < 0.45 && self.strolls() => {
                 let to = self.roll() * self.way;
                 self.looks_left = to < self.place;
@@ -133,6 +139,11 @@ impl Life {
         self.does(Doing::Glad, GLADNESS);
     }
 
+    /// It is given something to eat.
+    pub(super) fn feed(&mut self) {
+        self.does(Doing::Eat, MEAL);
+    }
+
     /// How much of its gladness has passed, from 0 to 1, while it is glad.
     pub(super) fn gladness(&self) -> Option<f32> {
         let share = self.spent.as_secs_f32() / self.whole.as_secs_f32().max(0.001);
@@ -144,7 +155,7 @@ impl Life {
         match self.doing {
             Doing::Walk(_) => Duration::from_millis(40),
             Doing::Glad => Duration::from_millis(50),
-            Doing::Sit | Doing::Sleep => STEP,
+            Doing::Sit | Doing::Sleep | Doing::Eat => STEP,
         }
     }
 
@@ -152,6 +163,7 @@ impl Life {
         let turn = |each: Duration| (self.spent.as_millis() / each.as_millis()) as usize;
         match self.doing {
             Doing::Glad => &GLAD,
+            Doing::Eat => &EAT[turn(BITE) % EAT.len()],
             Doing::Sleep => &SLEEP[turn(BREATH) % SLEEP.len()],
             Doing::Walk(_) => &WALK[turn(STEP) % WALK.len()],
             // A blink now and then, and the tail between two of them.
@@ -185,9 +197,24 @@ mod tests {
     }
 
     #[test]
+    fn a_cat_that_has_eaten_is_glad() {
+        let mut life = Life::new(true, 7);
+        life.feed();
+        life.pass(MEAL / 2);
+        assert_eq!(life.gladness(), None);
+        life.pass(MEAL / 2);
+        assert_eq!(life.gladness(), Some(0.));
+    }
+
+    #[test]
     fn every_picture_is_as_wide_as_the_others() {
         let pictures = [&SIT, &BLINK, &TAIL, &GLAD];
-        let rows = pictures.into_iter().chain(&SLEEP).chain(&WALK).flatten();
+        let rows = pictures
+            .into_iter()
+            .chain(&SLEEP)
+            .chain(&WALK)
+            .chain(&EAT)
+            .flatten();
         assert!(rows.into_iter().all(|row| row.len() == WIDTH));
     }
 }

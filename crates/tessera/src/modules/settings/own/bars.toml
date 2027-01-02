@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tessera contributors.
+
+# What can be set of a bar and of a popup beside its widgets.
+
+[[card]]
+group = "surface"
+title = "Bar"
+entries = "surface"
+new = { edge = "top", thickness = 36 }
+setting = [
+    { key = "thickness", kind = "number", label = "Thickness", default = 40, min = 20, max = 200, unit = "px" },
+    { key = "displays", kind = "text", label = "Displays", default = "all", description = "all, primary, others, a number from the left, or the name of a display", placeholder = "all" },
+    { key = "hide", kind = "choice", label = "Hides", default = false, choices = [{ value = false, label = "Never" }, { value = true, label = "While the pointer is elsewhere" }, { value = "overlap", label = "While a window lies over it" }] },
+    { key = "show_delay", kind = "number", label = "Rest at the edge before it comes", default = 0, min = 0, max = 10000, step = 50, unit = "ms" },
+    { key = "hide_delay", kind = "number", label = "Time before it goes", default = 700, min = 0, max = 10000, step = 50, unit = "ms" },
+    { key = "opacity", kind = "slider", label = "Background", optional = true, unset_label = "None, the widgets stand alone", min = 0.3, max = 1, step = 0.05 },
+    { key = "margin", kind = "slider", label = "Distance of the background from the edges", default = 0, min = 0, max = 32, unit = "px" },
+    { key = "length", kind = "slider", label = "Share of the edge it takes", default = 1, min = 0.2, max = 1, step = 0.05 },
+    { key = "align", kind = "choice", label = "Where a shorter one stands", default = "center", choices = [{ value = "start", label = "At the start" }, { value = "center", label = "In the middle" }, { value = "end", label = "At the end" }] },
+    { key = "floating", kind = "choice", label = "Fields behind the widgets", choices = [{ value = "unset", label = "As the theme says" }, { value = true, label = "Yes" }, { value = false, label = "No" }] },
+    { key = "solid_when", kind = "choice", label = "Background turns solid", choices = [{ value = "unset", label = "Never" }, { value = "maximized", label = "Under a maximized window" }] },
+]
+
+[[card]]
+group = "popup"
+title = "Popup"
+entries = "popup"
+named_by = ["name"]
+new = { name = "mine", width = 360, height = 400, content = ["clock"] }
+setting = [
+    { key = "name", kind = "text", label = "Name", description = "What widgets and actions open it by" },
+    { key = "place", kind = "choice", label = "Where it opens", default = "surface", choices = [{ value = "surface", label = "At the widget" }, { value = "middle", label = "In the middle of the bar" }, { value = "center", label = "In the middle of the display" }, { value = "top", label = "Near the top of the display" }, { value = "edge", label = "Out of the top edge" }] },
+    { key = "width", kind = "number", label = "Width", min = 120, max = 2400, step = 10, unit = "px" },
+    { key = "height", kind = "number", label = "Height", min = 40, max = 1600, step = 10, unit = "px" },
+]

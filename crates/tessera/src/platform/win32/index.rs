@@ -8,12 +8,16 @@
 //! question of the index of it, every value written in quotes the query
 //! language of Windows Search cannot be broken out of.
 
+mod fits;
+
 use std::mem::offset_of;
 use std::path::{Path, PathBuf};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, bail};
 use chrono::{Days, Local, Months, NaiveDate, NaiveDateTime, TimeZone};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, COINIT_DISABLE_OLE1DDE, COINIT_MULTITHREADED,
@@ -41,6 +45,13 @@ const FILE_SCHEME: &str = "file:";
 
 /// The catalog of the index that holds the files of the user.
 const CATALOG: &str = "SystemIndex";
+
+/// How long Windows Search is left alone after it could not be asked: a
+/// service that is switched off takes a while to say so at every letter.
+const LEFT_ALONE: Duration = Duration::from_secs(300);
+
+/// When it last could not be asked.
+static FAILED: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// One row of the answer as the provider writes it.
 #[repr(C)]
@@ -120,6 +131,10 @@ impl SearchIndex {
         let Some(question) = question else {
             return Ok(Vec::new());
         };
+        let failed = || FAILED.lock().unwrap_or_else(PoisonError::into_inner);
+        if { *failed() }.is_some_and(|when| when.elapsed() < LEFT_ALONE) {
+            bail!("Windows Search could not be asked a moment ago");
+        }
         let question = HSTRING::from(question);
         // SAFETY: COM is initialized for the duration of the call on this
         // thread and released only when that succeeded, after everything
@@ -179,7 +194,10 @@ unsafe fn ask(question: &HSTRING, limit: usize) -> Result<Vec<PathBuf>> {
             )
             .context("Windows Search is missing")?;
         let index: IDBInitialize = index.context("Windows Search gave nothing")?.cast()?;
-        index.Initialize().context("Windows Search does not run")?;
+        if let Err(error) = index.Initialize() {
+            *FAILED.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+            return Err(error).context("Windows Search does not run");
+        }
         let session: IDBCreateCommand = index
             .cast::<IDBCreateSession>()?
             .CreateSession(None, &IDBCreateCommand::IID)?

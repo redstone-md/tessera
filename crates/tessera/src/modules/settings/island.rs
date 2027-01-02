@@ -6,7 +6,6 @@
 use super::extras::{OFF_UNLESS, ON_UNLESS, setting};
 use super::{Answer, Kind, Setting, Shown, Target};
 use crate::assistant::Provider;
-use crate::notch::{NotchTab, Preset};
 
 const NOTCH: Shown = Shown::While(|config| config.notch.enabled);
 
@@ -19,26 +18,6 @@ const fn of_notch(card: &'static str, title: &'static str, key: &'static str) ->
     setting(card, title, target, NOTCH, ON_UNLESS)
 }
 
-/// Whether the panel of the notch has `tab`.
-const fn tab(tab: NotchTab) -> Setting {
-    let target = Target::Tab(tab);
-    let kind = Kind::Switch {
-        on: Answer::Flag(true),
-        off: Answer::Flag(false),
-    };
-    setting("Tabs of the notch", tab.title(), target, NOTCH, kind)
-}
-
-/// Whether the card of the notch has `preset` among its buttons.
-const fn button(preset: Preset) -> Setting {
-    let kind = Kind::Switch {
-        on: Answer::Flag(true),
-        off: Answer::Flag(false),
-    };
-    let (card, target) = ("Buttons of the notch", Target::Button(preset));
-    setting(card, preset.title(), target, NOTCH, kind)
-}
-
 const fn choice_of_notch(
     card: &'static str,
     title: &'static str,
@@ -48,18 +27,6 @@ const fn choice_of_notch(
     let (target, kind) = (Target::Table("notch", key), Kind::Choice(answers));
     setting(card, title, target, NOTCH, kind)
 }
-
-/// What the pill shows at one of its sides.
-const READINGS: &[(&str, Answer)] = &[
-    ("Nothing", Answer::Unset),
-    ("Time", Answer::List(&["clock"])),
-    ("Date", Answer::List(&["date"])),
-    ("Battery", Answer::List(&["battery"])),
-    ("Processor", Answer::List(&["cpu"])),
-    ("Memory", Answer::List(&["memory"])),
-    ("Processor and memory", Answer::List(&["cpu", "memory"])),
-    ("Network", Answer::List(&["network"])),
-];
 
 /// What a gesture on the pill can do.
 const DONE: &[(&str, Answer)] = &[
@@ -73,6 +40,10 @@ const DONE: &[(&str, Answer)] = &[
     ("Do not disturb", Answer::Text("quiet toggle")),
     ("Search", Answer::Text("search")),
     ("Screenshot", Answer::Text("screenshot")),
+    ("Record the screen", Answer::Text("record")),
+    ("Feed the cat", Answer::Text("cat feed")),
+    ("Pick a color", Answer::Text("pick-color")),
+    ("New look", Answer::Text("look next")),
     ("Notch or island", Answer::Text("notch shape")),
     ("Ask the assistant", Answer::Text("assistant listen")),
 ];
@@ -105,8 +76,6 @@ pub(super) const ISLAND: &[Setting] = &[
         "shape",
         &[("Notch", Answer::Unset), ("Island", Answer::Text("island"))],
     ),
-    choice_of_notch(SHOWN, "At its left", "left", READINGS),
-    choice_of_notch(SHOWN, "At its right", "right", READINGS),
     choice_of_notch(
         SHOWN,
         "Player and buttons",
@@ -117,31 +86,18 @@ pub(super) const ISLAND: &[Setting] = &[
         ],
     ),
     of_notch(SHOWN, "Show volume and other changes in it", "announce"),
+    setting(
+        SHOWN,
+        "Eyes while nothing goes on",
+        Target::Table("notch", "eyes"),
+        NOTCH,
+        OFF_UNLESS,
+    ),
+    of_notch(SHOWN, "Picture beside it while a timer runs", "bubble"),
     of_notch("Player", "Title of what plays", "title"),
     of_notch("Player", "Bars that move with the sound", "equalizer"),
     of_notch("Player", "Color of the cover", "tint"),
     of_notch("Player", "Lyrics (asked of lrclib.net)", "lyrics"),
-    tab(NotchTab::Music),
-    tab(NotchTab::Sound),
-    tab(NotchTab::Timer),
-    tab(NotchTab::Tasks),
-    tab(NotchTab::Clipboard),
-    tab(NotchTab::Files),
-    tab(NotchTab::Apps),
-    tab(NotchTab::Call),
-    tab(NotchTab::Assistant),
-    button(Preset::Timer),
-    button(Preset::Quiet),
-    button(Preset::NightLight),
-    button(Preset::Microphone),
-    button(Preset::Screenshot),
-    button(Preset::Search),
-    button(Preset::Sound),
-    button(Preset::Tasks),
-    button(Preset::Clipboard),
-    button(Preset::Settings),
-    button(Preset::Shape),
-    button(Preset::Assistant),
     gesture("Click", "click"),
     gesture("Double click", "double-click"),
     gesture("Middle button", "middle-click"),

@@ -160,8 +160,16 @@ pub struct OptionDecl {
     pub step: Option<f64>,
     /// What a number counts, shown after it: `min`, `%`, `px`.
     pub unit: Option<String>,
+    /// What a choice is one of, or what the items of a list are of.
     #[serde(default)]
     pub choices: Vec<Choice>,
+    /// Whether a list with choices takes other texts as well.
+    #[serde(default)]
+    pub free: bool,
+    /// Whether a text of numbers apart by spaces, or each item of a list,
+    /// is written as those numbers: `0 0 0.5 1` as `[0, 0, 0.5, 1]`.
+    #[serde(default)]
+    pub numbers: bool,
     /// Whether a path is a file or a folder.
     pub pick: Option<PathPick>,
 }
@@ -232,6 +240,43 @@ pub fn parse_pairs(text: &str) -> Result<Vec<(String, String)>, String> {
         .collect()
 }
 
+fn is_number(value: &toml::Value) -> bool {
+    matches!(value, toml::Value::Integer(_) | toml::Value::Float(_))
+}
+
+/// The numbers `text` holds apart by spaces or commas: one as itself,
+/// several as a list; `None` where something in it is no number.
+fn numbers_in(text: &str) -> Option<toml::Value> {
+    let parts = text.split([' ', ',']).filter(|part| !part.is_empty());
+    let read = |part: &str| -> Option<toml::Value> {
+        let whole = part.parse::<i64>().map(toml::Value::from);
+        let number = || part.parse::<f64>().ok().filter(|number| number.is_finite());
+        whole.ok().or_else(|| number().map(Into::into))
+    };
+    let mut numbers = parts.map(read).collect::<Option<Vec<_>>>()?;
+    match numbers.len() {
+        0 => None,
+        1 => numbers.pop(),
+        _ => Some(toml::Value::Array(numbers)),
+    }
+}
+
+/// The items of a list of the file, each as a text: numbers that make one
+/// item apart by spaces.
+pub fn items_of(value: &toml::Value) -> Vec<String> {
+    let text = |item: &toml::Value| match item {
+        toml::Value::Array(numbers) => {
+            let numbers: Vec<String> = numbers.iter().map(text_of).collect();
+            numbers.join(" ")
+        }
+        item => text_of(item),
+    };
+    match value {
+        toml::Value::Array(items) => items.iter().map(text).collect(),
+        value => parse_list(&text_of(value)),
+    }
+}
+
 /// Pairs as an extension reads them.
 pub fn write_pairs(pairs: &[(String, String)]) -> String {
     let entries: Vec<String> = { pairs.iter() }
@@ -279,6 +324,8 @@ impl OptionDecl {
             step: Some(step),
             unit: None,
             choices: Vec::new(),
+            free: false,
+            numbers: false,
             pick: None,
         }
     }
@@ -297,8 +344,11 @@ impl OptionDecl {
         if choice && self.choices.is_empty() {
             return Err("is a choice without choices".to_owned());
         }
-        if !choice && !self.choices.is_empty() {
-            return Err("has choices but is no choice".to_owned());
+        if !choice && self.kind != Kind::List && !self.choices.is_empty() {
+            return Err("has choices but is no choice and no list".to_owned());
+        }
+        if self.numbers && !matches!(self.kind, Kind::Text | Kind::List) {
+            return Err("is of numbers but is no text and no list".to_owned());
         }
         for (index, one) in self.choices.iter().enumerate() {
             if !matches!(
@@ -400,6 +450,15 @@ impl OptionDecl {
             },
             Kind::Text | Kind::Path | Kind::Font => {
                 let text = match value {
+                    toml::Value::String(text) if self.numbers => {
+                        return Ok(numbers_in(text).unwrap_or_else(|| text.trim().into()));
+                    }
+                    toml::Value::Array(items) if self.numbers && items.iter().all(is_number) => {
+                        return Ok(value.clone());
+                    }
+                    toml::Value::Integer(_) | toml::Value::Float(_) if self.numbers => {
+                        return Ok(value.clone());
+                    }
                     toml::Value::String(text) => text.clone(),
                     toml::Value::Integer(_) | toml::Value::Float(_) => value.to_string(),
                     _ => return Err(format!("{shown} is no text")),
@@ -448,6 +507,13 @@ impl OptionDecl {
                     "{shown} is no color of the form #rrggbb or #rrggbbaa"
                 )),
             },
+            Kind::List if self.numbers => {
+                let items = items_of(value).into_iter().map(|item| {
+                    numbers_in(&item)
+                        .ok_or_else(|| format!("{shown} has `{item}`, which is no number"))
+                });
+                Ok(toml::Value::Array(items.collect::<Result<_, _>>()?))
+            }
             Kind::List => {
                 let items: Vec<String> = match value {
                     toml::Value::String(text) => parse_list(text),
@@ -468,6 +534,14 @@ impl OptionDecl {
                     }
                     _ => return Err(format!("{shown} is no list")),
                 };
+                let offered = |item: &String| {
+                    { self.choices.iter() }.any(|choice| choice.value.as_str() == Some(item))
+                };
+                let fixed = !self.choices.is_empty() && !self.free;
+                let foreign = items.iter().find(|item| fixed && !offered(item));
+                if let Some(item) = foreign {
+                    return Err(format!("{shown} has `{item}`, which is not offered"));
+                }
                 // An item with a separator in it would come apart.
                 if let Some(item) = items.iter().find(|item| item.contains([',', ';'])) {
                     return Err(format!("{shown} has `{item}`, which holds a `,` or a `;`"));
@@ -798,6 +872,29 @@ mod tests {
         );
         assert!(coins.validate(&value("[\"a,b\"]")).is_err());
         assert!(coins.validate(&value("[1]")).is_err());
+    }
+
+    #[test]
+    fn numbers_apart_by_spaces_are_written_as_numbers() {
+        let size = decl("[[setting]]\nkey = 'size'\nkind = 'text'\nlabel = 'Size'\nnumbers = true");
+        assert_eq!(size.validate(&"0.5 1".into()), Ok(value("[0.5, 1]")));
+        assert_eq!(size.validate(&"center".into()), Ok("center".into()));
+        let zones =
+            decl("[[setting]]\nkey = 'zones'\nkind = 'list'\nlabel = 'Zones'\nnumbers = true");
+        let held = value("[[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]]");
+        assert_eq!(items_of(&held), ["0 0 0.5 1", "0.5 0 0.5 1"]);
+        let typed: toml::Value = items_of(&held).into_iter().collect::<Vec<_>>().into();
+        assert_eq!(zones.validate(&typed), Ok(held));
+        assert!(zones.validate(&value("['left']")).is_err());
+    }
+
+    #[test]
+    fn a_list_with_choices_holds_only_those_unless_it_is_free() {
+        let text = "[[setting]]\nkey = 'tabs'\nkind = 'list'\nlabel = 'Tabs'\nchoices = [{ value = 'music' }]";
+        let (tabs, other) = (decl(text), value("['music', 'other']"));
+        assert!(tabs.validate(&other).is_err());
+        let free = decl(&format!("{text}\nfree = true"));
+        assert_eq!(free.validate(&other), Ok(other));
     }
 
     #[test]

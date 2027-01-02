@@ -124,12 +124,7 @@ impl Element for Arriving {
         window: &mut Window,
         cx: &mut App,
     ) {
-        // A calmer shell fades things in where they are.
-        let left = match Calm::now() {
-            Calm::Full => 1. - *along,
-            Calm::Reduced | Calm::Still => 0.,
-        };
-        let offset = point(px(self.from.x * left), px(self.from.y * left));
+        let offset = offset(self.from, *along, Calm::now());
         window.with_element_offset(offset, |window| self.child.prepaint(window, cx));
     }
 
@@ -145,6 +140,16 @@ impl Element for Arriving {
     ) {
         window.with_element_opacity(Some(*along), |window| self.child.paint(window, cx));
     }
+}
+
+/// How far beside its place something from `from` is, `along` its way.
+fn offset(from: Point<f32>, along: f32, calm: Calm) -> Point<Pixels> {
+    // A calmer shell fades things in where they are.
+    let left = match calm {
+        Calm::Full => 1. - along,
+        Calm::Reduced | Calm::Still => 0.,
+    };
+    point(px(from.x * left), px(from.y * left))
 }
 
 #[cfg(test)]
@@ -173,12 +178,21 @@ mod tests {
     }
 
     #[gpui::test]
-    fn what_arrives_keeps_its_room_and_starts_beside_its_place(cx: &mut TestAppContext) {
+    fn what_arrives_keeps_its_room(cx: &mut TestAppContext) {
         let drawn = Rc::new(Cell::new(Bounds::default()));
         cx.add_window_view(|_, _| Row(drawn.clone()));
         let bounds = drawn.get();
         assert_eq!(bounds.size.width, px(100.));
         assert_eq!(bounds.origin.x, px(100.));
-        assert!(bounds.origin.y > px(0.) && bounds.origin.y <= px(40.));
+    }
+
+    // The calm is handed over: the one in force belongs to the process, and
+    // other tests change it meanwhile.
+    #[test]
+    fn what_arrives_starts_beside_its_place_unless_the_shell_is_calm() {
+        let from = point(0., 40.);
+        assert_eq!(offset(from, 0., Calm::Full), point(px(0.), px(40.)));
+        assert_eq!(offset(from, 1., Calm::Full), Point::default());
+        assert_eq!(offset(from, 0., Calm::Reduced), Point::default());
     }
 }

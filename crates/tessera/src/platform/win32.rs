@@ -35,6 +35,7 @@ mod explorer_view;
 mod file_op;
 mod files;
 mod folder_handler;
+mod folder_watch;
 mod fonts;
 mod hdr;
 mod hotkeys;
@@ -94,6 +95,7 @@ mod show_desktop;
 mod snap;
 pub mod speech;
 mod spell;
+mod stacking;
 mod startup;
 mod switching;
 mod system;
@@ -106,8 +108,10 @@ mod thumbnails;
 mod tile_border;
 mod touch_keyboard;
 mod tray;
+mod tree_watch;
 mod uninstall;
 mod uri_scheme;
+mod usage;
 mod veil;
 mod version_info;
 mod video;
@@ -144,8 +148,7 @@ pub use commands::Commands;
 pub use connections::{Carrier, Connection, Vpn, VpnState, Wireless};
 pub use desktop_folder::DesktopOptions;
 pub use desktop_folder::{
-    DesktopFolders, DesktopLayer, ExplorerIcons, FolderWatch, LayerKind, VirtualKind, layer_frame,
-    virtual_items,
+    DesktopFolders, DesktopLayer, ExplorerIcons, LayerKind, VirtualKind, layer_frame, virtual_items,
 };
 pub use desktops::VirtualDesktops;
 pub use desktops::{DesktopSurvey, DesktopWindow};
@@ -174,6 +177,7 @@ pub use folder_handler::{FilesStart, start_detached};
 pub use folder_handler::{
     FolderHandler, known_folder_path, start_explorer, started_by_files_fallback, tell_problem,
 };
+pub use folder_watch::FolderWatch;
 pub use fonts::font_families;
 pub use hdr::Hdr;
 pub use hotkeys::{Hotkey, Hotkeys, Modifiers};
@@ -261,8 +265,10 @@ pub use tray::BalloonKind;
 pub use tray::TrayPromotion;
 pub use tray::{Balloon, BalloonEvent};
 pub use tray::{Tray, TrayButton, TrayIcon};
+pub use tree_watch::{TreeChange, TreeWatch, fixed_drives, in_background};
 pub use uninstall::{Removal, app_settings, put_on_desktop};
 pub use uri_scheme::UriScheme;
+pub use usage::ProcessUse;
 pub use veil::Veil;
 pub use version_info::program_name;
 pub use video::{DesktopVideo, VideoState};
