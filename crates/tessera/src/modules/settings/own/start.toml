@@ -3,6 +3,28 @@
 
 # The options of the Start menu, of the search and of what stands in them.
 
+[[card]]
+group = "start-list"
+title = "Lists of programs"
+remark = "The search finds every program, whether a list shows it or not."
+table = "start"
+setting = [
+    { key = "system", kind = "toggle", label = "Service programs of Windows", default = false, description = "Administration, accessibility, uninstallers and manuals" },
+    { key = "hidden", kind = "list", label = "Never in the lists", placeholder = "Name of a program" },
+    { key = "shown", kind = "list", label = "Always in the lists", placeholder = "Name of a program" },
+]
+
+[[card]]
+group = "file-search"
+title = "Search for files"
+table = "search"
+setting = [
+    { key = "engine", kind = "choice", label = "Who finds files", default = "own", choices = [{ value = "own", label = "Tessera, by their names" }, { value = "windows", label = "Windows Search" }], description = "Tessera's own index needs no service of Windows" },
+    { key = "folders", kind = "list", label = "Folders and drives", placeholder = "D:\\", description = "All drives of the computer while the list is empty" },
+    { key = "exclude", kind = "list", label = "Not searched", placeholder = "node_modules", default = ["%SystemRoot%", "%ProgramFiles%", "%ProgramFiles(x86)%", "%ProgramData%", "AppData", "node_modules", "__pycache__", "$RECYCLE.BIN"], description = "Paths, or names of folders wherever they lie" },
+    { key = "hidden", kind = "toggle", label = "Hidden files", default = false },
+]
+
 [[widget]]
 names = ["launcher"]
 setting = [

@@ -3406,6 +3406,40 @@ const RUSSIAN: &[(&str, &str)] = &[
         "Room for tasks in a popup",
         "Место для задач во всплывающем окне",
     ),
+    ("Lists of programs", "Списки программ"),
+    (
+        "The search finds every program, whether a list shows it or not.",
+        "Поиск находит любую программу, даже если её нет в списке.",
+    ),
+    ("Service programs of Windows", "Служебные программы Windows"),
+    (
+        "Administration, accessibility, uninstallers and manuals",
+        "Администрирование, специальные возможности, удаление программ и справки",
+    ),
+    ("Never in the lists", "Никогда не показывать в списках"),
+    ("Always in the lists", "Всегда показывать в списках"),
+    ("Name of a program", "Название программы"),
+    ("Search for files", "Поиск файлов"),
+    ("Who finds files", "Кто ищет файлы"),
+    ("Tessera, by their names", "Tessera, по именам"),
+    ("Windows Search", "Поиск Windows"),
+    (
+        "Tessera's own index needs no service of Windows",
+        "Своему индексу Tessera не нужна служба Windows",
+    ),
+    ("Folders and drives", "Папки и диски"),
+    (
+        "All drives of the computer while the list is empty",
+        "Все диски компьютера, пока список пуст",
+    ),
+    ("Not searched", "Где не искать"),
+    (
+        "Paths, or names of folders wherever they lie",
+        "Пути или имена папок, где бы они ни лежали",
+    ),
+    ("Hidden files", "Скрытые файлы"),
+    ("Hide from the list", "Скрыть из списка"),
+    ("Show in the list", "Показывать в списке"),
 ];
 
 #[cfg(test)]

@@ -149,7 +149,11 @@ pub(super) static START: Part = Part {
         topic(
             "Start menu",
             "\u{e71d}",
-            &[Piece::Starts, Piece::Card("Start menu")],
+            &[
+                Piece::Starts,
+                Piece::Card("Start menu"),
+                Piece::Own("start-list"),
+            ],
         ),
         topic(
             "Search",
@@ -157,6 +161,7 @@ pub(super) static START: Part = Part {
             &[
                 Piece::Card("Search in the Start menu"),
                 Piece::Card("Search field"),
+                Piece::Own("file-search"),
             ],
         ),
     ],
