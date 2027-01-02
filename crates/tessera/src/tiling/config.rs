@@ -206,10 +206,19 @@ pub enum Marking {
 /// The size of a window taken out of the tiles, in shares of the space
 /// the bars leave.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, default)]
 pub struct FloatSize {
     width: f32,
     height: f32,
+}
+
+impl Default for FloatSize {
+    fn default() -> Self {
+        Self {
+            width: 0.6,
+            height: 0.6,
+        }
+    }
 }
 
 /// What dropping a tile on another does.

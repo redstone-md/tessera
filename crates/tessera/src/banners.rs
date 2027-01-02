@@ -156,12 +156,22 @@ impl TryFrom<String> for Day {
 /// every day without them. `from` the same as `to` is the 24 hours from
 /// `from`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, default)]
 pub struct QuietSchedule {
     from: ClockTime,
     to: ClockTime,
-    #[serde(default)]
     days: Vec<Day>,
+}
+
+/// The night, for a schedule that gives one of its ends.
+impl Default for QuietSchedule {
+    fn default() -> Self {
+        Self {
+            from: ClockTime(22 * 60),
+            to: ClockTime(7 * 60),
+            days: Vec::new(),
+        }
+    }
 }
 
 impl QuietSchedule {

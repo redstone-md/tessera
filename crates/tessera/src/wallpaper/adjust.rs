@@ -153,10 +153,18 @@ impl Blend {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OverlayConfig {
-    /// As `#rrggbbaa`, or `#rrggbb` for a color that covers all.
+    /// As `#rrggbbaa`, or `#rrggbb` for a color that covers all; nothing is
+    /// laid on without it.
+    #[serde(default = "OverlayConfig::nothing")]
     pub color: String,
     #[serde(default)]
     pub blend: Blend,
+}
+
+impl OverlayConfig {
+    fn nothing() -> String {
+        "#00000000".to_owned()
+    }
 }
 
 /// The color laid over the wallpaper.
