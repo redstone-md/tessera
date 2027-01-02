@@ -11,39 +11,39 @@
 //! every half hour, on the background executor: a dot under a day marks
 //! one with events, and a click on a day lists them under the month. Any
 //! feed of holidays in iCalendar form can be named the same way; Tessera
-//! has no holidays of its own.
+//! has no holidays of its own. The widget `day-line` draws the events of
+//! today along its hours, those of its own `calendars` or else those of the
+//! calendar the layout has.
 
-use std::path::Path;
-use std::sync::Arc;
+mod day_line;
+mod feeds;
+
 use std::time::Duration;
 
 use chrono::{Datelike, Days, Local, Months, NaiveDate, Weekday};
 use gpui::{
-    AnyElement, App, AppContext, AsyncApp, Context, Entity, Global, InteractiveElement,
-    IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription,
-    WeakEntity, Window, div, px,
+    AnyElement, AppContext, AsyncApp, Context, Entity, InteractiveElement, IntoElement,
+    ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window,
+    div, px,
 };
 
-use crate::calendar_events::{Event, Occurrence, local_times, occurrences, parse};
+use crate::calendar_events::{Occurrence, local_times, occurrences};
 use crate::i18n::Language;
 use crate::module::{Module, WidgetRegistry};
 use crate::modules::clock::ClockZones;
 use crate::motion::Interaction;
+use crate::shell::Shell;
 use crate::theme::Theme;
 use crate::ui::{STRONG, icon, one_line, state_layer};
+
+use feeds::Feeds;
 
 /// Weeks shown, enough for any month.
 const WEEKS: u64 = 6;
 
-/// How often the files and feeds of events are read again.
-const REFRESH: Duration = Duration::from_secs(30 * 60);
-
 /// How often the calendar is drawn again, for the day of today and the
 /// times of the zones.
 const MINUTE: Duration = Duration::from_secs(60);
-
-/// The most of a file or feed of events that is read.
-const FEED_LIMIT: u64 = 16 << 20;
 
 /// The size of the dot under a day with events.
 const DOT: f32 = 4.;
@@ -76,6 +76,11 @@ impl Module for CalendarModule {
             let feeds = (!sources.is_empty()).then(|| Feeds::shared(sources, cx));
             cx.new(|cx| Calendar::new(week_start, week_numbers, feeds, cx))
                 .into()
+        })?;
+        widgets.register_panel("day-line", |context, cx| {
+            let own = context.texts("calendars");
+            let sources = own.unwrap_or_else(|| feeds::named(Shell::config(cx)));
+            cx.new(|cx| day_line::DayLine::new(sources, cx)).into()
         })
     }
 }
@@ -97,95 +102,6 @@ fn week_number(first: NaiveDate) -> u32 {
     (first + Days::new(u64::from(to_thursday)))
         .iso_week()
         .week()
-}
-
-/// The address `source` is read from: a feed of `webcal:` is read over
-/// HTTPS, as the programs that offer such links mean.
-fn address(source: &str) -> String {
-    match source.strip_prefix("webcal://") {
-        Some(rest) => format!("https://{rest}"),
-        None => source.to_owned(),
-    }
-}
-
-/// Reads the events of the file or feed `source`.
-fn read_source(source: &str) -> Result<Vec<Event>, String> {
-    let address = address(source);
-    let bytes = if address.starts_with("https://") || address.starts_with("http://") {
-        crate::extension::http::download(&address, FEED_LIMIT)?
-    } else {
-        std::fs::read(Path::new(&address)).map_err(|error| error.to_string())?
-    };
-    Ok(parse(&String::from_utf8_lossy(&bytes)))
-}
-
-/// The events of the files and feeds the calendars name, read again every
-/// half hour, shared by every calendar that names the same ones.
-struct Feeds {
-    sources: Vec<String>,
-    /// The events of every source, `None` until they were first read.
-    events: Option<Arc<Vec<Event>>>,
-    /// Counts the readings, so that a calendar knows when to look again.
-    generation: u64,
-}
-
-/// The feeds the calendars share. It holds them weakly: the calendars
-/// keep them, and once the last calendar is gone they drop and their
-/// reading stops.
-#[derive(Default)]
-struct SharedFeeds(Option<WeakEntity<Feeds>>);
-
-impl Global for SharedFeeds {}
-
-impl Feeds {
-    /// The feeds of `sources`, which are read from now on, every half
-    /// hour; the feeds of other sources are dropped.
-    fn shared(sources: Vec<String>, cx: &mut App) -> Entity<Self> {
-        let known =
-            { cx.default_global::<SharedFeeds>().0.clone() }.and_then(|weak| weak.upgrade());
-        if let Some(feeds) = known.filter(|feeds| feeds.read(cx).sources == sources) {
-            return feeds;
-        }
-        let feeds = cx.new(|cx: &mut Context<Self>| {
-            cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-                loop {
-                    let Ok(sources) = this.read_with(cx, |this, _| this.sources.clone()) else {
-                        break;
-                    };
-                    let read = cx.background_executor().spawn(async move {
-                        let mut events = Vec::new();
-                        for source in &sources {
-                            match read_source(source) {
-                                Ok(read) => events.extend(read),
-                                Err(error) => {
-                                    report!("the events of `{source}` were not read: {error}")
-                                }
-                            }
-                        }
-                        events
-                    });
-                    let events = read.await;
-                    let taken = this.update(cx, |this, cx| {
-                        this.events = Some(Arc::new(events));
-                        this.generation += 1;
-                        cx.notify();
-                    });
-                    if taken.is_err() {
-                        break;
-                    }
-                    cx.background_executor().timer(REFRESH).await;
-                }
-            })
-            .detach();
-            Self {
-                sources,
-                events: None,
-                generation: 0,
-            }
-        });
-        cx.global_mut::<SharedFeeds>().0 = Some(feeds.downgrade());
-        feeds
-    }
 }
 
 /// The days of the grid from `first`, and the events found in them.
@@ -594,14 +510,5 @@ mod tests {
         assert_eq!(week_number(date(2026, 12, 28)), 53);
         assert_eq!(week_number(date(2027, 1, 4)), 1);
         assert_eq!(week_number(date(2026, 11, 23)), 48);
-    }
-
-    #[test]
-    fn a_webcal_feed_is_read_over_https() {
-        assert_eq!(
-            address("webcal://example.org/holidays.ics"),
-            "https://example.org/holidays.ics"
-        );
-        assert_eq!(address("C:/Users/me/cal.ics"), "C:/Users/me/cal.ics");
     }
 }
