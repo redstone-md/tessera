@@ -392,6 +392,32 @@
 # explorer = true
 # autoplay = "shell"
 
+# [start] says which programs the lists of every Start menu show before
+# anything is typed; the search finds all of them.
+#   system   whether the service programs of Windows, uninstallers and
+#            manuals are shown too (false)
+#   hidden   the names of programs the lists leave out
+#   shown    the names of service programs they show all the same
+# [start]
+# system = false
+# hidden = []
+# shown = []
+
+# [search] says who finds files, and where.
+#   engine   own, the index of Tessera, which knows their names and needs no
+#            service, or windows, Windows Search (own)
+#   folders  the folders and drives it holds; all built-in drives while empty
+#   exclude  the folders it does not look into, by paths, where %NAME% at the
+#            start is a variable of the environment, or by names; what is
+#            written replaces the whole list
+#   hidden   whether hidden files are found too (false)
+# [search]
+# engine = "own"
+# folders = []
+# exclude = ["%SystemRoot%", "%ProgramFiles%", "%ProgramFiles(x86)%",
+#     "%ProgramData%", "AppData", "node_modules", "__pycache__", "$RECYCLE.BIN"]
+# hidden = false
+
 # [file_view] says how the file manager pictures files and what it shows
 # beside its panes.
 #   thumbnails        whether files are drawn with a picture of what they

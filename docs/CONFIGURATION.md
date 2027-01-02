@@ -331,6 +331,15 @@ content = [
 
 `view` is `"all"`, `"list"`, `"favorites"`, `"categories"` or `"home"`; `tiles = "large"` draws larger tiles; `pinned` holds the pinned applications where the popup has no widget `apps`. The files of the six are in [`layouts/start`](../crates/tessera/src/layouts/start).
 
+Every list of programs (all of them, the categories, those started often, the new ones) leaves out what serves the upkeep of Windows or of another program: what lies in the folders Accessories, Accessibility, Administrative Tools, System Tools, Windows PowerShell, Windows Tools and Startup of the Start menu, except Notepad, Paint, WordPad, Snipping Tool, Remote Desktop and Windows Media Player; the packages that are parts of Windows, except the Settings app; uninstallers, manuals and the like. The search finds all of them, and what is pinned stays. `[start]` changes that for every layout at once, as **Start and search** in the settings does, and the menu of a program has "Hide from the list" and "Show in the list":
+
+```toml
+[start]
+system = false               # true shows the service programs too
+hidden = ["Some Updater"]    # never in the lists
+shown = ["Event Viewer"]     # in the lists although it is a service program
+```
+
 ## Cards and ready desktops
 
 ```toml
@@ -384,7 +393,19 @@ The name of a runner, or one of the short names `calc`, `convert`, `run`, `windo
 
 Before anything is typed the launcher shows what `view` says: `all` (the default: the tiles of every application), `list` (all of them one under another), `favorites` (the applications pinned to Start, which an `apps` widget shows) or `categories` (a rail of the folders of the Start menu beside the list of the applications in the chosen one; the shortcuts in no folder and the packaged applications have a category each). `tabs = true` puts a row of tabs above the list to switch between them; `view = "favorites"` and `view = "categories"` bring it unless `tabs = false`. A right click on an application or a file, the Menu key or Shift+F10 opens its menu: open, run as an administrator, open the file location, pin to Start or to the dock, add to the desktop, the page of a packaged application in the Settings app, uninstall (after a second Enter or click) and properties.
 
-The search for files of the index of Windows Search takes filters, alone or with words: `kind:` (`document`, `picture`, `video`, `music`, `folder`, `program`, `email`, `link`, `contact`, `calendar`, `note`, `playlist`, `game`), `ext:pdf,docx`, `modified:>2026-01-01` (`>`, `>=`, `<`, `<=`, `=`, or `today`, `yesterday`, `week`, `month`, `year`), `size:>10MB` and `in:~/Work`; `content:` before words looks for them in what files hold, and where four letters or more name no file that is looked for by itself. With `folders`, where the index is not asked, the filters do nothing.
+Files are found by Tessera's own index, as **Start and search › Search** in the settings and `[search]` say:
+
+```toml
+[search]
+engine = "own"               # or "windows": ask Windows Search
+folders = []                 # where to look; empty: every built-in drive
+exclude = ["%ProgramFiles%", "AppData", "node_modules"]   # replaces the whole list
+hidden = false               # hidden files too
+```
+
+The index holds the names of files and nothing else, in memory. The first time the folders are walked at a low priority, which takes from seconds to minutes, and Windows Search or the folders of the user answer until that is done. Afterwards Windows tells of each file that comes, goes or is renamed; the names are kept in `%LOCALAPPDATA%\tessera\files.index` and walked again once after each start. An entry of `exclude` is a path, in which `%NAME%` at the start stands for a variable of the environment, or the name of a folder wherever it lies. Left out without being named are folders whose names begin with a dot and folders a program marks as its cache with a `CACHEDIR.TAG`. What files hold (`content:`) only Windows Search knows, and it is asked for that where its service runs.
+
+The search for files takes filters, alone or with words: `kind:` (`document`, `picture`, `video`, `music`, `folder`, `program`, `email`, `link`, `contact`, `calendar`, `note`, `playlist`, `game`), `ext:pdf,docx`, `modified:>2026-01-01` (`>`, `>=`, `<`, `<=`, `=`, or `today`, `yesterday`, `week`, `month`, `year`), `size:>10MB` and `in:~/Work`; `content:` before words looks for them in what files hold, and where four letters or more name no file that is looked for by itself, both by Windows Search. With `folders` on the widget, where no index is asked, the filters do nothing.
 
 The widget `recommended` is what the Start menu of Windows 11 recommends: the applications whose shortcuts were made in the last `days` (7) and the files opened lately, at most `shown` (6), `columns` (2) in a row; `files = false` or `apps = false` leaves either out. Remove from list in the menu of an entry deletes the shortcut of a file in the Recent folder, or remembers an application in `recommended.toml` in the configuration directory (deleting that file shows them again).
 

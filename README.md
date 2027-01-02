@@ -85,7 +85,7 @@ One click under **Settings → Desktop** sets the bars, the Start menu, the card
 | Area | What you get |
 | --- | --- |
 | **Top bar & dock** | Floating pills or flat bars at the top or bottom of every display, auto-hide, game-aware hiding, drag-and-drop widget arrangement, pinned apps with notification badges and jump lists, window previews. |
-| **Launcher & Start** | Six Start menus to choose from: pinned apps, two columns, categories, full screen or search only. Apps from the Start menu and the Store, files through the Windows Search index with filters and a preview, settings pages, calculations and commands. |
+| **Launcher & Start** | Six Start menus to choose from: pinned apps, two columns, categories, full screen or search only. Apps from the Start menu and the Store, files through an index of Tessera's own that needs no Windows service, with filters and a preview, settings pages, calculations and commands. |
 | **File manager** | A replacement for Explorer windows: details and tiles views, the Shell's own copy/move/delete, the shared clipboard of files, rename in place, properties, terminal here. [More below.](#file-manager) |
 | **Window management** | Floating by default; optional tiling (`master`, `columns`, `rows`, `grid`, `monocle`) with gaps and animated moves; focus and swap by direction; own workspaces or Windows virtual desktops with an overview. |
 | **Switcher** | Alt+Tab replacement with live window thumbnails. |
