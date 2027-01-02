@@ -27,6 +27,7 @@ mod extension;
 mod field;
 mod files;
 mod flyout;
+mod games;
 mod glass;
 mod i18n;
 mod icon_packs;
