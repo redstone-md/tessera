@@ -17,7 +17,7 @@ use super::{CatConfig, Fur};
 use crate::modules::windows::magnify::dock_on;
 use crate::platform::{NativeSurface, ScreenRect};
 use crate::popup::floating_window;
-use crate::surface::give_way;
+use crate::surface::give_way_over_bars;
 
 /// The dots over the cat that its heart rises in.
 const ROOM: usize = 9;
@@ -116,7 +116,7 @@ impl CatView {
         cx: &mut Context<Self>,
     ) -> Self {
         if let Some(native) = native {
-            give_way(native, cx);
+            give_way_over_bars(native, cx);
         }
         let seed = { SystemTime::now().duration_since(SystemTime::UNIX_EPOCH) }
             .map_or(1, |since| since.as_nanos() as u64);

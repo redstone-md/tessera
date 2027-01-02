@@ -94,6 +94,7 @@ mod show_desktop;
 mod snap;
 pub mod speech;
 mod spell;
+mod stacking;
 mod startup;
 mod switching;
 mod system;

@@ -32,7 +32,7 @@ use crate::modules::timer::Timer;
 use crate::motion::Spring;
 use crate::platform::{NativeSurface, ScreenRect};
 use crate::popup::{PopupAnchor, Popups, floating_window};
-use crate::surface::give_way;
+use crate::surface::give_way_over_bars;
 use crate::theme::Theme;
 
 /// What tells one piece from another.
@@ -118,7 +118,7 @@ impl Pill {
     fn new(native: Option<NativeSurface>, config: NotchConfig, cx: &mut Context<Self>) -> Self {
         follow_minutes(cx);
         if let Some(native) = native {
-            give_way(native, cx);
+            give_way_over_bars(native, cx);
         }
         let (player, timer) = (Player::shared(cx), Timer::shared(cx));
         let (calls, assistant) = (Calls::shared(cx), Assistant::shared(cx));
